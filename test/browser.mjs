@@ -47,7 +47,9 @@ try {
     }, 50);
     navigator.mediaDevices.getDisplayMedia = async () => { const st = c.captureStream(15); if (window.udenLyd) return st; const ctx = new AudioContext(), o = ctx.createOscillator(), d = ctx.createMediaStreamDestination(); o.connect(d); o.start(); st.addTrack(d.stream.getAudioTracks()[0]); return st; };
   });
-  const lydtjeneste = p => p.routeWebSocket(/speech-to-text\/realtime/, ws => { p.lyd = m => ws.send(JSON.stringify(m)); setTimeout(() => p.lyd({ message_type: 'session_started' }), 50); });
+  const lydtjeneste = p => p.routeWebSocket(/speech-to-text\/realtime/, ws => { // Tomme udkast holder forbindelsen i live, ellers forbinder lytter.js igen efter 15 sekunder uden svar.
+    const send = m => ws.send(JSON.stringify(m)), puls = setInterval(() => send({ message_type: 'partial_transcript', text: '' }), 5000); p.lyd = send; ws.onClose(() => clearInterval(puls)); p.on('close', () => clearInterval(puls)); setTimeout(() => send({ message_type: 'session_started' }), 50);
+  });
   const u = await page(900, 900, '/studie', async p => { await fane(p); await lydtjeneste(p); }), siger = (...l) => u.evaluate(x => { window.linjer = x; }, l);
   await u.fill('[name=pin]', 'en-lang-studiekode'); await u.click('.knap'); await u.click('[data-a=fane]'); await u.waitForSelector('text=Lytter.');
   await siger('Værten hilser fra Bornholm'); await u.waitForSelector('#laest >> text=Værten hilser fra Bornholm', { timeout: 20000 }); await u.waitForTimeout(800); if ((await u.textContent('#sagt')).includes('Bornholm')) problems.push('undertekst sendt ud før kongen talte');
