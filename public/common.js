@@ -39,5 +39,6 @@ export const bland = (l, r = Math.random) => { const ud = [...l]; for (let i = u
 /** Hvem fører lige nu? */
 export function foerer(rang, mig) {
   const m = rang[0]?.point; if (!m) return ''; const l = rang.filter(p => p.point === m), n = l.map(p => p.id === mig ? 'du' : p.name).sort((a, b) => (b === 'du') - (a === 'du')), t = n.length > 3 ? `${n.length} deler føringen` : `${n.length > 1 ? `${n.slice(0, -1).join(', ')} og ${n.at(-1)}` : n[0]} fører`;
-  return `${t[0].toUpperCase()}${t.slice(1)} med ${m}`;
+  const jeg = mig === undefined ? null : rang.find(p => p.id === mig), to = rang.find(p => p.point < m), efter = !jeg ? '' : jeg.point < m ? `. Du er ${m - jeg.point} efter` : l.length === 1 && to ? `. ${to.name} er ${m - to.point} efter` : '';
+  return `${t[0].toUpperCase()}${t.slice(1)} med ${m}${efter}`;
 }
