@@ -30,6 +30,10 @@ Brug Chrome på en computer, der ikke går i dvale. Studiet starter og stopper s
 - **Alene:** Vælg Spil alene mod Danmark. Når talen er afgjort, siger kongen ens placering i hele landet. Landet er kun tal, aldrig navne.
 - **Hver for sig:** Alle sidder ved samme bord via linket. Den, der ser talen et andet sted, kan stille sin egen forsinkelse.
 
+## Bordets tale
+
+Fra kl. 17.50 til 18 viser telefonerne og den fælles skærm én linje fra hver gæst, der har ti ord. Bordet læser op på skift. De øvrige ord er hemmelige til kl. 18.
+
 ## Regler
 
 - Man vælger ti ord helt frit fra én lang liste. Hvert ord har en værdi fra 2 til 50 point. Jo mindre sandsynligt, jo flere point.
@@ -54,6 +58,6 @@ Et skub til `main` går direkte i drift på Vercel. Andre grene giver kun en for
 
 ## Teknik
 
-Statiske sider, én funktion og Postgres. Telefonen er `app.js`, `konge.js`, som tegner kongen og båndet med ordet, og `papir.js`, som er konfettien. Den fælles skærm er `tv.js`, `gade.js`, `finale.js` og `lyd.js`. Studiets browser sender lyden direkte til ElevenLabs med en engangsnøgle og sender kun fundne ord og sendetiden til serveren. `sendetid.js` afgør, hvornår kongen taler, og `server/tale.js` henter den skrevne tale. Telefonerne henter status hvert tredje sekund under talen. Svaret er ens for alle og mellemlagres, og hver telefon regner selv point og landsplacering ud. Forbindelsen til databasen er krypteret, men certifikatet kontrolleres ikke (`sslmode=no-verify`).
+Statiske sider, én funktion og Postgres. Telefonen er `app.js`, `konge.js`, som tegner kongen og båndet med ordet, og `papir.js`, som er konfettien. Den fælles skærm er `tv.js`, `finale.js` og `lyd.js` og bruger samme konge. Studiets browser sender lyden direkte til ElevenLabs med en engangsnøgle og sender kun fundne ord og sendetiden til serveren. `sendetid.js` afgør, hvornår kongen taler, og `server/tale.js` henter den skrevne tale. Telefonerne henter status hvert tredje sekund under talen. Svaret er ens for alle og mellemlagres, og hver telefon regner selv point og landsplacering ud. Forbindelsen til databasen er krypteret, men certifikatet kontrolleres ikke (`sslmode=no-verify`).
 
 `DATABASE_URL=… npm start`, `npm test` og `npm run test:browser`. Testene sletter tabellerne i den database, de får, så brug aldrig driftsdatabasen. Browsertesten efterligner lydtjenesten og siger derfor intet om, hvor godt den hører dansk.

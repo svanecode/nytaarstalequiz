@@ -15,7 +15,7 @@ function baand(el, ord, type) {
   c.width = W * k; c.height = H * k;
   const F = (el.closest('[data-side=live], [data-trin=kanon]') ? NAT : DAG)[type], mx = s.left - o.left + s.width * .2, my = s.top - o.top + s.height * .725; // Kongens mund
   const r = Math.max(9, W * .03), xl = 8, xr = W - r - 8, L1 = mx - xl - r, L2 = Math.PI * r, L3 = xr - xl - r, L = L1 + L2 + L3;
-  const R = 3, t = document.createElement('canvas'), q = t.getContext('2d'), maks = Math.min(H * .3, W * .235, 120); q.font = '900 100px Smal'; const px = Math.min(maks * .84, (L3 - r * 2.2) / q.measureText(ord).width * 100), h = Math.min(maks, px * 1.42);
+  const R = 3, t = document.createElement('canvas'), q = t.getContext('2d'), maks = Math.min(H * .3, W * .235, el.dataset.stor ? 400 : 120); q.font = '900 100px Smal'; const px = Math.min(maks * .84, (L3 - r * 2.2) / q.measureText(ord).width * 100), h = Math.min(maks, px * 1.42);
   q.font = `900 ${px}px Smal`; const tw = q.measureText(ord).width; t.width = (tw + 4) * R; t.height = h * R; q.scale(R, R); q.font = `900 ${px}px Smal`; q.fillStyle = F[2]; q.fillText(ord, 2, h / 2 + px * .35);
   const t0 = L1 + L2 + (L3 - tw) / 2 - 2, t1 = t0 + tw + 4, yb = H - h / 2 - Math.max(5, h * .09);
   const bane = s => { // Lige ud af munden, en halv omgang ved kanten, og tilbage tværs over brystet

@@ -21,15 +21,16 @@ Far | far | 2.2
 Bror | bror | 3
 Børnebørn | børnebørn | 3.50
 Svigerfar | svigerfar, svigerfars | 6
-Kong Harald | kong harald, kong haralds, harald, haralds | 4
+Kong Harald | kong harald, kong haralds, harald, haralds | 2.6
 Kongehuset | kongehus, kongehuset | 4
 Kongeskibet | kongeskibet | 4
 Tronen | tronen, trone | 12
 Grev Nikolai | nikolai | 25
 Grev Felix | felix | 20
-Komtesse Athena | athena | 60
-Kong Haakon | haakon, haakons | 6
+Kong Haakon | haakon, haakons | 4.5
 Løjtnant | løjtnant, løjtnanten, sekondløjtnant | 4
+Gardehusar | gardehusar, gardehusarer, gardehusarerne, gardehusarregimentet | 12
+Regent | regent, regenten, regenter | 9
 Livgarden | livgarden, livgardens | 7
 Onkel | onkel, onkels | 10
 Prins Henrik | prins henrik, prins henriks | 12
@@ -48,6 +49,7 @@ Nuuk | nuuk | 3
 Kaffemik | kaffemik | 15
 Isbjørn | isbjørn, isbjørne, isbjørnen | 20
 Siriuspatruljen | siriuspatruljen, siriuspatruljens, sirius | 4
+Hundeslæde | hundeslæde, hundeslæden, hundeslæder, slædetur, slædeturen, slædehunde, slædehundene | 6
 Dannebrog | dannebrog | 3.25
 Selvstyre | selvstyre, selvstyret, selvbestemmelse | 5
 Bornholm | bornholm | 12
@@ -95,12 +97,13 @@ Verden | verden | 1.06
 Europa | europa, europas | 1.08
 Norden | norden, nordiske, nordisk | 1.85
 Australien | australien, australiens, australske, australsk | 1.20
+Uluru | uluru, ayers rock | 14
 Tasmanien | tasmanien, tasmaniens | 3
 Hobart | hobart | 15
 Litauen | litauen | 2.75
 Estland | estland | 3.50
 Letland | letland | 5
-Finland | finland, finlands, finsk, finske, finnerne | 4
+Finland | finland, finlands, finsk, finske, finnerne | 5
 Norge | norge, norges, norsk, norske, nordmænd, nordmændene | 2.6
 Sverige | sverige | 9
 Island | island | 15
@@ -113,7 +116,7 @@ USA | usa | 4.50
 Amerikanske | amerikansk, amerikanske, amerikanerne | 4
 EU | eu | 3
 Tyskland | tyskland | 10
-Frankrig | frankrig | 4
+Frankrig | frankrig | 6
 Polen | polen | 4.50
 Kina | kina | 5
 FN | fn | 6
@@ -128,6 +131,8 @@ Sikkerhedsrådet | sikkerhedsråd, sikkerhedsrådet | 12
   'Følelser og værdier': `
 Sammen | sammen | 1.02
 Glæde | glæde, glæder, glæden | 1.06
+Hjertet | hjerte, hjertet, hjerter, hjerterne | 2.2
+Nysgerrighed | nysgerrig, nysgerrige, nysgerrighed, nysgerrigheden | 4
 Taknemmelighed | taknemmelig, taknemmelige, taknemmelighed, taknemlig, taknemlighed | 1.35
 Stolthed | stolt, stolte, stolthed | 1.20
 Håb | håb, håbet | 1.40
@@ -201,6 +206,11 @@ Pension | pension, pensionister | 7
 Røde Kors | røde kors | 5
 Bøger | bog, bogen, bøger, bøgerne | 6
 Broen | bro, broen, broer | 6
+Storstrømsbroen | storstrømsbroen, storstrømsbro, storstrømmen | 12
+Brev | brev, brevet, breve, brevene, postkasse, postkasser, postkassen | 9
+Drikkevand | drikkevand, drikkevandet, grundvand, grundvandet | 14
+Strømafbrydelse | strømafbrydelse, strømafbrydelsen, strømafbrydelser, strømsvigt | 14
+Regeringsdannelse | regeringsdannelse, regeringsdannelsen, regeringsforhandlinger, regeringsforhandlingerne | 14
 Kongelig undersøger | kongelig undersøger, kongelige undersøger | 25
 `,
   'Unge og skærme': `
@@ -218,7 +228,7 @@ Algoritmer | algoritme, algoritmer, algoritmerne | 7
 Ensomhed | ensom, ensomme, ensomhed, ensomheden | 3
 Trivsel | trivsel, trives, mistrivsel, mistrives | 3.50
 Mobning | mobning, mobbet, mobbe | 7
-Gamere | gamer, gamere, gaming | 3.50
+Gamere | gamer, gamere, gaming | 9
 Influencere | influencer, influencere | 11
 TikTok | tiktok | 15
 Efterskole | efterskole, efterskoler | 9
@@ -242,6 +252,8 @@ Efterår | efterår, efteråret | 2.50
 Vinter | vinter, vinteren, vinterens | 2.50
 Sne | sne, sneen | 6
 Stjerner | stjerne, stjerner, stjernerne, stjernehimmel | 8
+Månen | månen, måne, månens | 9
+Jordskælv | jordskælv, jordskælvet, rystelser, rystelserne | 13.5
 Bæredygtighed | bæredygtig, bæredygtige, bæredygtighed | 6
 Grøn omstilling | grøn omstilling, grønne omstilling | 8
 Fiskere | fisker, fiskere, fiskerne, fiskeri | 6
@@ -267,6 +279,7 @@ Champagne | champagne, champagnen | 35
 Kransekage | kransekage, kransekagen | 25
 Amalienborg | amalienborg | 5.50
 Statsbesøg | statsbesøg, statsbesøget | 4
+Sommertogt | sommertogt, sommertogtet, sommertogter | 7
 Kongerunde | kongerunde, kongerunden | 15
 Balkonen | balkon, balkonen | 9
 Jubilæum | jubilæum, jubilæer, jubilæet | 8
@@ -276,6 +289,7 @@ Sømænd | sømand, sømænd, søfolk, søfarende | 6
 `,
   'Sport og folkefest': `
 Royal Run | royal run | 1.6
+Rekord | rekord, rekorden, rekorder, deltagerrekord | 7
 Løbere | løbere, løberute, løberuter, løbetur | 4
 Idræt | idræt, idrætten | 4.50
 Sport | sport, sporten, sportsfolk | 3.50
@@ -288,6 +302,7 @@ Fodbold | fodbold, fodboldlandsholdet | 15
 VM | vm, vm-guld | 13
 OL | ol, vinter-ol, ol-guld | 8
 Tour de France | tour de france | 25
+Grøn trøje | grøn trøje, grønne trøje, pointtrøjen | 23
 Vingegaard | vingegaard | 45
 Gidsel | gidsel | 40
 Musik | musik, musikken | 4
@@ -306,19 +321,24 @@ Aura | aura | 40
 Fredagsøl | fredagsøl, øl | 40
 Kondisko | kondisko, kondiskoene, løbesko, løbeskoene | 25
 GTA 6 | gta 6, gta vi, gta | 100
-FCK | fck, fc københavn | 100
-AGF | agf | 25
-Brøndby | brøndby | 100
+AGF | agf | 14
 Novo Nordisk | novo nordisk, novo | 25
 Slankekur | slankekur, wegovy, ozempic | 60
 Svinemælk | svinemælk, svinemælken | 100
 Sardiner | sardin, sardiner, sardinerne | 75
-Hyrox | hyrox | 100
 Pokémon | pokémon, pokemon | 25
-Varmerekord | varmerekord, varmerekorden, 37 grader | 15
 Elbil | elbil, elbiler | 12
 Abdicere | abdicere, abdicerer, abdikation, abdicerede | 30
 Kænguru | kænguru, kænguruen, kænguruer, kænguruerne | 30
+Pingvin | pingvin, pingvinen, pingviner, pingvinerne | 50
+Gravemaskine | gravemaskine, gravemaskinen, gravemaskiner | 30
+Grise | gris, grise, grisen, grisene, svin, svinene, svinevalg, svinevalget | 30
+Banke på | banke banke på, banke på | 50
+Kladdehæfte | kladdehæfte, kladdehæftet, kladdehæfter, blyant, blyanter, blyanterne | 30
+Sauna | sauna, saunaen, saunaer | 60
+Toilet | toilet, toilettet, toiletter | 100
+Vikinger | viking, vikinger, vikingerne | 23
+Rundetårn | rundetårn, rundetaarn | 30
 Flæskesteg | flæskesteg, flæskestegen | 50
 MobilePay | mobilepay, vipps | 100
 Larven fra helvede | larven fra helvede, larver fra helvede, egeprocessionsspinder, egeprocessionsspinderen | 100
@@ -345,12 +365,18 @@ for (const [cat, text] of Object.entries(RAW)) for (const [name, forms, odds] of
 // Den lange liste: de sikreste øverst, de vildeste nederst.
 const RISIKO = new Map(Object.values(RAW).flatMap(rows).map(([n, , o]) => [slug(n), Number(o)]));
 export const LISTE = VAERDIER.map(point => ({ point, type: slags(point), ord: ORD.filter(m => m.point === point).sort((a, b) => RISIKO.get(a.id) - RISIKO.get(b.id)) }));
+// Hylden øverst i listen: året, der gik, på tværs af værdierne. Id og en påmindelse. Kilder er noteret i docs/beslutninger.md.
+export const AARET = [
+  ['australien', 'Statsbesøget i marts'], ['hundeslaede', 'Kongen og Sirius i april'], ['maanen', 'Rundt om den i april'], ['brev', 'PostNord er holdt op'], ['menneskeskabt', 'Årets ord'], ['jordskaelv', 'Køge Bugt i maj'],
+  ['agf', 'Mestre efter 40 år'], ['grise', 'Svinevalget'], ['gravemaskine', 'Kongen prøvede en'], ['banke-paa', 'Kongens vittighed'], ['pingvin', 'Trumps, i Grønland'], ['solformoerkelse', 'Den 12. august'],
+];
 export const BY_ID = new Map(ORD.map(m => [m.id, m]));
 // Ord fra talerne i 2024 og 2025, slået op hos Danske Taler. Bruges kun til mærket "Sagt i …" og til øveafsløringen.
 const SAID = {
   2024: 'modet, herhjemme, hunde, muligheder, balkonen, sygdom, polarisering, medmenneskelighed, uro, kloden, natur, stjerner, jorden, forbundne, mary, dronning mary, unge, sammen, mor, danmark, europa, frihed, dronning margrethe, kongeriget danmark, fred, sikkerhed, verden, glæder, håb, tilliden, samhørigheden, frivillighed, frivillige, børn, forældre, familie, sommer, nytår, nytårstale, folk, prins joachim, prinsesse marie, kronprinsen, grønland, færøerne, sydslesvig, mindretal, nordatlanten, ukraine, krigen, forsvaret, forsvar, beredskabet, politiet, nato, udsendte, norden, finland, sverige, mellemøsten, tryghed, stolte, taknemmelig, styrke, kærlighed, arbejde, hverdag, dagligdagen, generationer, omsorg, ungdommen, nytårsaften, løbe, royal run, forpligtet, tradition, havet, gud bevare danmark',
-  2025: 'modet, herhjemme, selvstændighed, løberuter, muligheder, europamestre, trusler, trøst, frygt, pligt, varme, arbejde, mary, dronning mary, kronprinsen, isabella, josephine, far, krig, fred, frihed, ukrainerne, forsvar, forsvaret, beredskabet, politiet, nato, allierede, udsendte, værnepligt, værnepligtige, droner, sikkerhed, suverænitet, europa, finland, letland, grønland, grønlænderne, færøerne, arktis, østersøregionen, kongeriget danmark, dannebrog, danmark, sammen, glæde, sorger, taknemmelighed, stolte, mod, styrke, ansvar, forpligtet, respekt, tillid, fællesskabet, samhørighed, gæstfrihed, trygge, usikkerhed, utryghed, uro, familie, forældre, børn, generationer, hverdag, folk, besættelse, håndværk, historie, unge, hav, jorden, foråret, vinterens, nytår, nytårshilsen, verden, kunsten, løbe, danse, gud bevare danmark',
+  2025: 'modet, hjertet, herhjemme, selvstændighed, løberuter, muligheder, europamestre, trusler, trøst, frygt, pligt, varme, arbejde, mary, dronning mary, kronprinsen, isabella, josephine, far, krig, fred, frihed, ukrainerne, forsvar, forsvaret, beredskabet, politiet, nato, allierede, udsendte, værnepligt, værnepligtige, droner, sikkerhed, suverænitet, europa, finland, letland, grønland, grønlænderne, færøerne, arktis, østersøregionen, kongeriget danmark, dannebrog, danmark, sammen, glæde, sorger, taknemmelighed, stolte, mod, styrke, ansvar, forpligtet, respekt, tillid, fællesskabet, samhørighed, gæstfrihed, trygge, usikkerhed, utryghed, uro, familie, forældre, børn, generationer, hverdag, folk, besættelse, håndværk, historie, unge, hav, jorden, foråret, vinterens, nytår, nytårshilsen, verden, kunsten, løbe, danse, gud bevare danmark',
 };
 for (const m of ORD) m.said = Object.keys(SAID).filter(y => { const w = SAID[y].split(', '); return m.forms.some(f => w.includes(f)); });
 export const PLADSER = 40;
 export const LOCK = '2026-12-31T17:00:00Z';
+export const OPLAES = 600000; // Bordets tale læses op de sidste ti minutter.

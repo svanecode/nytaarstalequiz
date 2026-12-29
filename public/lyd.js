@@ -1,39 +1,25 @@
 // Al lyd laves i browseren. Intet lyder før lyd.start(), som skal kaldes fra et klik.
-let ctx, ud, sus, buffere;
-const stoej = (sek, f) => { const n = ctx.sampleRate * sek | 0, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = f(i / n, i); return b; };
-const r = () => Math.random() * 2 - 1;
-function spil(buf, { gain = 1, type = 'lowpass', fra = 2000, til = fra, q = .7, vent = 0, rate = 1, pan = 0 } = {}) {
-  const t = ctx.currentTime + vent, k = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner();
-  k.buffer = buf; k.playbackRate.value = rate; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(fra, t); f.frequency.exponentialRampToValueAtTime(til, t + buf.duration / rate);
-  g.gain.value = gain; p.pan.value = pan; k.connect(f).connect(g).connect(p); p.connect(ud); p.connect(sus); k.start(t);
+let ctx, ud, stoej;
+function tone(fra, til, sek, gain, { vent = 0, form = 'sine', ind = .005 } = {}) {
+  const t = ctx.currentTime + vent, o = ctx.createOscillator(), g = ctx.createGain(); o.type = form; o.frequency.setValueAtTime(fra, t); o.frequency.exponentialRampToValueAtTime(til, t + sek);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + ind); g.gain.exponentialRampToValueAtTime(.0001, t + sek); o.connect(g).connect(ud); o.start(t); o.stop(t + sek + .05);
 }
-function tone(fra, til, sek, gain, { vent = 0, form = 'sine', ind = .005, pan = 0 } = {}) {
-  const t = ctx.currentTime + vent, o = ctx.createOscillator(), g = ctx.createGain(), p = ctx.createStereoPanner(); o.type = form; o.frequency.setValueAtTime(fra, t); o.frequency.exponentialRampToValueAtTime(til, t + sek);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + ind); g.gain.exponentialRampToValueAtTime(0.0001, t + sek); p.pan.value = pan; o.connect(g).connect(p); p.connect(ud); p.connect(sus); o.start(t); o.stop(t + sek + .05);
+function sus(sek, gain, fra, til, { vent = 0, type = 'bandpass' } = {}) {
+  const t = ctx.currentTime + vent, k = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); k.buffer = stoej; k.loop = true; f.type = type; f.frequency.setValueAtTime(fra, t); f.frequency.exponentialRampToValueAtTime(til, t + sek);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + sek); k.connect(f).connect(g).connect(ud); k.start(t, Math.random()); k.stop(t + sek + .05);
 }
+const pauke = (f, gain, vent = 0) => { tone(f * 1.25, f, .9, gain, { vent }); tone(f * 2.4, f * 1.5, .25, gain * .3, { vent }); sus(.06, gain * .35, 900, 300, { vent }); };
 const naar = f => (...a) => { if (ctx) f(...a); };
 export const lyd = {
   start() {
-    if (ctx) { ctx.resume(); return; }
-    const K = window.AudioContext ?? window.webkitAudioContext; if (!K) return; ctx = new K(); ctx.resume();
-    const komp = ctx.createDynamicsCompressor(); komp.threshold.value = -14; komp.ratio.value = 7; komp.connect(ctx.destination); ud = ctx.createGain(); ud.gain.value = .85; ud.connect(komp);
-    // Ekko mellem husene: et kort, mørkt efterslag og et enkelt kast fra den anden side af gaden.
-    sus = ctx.createGain(); sus.gain.value = .3; const rum = ctx.createConvolver(), dæmp = ctx.createBiquadFilter(); rum.buffer = stoej(1.3, t => r() * (1 - t) ** 3.2 * (t > .16 && t < .19 ? 2.4 : 1)); dæmp.type = 'lowpass'; dæmp.frequency.value = 1500; sus.connect(rum).connect(dæmp).connect(komp);
-    let tik = 0; buffere = {
-      brag: stoej(1.8, t => r() * (1 - t) ** 5), knald: stoej(.35, t => r() * (1 - t) ** 6),
-      kras: stoej(1.5, t => { if (Math.random() < .0016 * (1 - t)) tik = 1; tik *= .985; return r() * tik; }),
-      sprut: stoej(1.3, t => { if (Math.random() < .004) tik = 1; tik *= .994; return r() * (.16 + tik * .7) * Math.min(1, t * 8, (1 - t) * 4); }),
-      pfft: stoej(.95, t => r() * Math.min(1, t * 20) * (1 - t) ** 1.4 * (.35 + .65 * (Math.sin(t * 90 + Math.sin(t * 31) * 4) > -.2))),
-    };
+    if (ctx) { ctx.resume(); return; } const K = window.AudioContext ?? window.webkitAudioContext; if (!K) return; ctx = new K(); ctx.resume();
+    const komp = ctx.createDynamicsCompressor(); komp.threshold.value = -14; komp.ratio.value = 7; komp.connect(ctx.destination); ud = ctx.createGain(); ud.gain.value = .8; ud.connect(komp);
+    stoej = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = stoej.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   },
   pause: naar(() => ctx.suspend()), fortsaet: naar(() => ctx.resume()),
-  sprut: naar((pan = 0, gain = .3) => spil(buffere.sprut, { gain, type: 'highpass', fra: 3200, rate: .9 + Math.random() * .3, pan })),
-  fløjt: naar((sek = .85, pan = 0) => { tone(700 + Math.random() * 300, 2500 + Math.random() * 500, sek, .05, { ind: .1, pan }); spil(buffere.pfft, { gain: .16, type: 'bandpass', fra: 900, til: 3000, pan }); }),
-  brag: naar((stor = 0, pan = 0, vent = 0) => { // 0 er en raket, 1 er et kanonslag
-    spil(buffere.knald, { gain: .5 + stor * .5, fra: 5000, til: 500, vent, pan }); spil(buffere.brag, { gain: .55 + stor * .75, fra: 900 - stor * 350, til: 70, rate: 1.25 - stor * .55, vent, pan }); tone(120 - stor * 35, 32, .35 + stor * .75, .5 + stor * .4, { vent, pan });
-  }),
-  kras: naar((gain = .5, pan = 0, vent = 0) => spil(buffere.kras, { gain, type: 'highpass', fra: 2200, vent, pan })),
-  fuser: naar(pan => { spil(buffere.pfft, { gain: .5, type: 'bandpass', fra: 2600, til: 350, q: 1.1, pan }); tone(520, 95, .5, .07, { vent: .45, form: 'triangle', pan }); spil(buffere.knald, { gain: .3, fra: 260, til: 90, vent: 1.0, pan }); }),
-  klokke: naar((g = .3) => { for (const [f, v, s] of [[.5, .55, 3.6], [1, 1, 2.8], [1.19, .5, 2.1], [1.5, .3, 1.7], [2, .5, 1.3], [2.74, .22, .7], [4.1, .1, .35]]) tone(196 * f, 196 * f * .999, s, g * v); }),
-  tik: naar(() => spil(buffere.knald, { gain: .12, type: 'bandpass', fra: 1800, rate: 3 })),
+  /** Båndet ruller ud, og pauken slår. Jo dyrere ord, jo dybere og kraftigere. */
+  ord: naar(p => { sus(.5, .05, 1200, 3600); pauke(p < 4 ? 130 : p < 15 ? 98 : 65, p < 4 ? .3 : p < 15 ? .45 : .7, .35); if (p >= 15) { pauke(65, .6, .6); tone(784, 784, 1.6, .08, { vent: .6, form: 'triangle' }); } }),
+  fuser: naar(() => sus(.09, .07, 500, 250)),
+  hvirvel: naar(sek => { for (let t = 0, i = 0; t < sek; t += .055, i++) sus(.07, .03 + .16 * (t / sek) ** 2, 420 + i % 2 * 90, 260, { vent: t }); }),
+  sejr: naar(() => { pauke(65, .8); for (const [f, v, s] of [[262, 0, .25], [330, .16, .25], [392, .32, .3], [523, .5, 1.8], [392, .5, 1.8], [330, .5, 1.8]]) { tone(f, f, s, .13, { vent: v, form: 'triangle', ind: .02 }); tone(f * 2, f * 2, s, .03, { vent: v, form: 'sawtooth', ind: .03 }); } pauke(131, .4, .5); }),
 };

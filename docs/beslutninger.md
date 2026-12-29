@@ -11,7 +11,7 @@ Hed kort Kongens fyrværkeri. Afløser Hofbookmakeren. Andreas ønskede samme da
 | Facit | Live-point er foreløbige. Den skrevne tale afgør. |
 | Fælles skærm | Tilvalg. Spillet skal virke både med og uden. Uden skærm kører finalen på telefonerne. Med skærm holder de resultatet tilbage, til finalen er kørt. |
 | Forsinkelse | Fælles for bordet, men en gæst, der ser talen et andet sted, kan have sin egen. |
-| Udtryk | Papkassen er afløst af én geometrisk konge i kobolt, rød og gul. Når han siger et ord, ruller det ud af munden på ham. Andreas valgte retningen 29. december 2026 blandt ni forslag og pakken »Bordet«. Den fælles skærm er endnu den gamle gade. |
+| Udtryk | Papkassen er afløst af én geometrisk konge i kobolt, rød og gul. Når han siger et ord, ruller det ud af munden på ham. Andreas valgte retningen 29. december 2026 blandt ni forslag og pakken »Bordet«. Den fælles skærm fik samme konge den 30. december 2026. Gaden med fyrværkeriet er slettet. |
 | Tale til taberen | Droppet af Andreas 29. december 2026. Der skal være mere fokus på, at nogen vinder, og på ordene, mens de bliver sagt. Derfor viser telefonen hvert hørt ord og hvem der fører, og finalen slutter med vinderen. |
 | Navn og adresse | Nytårstalequiz på nytaarstalequiz.dk, købt 29. december 2026. |
 | Landet | Kun tal, ingen navne. Man kan spille alene mod hele landet, og alle ser deres placering, når talen er afgjort. Ikke undervejs, for det tager opmærksomhed fra bordet og belaster databasen, mens kongen taler. Andreas ønskede det 29. december 2026. |
@@ -21,6 +21,9 @@ Hed kort Kongens fyrværkeri. Afløser Hofbookmakeren. Andreas ønskede samme da
 | Start og stop | Studiet starter og stopper selv. Andreas bad om det 29. december 2026. Selve reglerne er Claudes valg: pause før start, »Gud bevare Danmark« som slut. Alt kan rettes bagefter uden tab. |
 | Afgørelsen | Forbliver ét tryk af et menneske, fordi den gælder alle borde. |
 | De vildeste ord | Mest historier fra 2026. Ingen af ordene til 20 point og derover blev sagt i 2024 eller 2025. |
-| Finalen | Cirka 45 sekunder før vinderen på den fælles skærm mod 88 først. Scenen med fuserne er ude. På telefonen lige lang for alle, så ingen kasse røber vinderen. |
+| Bordets tale | De sidste ti minutter før kl. 18 viser telefoner og skærm én linje fra hver gæst, der er klar, så bordet kan læse op på skift. Serveren vælger linjen og sender ikke andre ord ud før kl. 18. Ønsket af Andreas 30. december 2026. |
+| Året 2026 | En hylde med 12 ord øverst i listen, på tværs af værdierne. Kilder: kongehuset.dk (slædetur, statsbesøg, regentskab), kristeligt-dagblad.dk (AGF), ritzau (jordskælv), altinget.dk (svinevalget), nasa.gov (Månen), billedbladet.dk (vittigheden), nieuws.nl (gravemaskinen), mediaite.com (pingvinen). |
+| Persondata | Sidefoden fortæller, hvad der gemmes, og hvem der ser det. Mindreårige uden for kongefamiliens nærmeste er ude af ordlisten. Kontaktadressen kommer fra `KONTAKT` i Vercel. |
+| Finalen | Cirka et minut på den fælles skærm. Først tælles bordets ord op, men de tre dyreste holdes tilbage. Så holder kongen vinderens tale uden at sige, hvis den er, og til sidst siger han navnet. På telefonen lige lang for alle, så ingen kasse røber vinderen. |
 | Gemt | Telefonen siger først gemt, når serveren har kvitteret. Indtil da ligger kassen på telefonen. |
 | Database | Nye tabelnavne, så Hofbookmakerens tabeller ikke røres. |

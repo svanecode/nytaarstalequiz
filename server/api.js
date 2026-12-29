@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import QRCode from 'qrcode';
-import { BY_ID, ANTAL, PLADSER, LOCK } from '../public/ord.js';
+import { BY_ID, ANTAL, PLADSER, LOCK, OPLAES } from '../public/ord.js';
+import { bordtale } from '../public/tale.js';
 import { hentTale } from './tale.js';
 
 class Fail extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
@@ -131,8 +132,9 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
     async 'GET bord'({ query, ip }) {
       const c = code(query.get('b')), [t] = await q('select code,name,delay,shown,skaerm from borde where code=$1', [c]);
       if (!t) { misses(ip); throw new Fail('Bordet findes ikke. Tjek koden.', 404); }
-      const show = locked(), list = await q('select id,name,picks from gaester where code=$1 order by id', [c]);
-      return { cache: show ? [4, 4] : [5, 0], ...t, shown: Number(t.shown), aaben: show, players: list.map(p => ({ id: Number(p.id), name: p.name, n: gyldige(p.picks).length, ...(show && { picks: gyldige(p.picks) }) })) };
+      const show = locked(), list = (await q('select id,name,picks from gaester where code=$1 order by id', [c])).map(p => ({ id: Number(p.id), name: p.name, picks: gyldige(p.picks) }));
+      return { cache: show ? [4, 4] : [5, 0], ...t, shown: Number(t.shown), aaben: show, tale: !show && now() >= lock - OPLAES ? bordtale(list) : null, // Én linje pr. gæst, de sidste ti minutter. Resten er hemmeligt til kl. 18.
+        players: list.map(({ id, name, picks }) => ({ id, name, n: picks.length, ...(show && { picks }) })) };
     },
     async 'GET qr'({ query, base }) { return { svg: await QRCode.toString(`${base}/?b=${code(query.get('b'))}`, { type: 'svg', margin: 1, color: { dark: '#0a1230', light: '#ffffff' } }) }; },
     async 'GET oprydning'() { // Kaldes dagligt af Vercel og gør intet før fristen.
