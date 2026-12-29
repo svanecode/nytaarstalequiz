@@ -30,9 +30,11 @@ Brug Chrome på en computer, der ikke går i dvale. Studiet starter og stopper s
 - **Alene:** Vælg Spil alene mod Danmark. Når talen er afgjort, siger kongen ens placering i hele landet. Landet er kun tal, aldrig navne.
 - **Hver for sig:** Alle sidder ved samme bord via linket. Den, der ser talen et andet sted, kan stille sin egen forsinkelse.
 
-## Bordets tale
+**Med ét tv:** Vis spillet før talen, skift til kongen kl. 18, og skift tilbage bagefter. `/tv` åbnes på en computer, der er koblet til tv'et, eller i tv'ets egen browser. Telefonen forklarer det under Vis det på tv'et.
 
-Fra kl. 17.50 til 18 viser telefonerne og den fælles skærm én linje fra hver gæst, der har ti ord. Bordet læser op på skift. De øvrige ord er hemmelige til kl. 18.
+## Kuponen
+
+Gæstens ti ord er en kupon. Det dyreste ord er det, gæsten satser på, og kongen siger det på telefonen. Fra kl. 17.50 til 18 viser telefonerne og den fælles skærm ét ord fra hver gæst, der har valgt ti. Resten er hemmeligt til kl. 18.
 
 ## Regler
 
@@ -42,7 +44,7 @@ Fra kl. 17.50 til 18 viser telefonerne og den fælles skærm én linje fra hver 
 - Flest point vinder. Står flere lige, deler de sejren.
 - Er billedet bagud, kan bordet forsinke ordene og resultatet med op til 120 sekunder.
 
-Ordene står i `public/ord.js`, ét pr. linje. Tallet yderst er odds fra bookmakerne eller et skøn og afgør ordets værdi efter trappen `VAERDI` samme sted. Ret odds for at ændre en værdi, men ret hverken navn eller værdi, når folk har valgt. Sætningerne i kongens tale står i `public/tale.js`. Hvert ord hører til en slags, for eksempel person, sted eller alvor, og får en sætning, der passer. `test/tale.test.js` kontrollerer, at alle ord står i en form, der tæller, at ingen sætning gentages, og at alvor aldrig får en joke.
+Ordene står i `public/ord.js`, ét pr. linje. Tallet yderst er odds fra bookmakerne eller et skøn og afgør ordets værdi efter trappen `VAERDI` samme sted. Ret odds for at ændre en værdi, men ret hverken navn eller værdi, når folk har valgt. `public/kupon.js` finder det ord, gæsten satser på, og springer ord om krig, sygdom og døde over, hvis der er andre.
 
 ## Opsætning
 

@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import QRCode from 'qrcode';
 import { BY_ID, ANTAL, PLADSER, LOCK, OPLAES } from '../public/ord.js';
-import { bordtale } from '../public/tale.js';
+import { satsninger } from '../public/kupon.js';
 import { hentTale } from './tale.js';
 
 class Fail extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
@@ -38,7 +38,7 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
     if (!p) throw new Fail('Vi kender dig ikke på denne telefon. Skriv dit navn igen.', 401);
     return p;
   };
-  // Ordlisten kan være ændret, siden gæsten valgte. Ord, der er væk eller ikke længere er plads til, giver et tomt hul i talen.
+  // Ordlisten kan være ændret, siden gæsten valgte. Ord, der er væk eller ikke længere er plads til, giver en tom plads på kuponen.
   const gyldige = picks => picks.filter(id => BY_ID.has(id)).slice(0, ANTAL);
   const me = p => ({ id: Number(p.id), name: p.name, code: p.code, picks: gyldige(p.picks) });
   const open = () => { if (locked()) throw new Fail('Kassen er lukket. Kongen er på.', 409); };
@@ -133,7 +133,7 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
       const c = code(query.get('b')), [t] = await q('select code,name,delay,shown,skaerm from borde where code=$1', [c]);
       if (!t) { misses(ip); throw new Fail('Bordet findes ikke. Tjek koden.', 404); }
       const show = locked(), list = (await q('select id,name,picks from gaester where code=$1 order by id', [c])).map(p => ({ id: Number(p.id), name: p.name, picks: gyldige(p.picks) }));
-      return { cache: show ? [4, 4] : [5, 0], ...t, shown: Number(t.shown), aaben: show, tale: !show && now() >= lock - OPLAES ? bordtale(list) : null, // Én linje pr. gæst, de sidste ti minutter. Resten er hemmeligt til kl. 18.
+      return { cache: show ? [4, 4] : [5, 0], ...t, shown: Number(t.shown), aaben: show, satser: !show && now() >= lock - OPLAES ? satsninger(list) : null, // Ét ord pr. gæst, de sidste ti minutter. Resten er hemmeligt til kl. 18.
         players: list.map(({ id, name, picks }) => ({ id, name, n: picks.length, ...(show && { picks }) })) };
     },
     async 'GET qr'({ query, base }) { return { svg: await QRCode.toString(`${base}/?b=${code(query.get('b'))}`, { type: 'svg', margin: 1, color: { dark: '#0a1230', light: '#ffffff' } }) }; },

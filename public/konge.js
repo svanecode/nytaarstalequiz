@@ -13,7 +13,7 @@ const klem = t => Math.min(1, Math.max(0, t)), ud = t => 1 - (1 - klem(t)) ** 3,
 function baand(el, ord, type) {
   const c = el.querySelector('canvas'), g = c.getContext('2d'), k = Math.min(devicePixelRatio || 1, 2), W = c.clientWidth, H = c.clientHeight, s = el.querySelector('.konge').getBoundingClientRect(), o = c.getBoundingClientRect();
   c.width = W * k; c.height = H * k;
-  const F = (el.closest('[data-side=live], [data-trin=kanon]') ? NAT : DAG)[type], mx = s.left - o.left + s.width * .2, my = s.top - o.top + s.height * .725; // Kongens mund
+  const F = (el.closest('[data-side=klar], [data-side=live], [data-trin=kanon]') ? NAT : DAG)[type], mx = s.left - o.left + s.width * .2, my = s.top - o.top + s.height * .725; // Kongens mund
   const r = Math.max(9, W * .03), xl = 8, xr = W - r - 8, L1 = mx - xl - r, L2 = Math.PI * r, L3 = xr - xl - r, L = L1 + L2 + L3;
   const R = 3, t = document.createElement('canvas'), q = t.getContext('2d'), maks = Math.min(H * .3, W * .235, el.dataset.stor ? 400 : 120); q.font = '900 100px Smal'; const px = Math.min(maks * .84, (L3 - r * 2.2) / q.measureText(ord).width * 100), h = Math.min(maks, px * 1.42);
   q.font = `900 ${px}px Smal`; const tw = q.measureText(ord).width; t.width = (tw + 4) * R; t.height = h * R; q.scale(R, R); q.font = `900 ${px}px Smal`; q.fillStyle = F[2]; q.fillText(ord, 2, h / 2 + px * .35);

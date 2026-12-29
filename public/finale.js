@@ -1,7 +1,6 @@
-// Finalen på den fælles skærm. Først tælles bordets ord op, men de dyreste holdes tilbage. Så holder kongen vinderens tale uden at sige, hvis den er, og til sidst siger han navnet.
+// Finalen på den fælles skærm. Først tælles bordets ord op, men de dyreste holdes tilbage. Så kommer vinderens kupon uden navn, ord for ord, og til sidst siger han navnet.
 import { BY_ID } from './ord.js';
 import { stilling } from './common.js';
-import { tale } from './tale.js';
 const af = id => BY_ID.get(id), klem = (a, v, b) => Math.min(b, Math.max(a, v)), og = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} og ${l.at(-1)}`;
 
 /** Forløbet som en liste af trin. Hvert trin er hele tilstanden på det sted, så man kan springe frit uden at tælle forkert. */
@@ -12,8 +11,8 @@ export function forloeb(players, hits) {
   frem.slice(samlet).forEach((id, i) => { const n = hvem(id).map(p => p.name); trin.push({ slags: 'ord', ms: takt, tempo: klem(1, 2600 / takt, 2), ord: af(id).name, type: af(id).type, point: af(id).point, hvem: `${af(id).point} point til ${n.length === players.length && n.length > 2 ? 'alle' : n.length > 4 ? `${n.slice(0, 3).join(', ')} og ${n.length - 3} til` : og(n)}`, rang: stilling(players, frem.slice(0, samlet + i + 1)) }); });
   if (vindere.length) {
     if (players.length > 1) trin.push({ slags: 'mellem', ms: 4200, gemt });
-    const v = vindere[0], linjer = tale([...v.picks].sort((a, b) => af(a).point - af(b).point)).map(s => ({ ...s, point: h.has(s.id) ? af(s.id).point : 0 })); let sum = 0;
-    linjer.forEach((s, i) => { sum += s.point; trin.push({ slags: 'tale', ms: s.point ? 2700 : 1700, linjer: linjer.slice(0, i + 1), sum, ny: s }); });
+    const v = vindere[0], linjer = v.picks.map(af).filter(Boolean).sort((a, b) => a.point - b.point).map(m => ({ id: m.id, ord: m.name, type: m.type, point: h.has(m.id) ? m.point : 0 })); let sum = 0;
+    linjer.forEach((s, i) => { sum += s.point; trin.push({ slags: 'kupon', ms: s.point ? 2400 : 1300, linjer: linjer.slice(0, i + 1), sum, ny: s }); });
     trin.push({ slags: 'og', ms: 2600, flere: vindere.length > 1 });
   }
   trin.push({ slags: 'vinder', ms: 0, vindere, top, rang }); return trin;

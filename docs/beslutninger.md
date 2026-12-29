@@ -15,15 +15,16 @@ Hed kort Kongens fyrværkeri. Afløser Hofbookmakeren. Andreas ønskede samme da
 | Tale til taberen | Droppet af Andreas 29. december 2026. Der skal være mere fokus på, at nogen vinder, og på ordene, mens de bliver sagt. Derfor viser telefonen hvert hørt ord og hvem der fører, og finalen slutter med vinderen. |
 | Navn og adresse | Nytårstalequiz på nytaarstalequiz.dk, købt 29. december 2026. |
 | Landet | Kun tal, ingen navne. Man kan spille alene mod hele landet, og alle ser deres placering, når talen er afgjort. Ikke undervejs, for det tager opmærksomhed fra bordet og belaster databasen, mens kongen taler. Andreas ønskede det 29. december 2026. |
-| Ordvalg | Frit valg af ti ord fra én lang liste, hvor hvert ord har sin egen værdi, så man kan spille sikkert eller satse. Andreas besluttede det 29. december 2026. Det afløser talen med ti huller og fire bud ad gangen. Talen bliver stadig skrevet, én sætning pr. ord. |
+| Ordvalg | Frit valg af ti ord fra én lang liste, hvor hvert ord har sin egen værdi, så man kan spille sikkert eller satse. Andreas besluttede det 29. december 2026. Det afløser talen med ti huller og fire bud ad gangen. |
 | Værdier | 2, 3, 4, 6, 8, 10, 15, 20, 30 og 50 point efter odds. Ændret 30. december 2026 efter tre Fable-agenters gennemgang, fordi ti sikre ord til 1 point aldrig kunne vinde. Holdt op mod talerne i 2024 og 2025 og bookmakernes odds. Ti ord til 2, 3, 4 eller 6 point giver nu i snit cirka 18, 20, 19 og 17 point. De vildeste giver mindre i snit, men kan vinde det hele. Sandsynlighederne er skøn. |
-| Ordlisten | Lavet om til 2026 den 29. december 2026. Trump og Putin er ude. Krig, sorg og dødsfald får kun nøgterne sætninger. »Mod« og »Løb« talte for bredt og er snævret ind. |
+| Ordlisten | Lavet om til 2026 den 29. december 2026. Trump og Putin er ude. »Mod« og »Løb« talte for bredt og er snævret ind. |
 | Start og stop | Studiet starter og stopper selv. Andreas bad om det 29. december 2026. Selve reglerne er Claudes valg: pause før start, »Gud bevare Danmark« som slut. Alt kan rettes bagefter uden tab. |
 | Afgørelsen | Forbliver ét tryk af et menneske, fordi den gælder alle borde. |
 | De vildeste ord | Mest historier fra 2026. Ingen af ordene til 20 point og derover blev sagt i 2024 eller 2025. |
-| Bordets tale | De sidste ti minutter før kl. 18 viser telefoner og skærm én linje fra hver gæst, der er klar, så bordet kan læse op på skift. Serveren vælger linjen og sender ikke andre ord ud før kl. 18. Ønsket af Andreas 30. december 2026. |
+| Talen | Den opdigtede kongetale, som spillet skrev af gæstens ord, er droppet af Andreas 30. december 2026. Tre agenter fandt, at den forvirrede: Skulle man selv skrive eller holde en tale? »Bordets tale« nåede aldrig i drift. |
+| Kuponen | Afløser talen. Ti ord med point, og det dyreste øverst: »Anna satser på Pingvin«. De sidste ti minutter før kl. 18 ser bordet ét ord fra hver gæst. Serveren sender ikke de andre ord ud før kl. 18. |
 | Året 2026 | En hylde med 12 ord øverst i listen, på tværs af værdierne. Kilder: kongehuset.dk (slædetur, statsbesøg, regentskab), kristeligt-dagblad.dk (AGF), ritzau (jordskælv), altinget.dk (svinevalget), nasa.gov (Månen), billedbladet.dk (vittigheden), nieuws.nl (gravemaskinen), mediaite.com (pingvinen). |
 | Persondata | Sidefoden fortæller, hvad der gemmes, og hvem der ser det. Mindreårige uden for kongefamiliens nærmeste er ude af ordlisten. Kontaktadressen kommer fra `KONTAKT` i Vercel. |
-| Finalen | Cirka et minut på den fælles skærm. Først tælles bordets ord op, men de tre dyreste holdes tilbage. Så holder kongen vinderens tale uden at sige, hvis den er, og til sidst siger han navnet. På telefonen lige lang for alle, så ingen kasse røber vinderen. |
+| Finalen | Cirka et minut på den fælles skærm. Først tælles bordets ord op, men de tre dyreste holdes tilbage. Så kommer vinderens kupon uden navn, ord for ord, og til sidst siger kongen navnet. På telefonen lige lang for alle, så ingen kasse røber vinderen. |
 | Gemt | Telefonen siger først gemt, når serveren har kvitteret. Indtil da ligger kassen på telefonen. |
 | Database | Nye tabelnavne, så Hofbookmakerens tabeller ikke røres. |

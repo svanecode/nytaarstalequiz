@@ -42,8 +42,8 @@ test('et helt spil', async () => {
   assert.equal((await studie('ord', { add: ['krig'] })).status, 409); assert.equal((await studie('afgoer', { hits: [] })).status, 409);
   assert.equal((await call('forsink', { token: a.token, body: { sek: 500 } })).status, 400); assert.equal((await call('forsink', { token: a.token, body: { sek: 25 } })).status, 200);
 
-  assert.equal(t.data.tale, null, 'bordets tale er skjult før kl. 17.50');
-  shift = Date.parse('2026-12-31T16:55:00Z') - start; await new Promise(r => setTimeout(r, 1050)); t = await call('bord?b=' + kode); assert.equal(t.data.players[0].picks, undefined); assert.deepEqual(t.data.tale, [], 'kun de, der har ti ord, er med');
+  assert.equal(t.data.satser, null, 'det, bordet satser på, er skjult før kl. 17.50');
+  shift = Date.parse('2026-12-31T16:55:00Z') - start; await new Promise(r => setTimeout(r, 1050)); t = await call('bord?b=' + kode); assert.equal(t.data.players[0].picks, undefined); assert.deepEqual(t.data.satser, [], 'kun de, der har ti ord, er med');
   shift = 3 * 864e5; await new Promise(r => setTimeout(r, 1050));
   assert.equal((await call('kasse', { token: a.token, body: { picks: [] } })).status, 409); assert.equal((await call('join', { body: { name: 'Sen' } })).status, 409);
   t = await call('bord?b=' + kode); assert.deepEqual(t.data.players[0].picks, ['krig', 'tasmanien', 'mors-dreng']); assert.equal(t.data.delay, 25);
