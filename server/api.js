@@ -37,7 +37,9 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
     if (!p) throw new Fail('Vi kender dig ikke på denne telefon. Skriv dit navn igen.', 401);
     return p;
   };
-  const me = p => ({ id: Number(p.id), name: p.name, code: p.code, picks: p.picks });
+  // Ordlisten kan være ændret, siden gæsten valgte. Ord, der er væk eller ikke længere er plads til, giver et tomt hul i talen.
+  const gyldige = picks => { const n = {}; return picks.filter(id => { const t = BY_ID.get(id)?.type; return t && (n[t] = (n[t] ?? 0) + 1) <= TYPER[t].antal; }); };
+  const me = p => ({ id: Number(p.id), name: p.name, code: p.code, picks: gyldige(p.picks) });
   const open = () => { if (locked()) throw new Fail('Kassen er lukket. Kongen er på.', 409); };
 
   // Bremser pr. serverinstans. Nok til at stoppe et script, ikke en familie på samme wifi.
@@ -132,7 +134,7 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
       const c = code(query.get('b')), [t] = await q('select code,name,delay,shown,skaerm from borde where code=$1', [c]);
       if (!t) { misses(ip); throw new Fail('Bordet findes ikke. Tjek koden.', 404); }
       const show = locked(), list = await q('select id,name,picks from gaester where code=$1 order by id', [c]);
-      return { cache: show ? [4, 4] : [5, 0], ...t, shown: Number(t.shown), aaben: show, players: list.map(p => ({ id: Number(p.id), name: p.name, n: p.picks.length, ...(show && { picks: p.picks }) })) };
+      return { cache: show ? [4, 4] : [5, 0], ...t, shown: Number(t.shown), aaben: show, players: list.map(p => ({ id: Number(p.id), name: p.name, n: gyldige(p.picks).length, ...(show && { picks: gyldige(p.picks) }) })) };
     },
     async 'GET qr'({ query, base }) { return { svg: await QRCode.toString(`${base}/?b=${code(query.get('b'))}`, { type: 'svg', margin: 1, color: { dark: '#0a1230', light: '#ffffff' } }) }; },
     async 'GET oprydning'() { // Kaldes dagligt af Vercel og gør intet før fristen.

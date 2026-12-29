@@ -35,6 +35,9 @@ test('et helt spil', async () => {
   for (const picks of [['findesikke'], UDVALGT.kanon.slice(0, 3), UDVALGT.raket.slice(0, 4), 'krig', null, {}]) assert.equal((await call('kasse', { token: a.token, body: { picks } })).status, 400, JSON.stringify(picks));
   assert.equal((await call('kasse', { token: a.token, body: { picks: ['krig', 'tasmanien', 'mors-dreng'] } })).status, 200); assert.equal((await call('kasse', { token: b.token, body: { picks: ['krig'] } })).status, 200);
   assert.equal((await call('kasse', { token: 'nej', body: { picks: [] } })).status, 401);
+  // Ordlisten er ændret, efter at Johanne valgte: ét ord findes ikke mere, og ét er blevet for meget af sin slags.
+  await db.query('update gaester set picks=$1 where name=$2', [['krig', 'fandtes-engang', ...UDVALGT.kanon.slice(0, 3)], 'Johanne']); assert.deepEqual((await call('me', { token: b.token })).data.picks, ['krig', ...UDVALGT.kanon.slice(0, 2)]); assert.equal((await call('bord?b=' + kode)).data.players[1].n, 3);
+  await db.query('update gaester set picks=$1 where name=$2', [['krig'], 'Johanne']); await new Promise(r => setTimeout(r, 1050));
   let t = await call('bord?b=' + kode); assert.equal(t.data.players[0].n, 3); assert.equal(t.data.players[0].picks, undefined, 'ordene er skjult før kl. 18'); assert.match(t.cache, /s-maxage=5/);
   assert.equal((await studie('ord', { add: ['krig'] })).status, 409); assert.equal((await studie('afgoer', { hits: [] })).status, 409);
   assert.equal((await call('forsink', { token: a.token, body: { sek: 500 } })).status, 400); assert.equal((await call('forsink', { token: a.token, body: { sek: 25 } })).status, 200);
