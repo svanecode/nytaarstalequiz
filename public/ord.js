@@ -322,24 +322,21 @@ Benzinpriser | benzinpris, benzinpriser, benzinpriserne | 60
 };
 const slug = s => s.toLowerCase().replace(/æ/g, 'ae').replace(/ø/g, 'oe').replace(/å/g, 'aa').normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const rows = t => t.trim().split('\n').map(l => l.split('|').map(x => x.trim()));
-// Odds afgør kun, hvilken slags fyrværkeri et ord er. Spillerne ser aldrig tallet.
-export const TYPER = {
-  stjerne: { navn: 'Stjernekaster', flere: 'stjernekastere', antal: 5, point: 1, om: 'Næsten sikre ord.' },
-  raket: { navn: 'Raket', flere: 'raketter', antal: 3, point: 3, om: 'Det kunne han godt finde på.' },
-  kanon: { navn: 'Kanonslag', flere: 'kanonslag', antal: 2, point: 10, om: 'Det siger han aldrig. Medmindre.' },
-};
-const type = odds => odds <= 1.7 ? 'stjerne' : odds < 10 ? 'raket' : 'kanon';
+// Værdien følger oddsene, så det i snit kan betale sig nogenlunde lige godt at spille sikkert og at satse. Prøvet i simulering med fem slags spillere.
+const VAERDI = [[1.3, 1], [1.75, 2], [2.4, 3], [3.5, 4], [5.5, 5], [8.5, 8], [13, 10], [22, 20], [45, 30], [Infinity, 50]];
+const vaerdi = odds => VAERDI.find(([op]) => odds < op)[1];
+export const VAERDIER = VAERDI.map(v => v[1]);
+export const ANTAL = 10;
+// Farven følger værdien: gul siger han nok, rød siger han måske, blå siger han næppe.
+export const TYPER = { stjerne: 'Det siger han nok', raket: 'Det siger han måske', kanon: 'Det siger han næppe' };
+export const slags = point => point <= 2 ? 'stjerne' : point < 10 ? 'raket' : 'kanon';
 export const ORD = [];
 for (const [cat, text] of Object.entries(RAW)) for (const [name, forms, odds] of rows(text))
-  ORD.push({ id: slug(name), name, cat, forms: forms.split(',').map(f => f.trim()), type: type(Number(odds)) });
+  ORD.push({ id: slug(name), name, cat, forms: forms.split(',').map(f => f.trim()), point: vaerdi(Number(odds)), type: slags(vaerdi(Number(odds))) });
+// Den lange liste: de sikreste øverst, de vildeste nederst.
+const RISIKO = new Map(Object.values(RAW).flatMap(rows).map(([n, , o]) => [slug(n), Number(o)]));
+export const LISTE = VAERDIER.map(point => ({ point, type: slags(point), ord: ORD.filter(m => m.point === point).sort((a, b) => RISIKO.get(a.id) - RISIKO.get(b.id)) }));
 export const BY_ID = new Map(ORD.map(m => [m.id, m]));
-// De udvalgte vises først. Resten er i søgningen. Målt mod talerne i 2024 og 2025 rammer 6 og 5 af 14 raketter. Resten er emner fra 2026.
-export const UDVALGT = {
-  stjerne: 'Dronning Mary, Isabella, Kronprinsen, Grønland, Færøerne, Ukraine, Krig, Fred, Australien, Familie, Børn, Unge, Sammen, Verden',
-  raket: 'Dronning Margrethe, Royal Run, Norge, Kunstig intelligens, NATO, Tasmanien, Hverdag, Mor, Far, Droner, Dannebrog, Konfirmation, Student, Frivillige',
-  kanon: 'Kænguru, Flæskesteg, Mors dreng, Solformørkelse, Sardiner, Svinemælk, Varmerekord, MobilePay, Skål, Larven fra helvede, AGF, Birthe Kjær, Kongelig undersøger, GTA 6', // Historier fra 2026 og nogle få tidløse.
-};
-for (const [t, navne] of Object.entries(UDVALGT)) UDVALGT[t] = navne.split(', ').map(slug);
 // Ord fra talerne i 2024 og 2025, slået op hos Danske Taler. Bruges kun til mærket "Sagt i …" og til øveafsløringen.
 const SAID = {
   2024: 'modet, herhjemme, løber, balkonen, sygdom, polarisering, medmenneskelighed, uro, kloden, natur, stjerner, jorden, forbundne, mary, dronning mary, unge, sammen, mor, danmark, europa, frihed, dronning margrethe, kongeriget danmark, fred, sikkerhed, verden, glæder, håb, tilliden, samhørigheden, frivillighed, frivillige, børn, forældre, familie, sommer, nytår, nytårstale, folk, prins joachim, prinsesse marie, kronprinsen, grønland, færøerne, sydslesvig, mindretal, nordatlanten, ukraine, krigen, forsvaret, forsvar, beredskabet, politiet, nato, udsendte, norden, finland, sverige, mellemøsten, tryghed, stolte, taknemmelig, styrke, kærlighed, arbejde, hverdag, dagligdagen, generationer, omsorg, ungdommen, nytårsaften, løbe, royal run, forpligtet, tradition, havet, gud bevare danmark',

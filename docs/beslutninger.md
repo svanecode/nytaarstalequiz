@@ -15,12 +15,12 @@ Hed kort Kongens fyrværkeri. Afløser Hofbookmakeren. Andreas ønskede samme da
 | Tale til taberen | Droppet af Andreas 29. december 2026. Der skal være mere fokus på, at nogen vinder, og på ordene, mens de bliver sagt. Derfor viser telefonen hvert hørt ord og hvem der fører, og finalen slutter med vinderen. |
 | Navn og adresse | Nytårstalequiz på nytaarstalequiz.dk, købt 29. december 2026. |
 | Landet | Kun tal, ingen navne. Man kan spille alene mod hele landet, og alle ser deres placering, når talen er afgjort. Ikke undervejs, for det tager opmærksomhed fra bordet og belaster databasen, mens kongen taler. Andreas ønskede det 29. december 2026. |
-| Ordvalg | Gæsten skriver kongens tale, ti sætninger med hver sit hul. Andreas valgte det 29. december 2026 blandt tre prototyper. Alle får de samme sætninger, men ikke de samme ord. To af de fire bud er fælles, to er lodtrukket. Så varierer det bedst mulige resultat mindre fra gæst til gæst. Simuleret med seks gæster giver det cirka 19 % delte sejre mod 37 % før. |
+| Ordvalg | Frit valg af ti ord fra én lang liste, hvor hvert ord har sin egen værdi, så man kan spille sikkert eller satse. Andreas besluttede det 29. december 2026. Det afløser talen med ti huller og fire bud ad gangen. Talen bliver stadig skrevet, én sætning pr. ord. |
+| Værdier | 1, 2, 3, 4, 5, 8, 10, 20, 30 og 50 point efter odds. Claudes valg. Simuleret med fem slags spillere vinder den sikre cirka 14 %, den, der satser, 22 %, og den, der går midt imellem, 30 %. Cirka 8 % af sejrene bliver delt. Sandsynlighederne er skøn ud fra odds, ikke målinger. |
 | Ordlisten | Lavet om til 2026 den 29. december 2026. Trump og Putin er ude. Krig, sorg og dødsfald får kun nøgterne sætninger. »Mod« og »Løb« talte for bredt og er snævret ind. |
-| Raketter | Udvalget måles mod talerne i 2024 og 2025. 6 og 5 af 14 ramte. Det er valgt med facit i hånden, så regn med lidt færre. |
 | Start og stop | Studiet starter og stopper selv. Andreas bad om det 29. december 2026. Selve reglerne er Claudes valg: pause før start, »Gud bevare Danmark« som slut. Alt kan rettes bagefter uden tab. |
 | Afgørelsen | Forbliver ét tryk af et menneske, fordi den gælder alle borde. |
-| Kanonslag | Mest historier fra 2026. Ingen af de 14 udvalgte ramte i 2024 og 2025. |
+| De vildeste ord | Mest historier fra 2026. Ingen af ordene til 20 point og derover blev sagt i 2024 eller 2025. |
 | Finalen | Cirka 45 sekunder før vinderen på den fælles skærm mod 88 først. Scenen med fuserne er ude. På telefonen lige lang for alle, så ingen kasse røber vinderen. |
 | Gemt | Telefonen siger først gemt, når serveren har kvitteret. Indtil da ligger kassen på telefonen. |
 | Database | Nye tabelnavne, så Hofbookmakerens tabeller ikke røres. |

@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import QRCode from 'qrcode';
-import { BY_ID, TYPER, PLADSER, LOCK } from '../public/ord.js';
+import { BY_ID, ANTAL, PLADSER, LOCK } from '../public/ord.js';
 import { hentTale } from './tale.js';
 
 class Fail extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
@@ -38,7 +38,7 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
     return p;
   };
   // Ordlisten kan være ændret, siden gæsten valgte. Ord, der er væk eller ikke længere er plads til, giver et tomt hul i talen.
-  const gyldige = picks => { const n = {}; return picks.filter(id => { const t = BY_ID.get(id)?.type; return t && (n[t] = (n[t] ?? 0) + 1) <= TYPER[t].antal; }); };
+  const gyldige = picks => picks.filter(id => BY_ID.has(id)).slice(0, ANTAL);
   const me = p => ({ id: Number(p.id), name: p.name, code: p.code, picks: gyldige(p.picks) });
   const open = () => { if (locked()) throw new Fail('Kassen er lukket. Kongen er på.', 409); };
 
@@ -77,7 +77,7 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
   // Fordelingen af point for hele landet. Højst 34 forskellige tal, så telefonen selv kan finde sin plads.
   const fordeling = async (hits, t = db) => (await t.query(`select p::int as p, count(*)::int as n from (
     select coalesce(sum(w.p), 0) as p from gaester g cross join lateral unnest(g.picks) k(id) left join jsonb_to_recordset($1::jsonb) as w(id text, p int) on w.id = k.id group by g.id) x group by 1 order by 1 desc`,
-  [JSON.stringify(hits.map(id => ({ id, p: TYPER[BY_ID.get(id).type].point })))])).rows.map(x => [x.p, x.n]);
+  [JSON.stringify(hits.map(id => ({ id, p: BY_ID.get(id).point })))])).rows.map(x => [x.p, x.n]);
   const change = async fn => {
     const v = await tx(async t => {
       await t.query("insert into stand values ('nu',$1) on conflict do nothing", [JSON.stringify(TOM)]);
@@ -106,8 +106,7 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
       return me(await player(token));
     },
     async 'POST kasse'({ token, body }) {
-      open(); const picks = ids(body.picks, 10);
-      for (const [t, x] of Object.entries(TYPER)) if (picks.filter(id => BY_ID.get(id).type === t).length > x.antal) throw new Fail(`Der er kun plads til ${x.antal} ${x.flere}.`);
+      open(); const picks = ids(body.picks, ANTAL);
       if (!(await q('update gaester set picks=$1 where token_hash=$2 returning id', [picks, hash(token)]))[0]) throw new Fail('Vi kender dig ikke på denne telefon. Skriv dit navn igen.', 401);
       return { ok: true };
     },

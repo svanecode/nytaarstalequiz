@@ -1,57 +1,103 @@
-// Kongens tale. Ti sætninger med hver sit hul, og hele landet får de samme. Hvert ord hører kun hjemme i ét hul,
-// så talen altid kan skrives igen ud fra de ti ord, serveren gemmer.
-import { ORD, BY_ID, TYPER } from './ord.js';
+// Kongens tale. Gæsten vælger ti ord helt frit, og hvert ord får sin egen sætning. Talen kan altid skrives igen ud fra ordene.
+import { ORD, BY_ID } from './ord.js';
 import { bland } from './common.js';
 export const START = 'Godaften, Danmark.', SLUT = 'Tak for i aften.';
+const linjer = t => t.trim().split('\n').map(l => { const [s, efter] = l.split(' | '), [foer, slut] = s.split('{}'); return { foer, slut, efter }; });
 
-// Pris | sætningen | det, der først kommer, når ordet er valgt | ordene.
-// "Mor=min |mor": sætningen siger "min mor", og kun mor er gættet. Tredje hul til 1 point er alvor, og der bliver ikke lavet sjov.
-// De to første ord i hvert hul får alle gæster at se, så ingen er bagud på forhånd. Resten er lodtrukket.
-const HULLER = [
-  'stjerne | Der er kommet mange breve til slottet om {}. | Jeg har svaret på tre. | Verden=verden, Beredskab=beredskab, Havet=havet, Politiet=politiet, 2026, 2027, Værnepligt=værnepligt, Nytårsaften=nytårsaften, Forældre=forældre, Mindretal=mindretal',
-  'stjerne | Talen er læst igennem af {}. | Så nu må den være god nok. | Dronning Mary=dronning |Mary, Familie=familien, Kronprinsen=kronprinsen, Isabella, Unge=de |unge, Børn=børnene, Grønlændere=en |grønlænder, Soldater=to |soldater, Generationer=tre |generationer, Folket=hele |folket',
-  'raket | Under middagen talte vi længe om {}. | Ingen blev klogere. | NATO, Royal Run, Kunstig intelligens=kunstig intelligens, EU, Økonomi=økonomi, Algoritmer=algoritmer, Klima=klimaet, Droner=droner, Pension=pension, Norge, Demokrati=demokrati, Vejr=vejret, Håndbold=håndbold, H.C. Andersen, Tasmanien, Kloden=kloden',
-  'stjerne | I aften skal vi også tale om {}. | Det skylder vi hinanden. | Krig=krig, Fred=fred, Ukraine, Frihed=frihed, Sikkerhed=sikkerhed, Forsvaret=forsvaret, Udsendte=de |udsendte, Kongeriget Danmark',
-  'kanon | Rigets højeste orden går i år til {}. | Det er velfortjent. | Bornholm, Svinemælk=svinemælken, Kænguru=en |kænguru, Sardiner=sardinerne, Birthe Kjær, AGF, Larven fra helvede=larven fra helvede, MobilePay, Søens folk=søens folk, Problemulv=ulven, Mors dreng=mors dreng, Randers, Kongelig undersøger=den |kongelige undersøger, Isbjørn=en |isbjørn',
-  'stjerne | Man kan komme langt med {}. | Resten klarer man med en god frakke. | Glæde=glæde, Stolthed=stolthed, Håb=håb, Styrke=styrke, Taknemmelighed=taknemmelighed, Fællesskab=fællesskab, Arbejde=arbejde, Ansvar=ansvar, Tro=tro',
-  'raket | Fjernbetjeningen derhjemme tilhører {}. | Det er ikke til forhandling. | Mor=min |mor, Dronning Margrethe=dronning |Margrethe, Vincent, Josephine, Tvillingerne=tvillingerne, Prins Joachim=prins |Joachim, Prinsesse Benedikte=prinsesse |Benedikte, Christian, Bror=min |bror, Statsministeren=statsministeren, Hjemmeværnet, Livgarden, Ældre=de |ældre, Børnebørn=vores |børnebørn, Regering=regeringen',
-  'stjerne | Kronen ligger vist stadig {}. | Finderen må gerne ringe. | Grønland=i |Grønland, Færøerne=på |Færøerne, Australien=i |Australien, Europa=i |Europa, Sydslesvig=i |Sydslesvig, Arktis=i |Arktis, Østersøen=ved |Østersøen, Herhjemme=herhjemme',
-  'raket | Næste år vil jeg bruge mindre tid på {}. | Jeg begynder i morgen. | Hverdag=hverdagen, Traditioner=traditioner, Sociale medier=sociale medier, Telefon=telefonen, Skærm=skærme, Folketinget, Bøger=bøger, Jul=julen, Kunst=kunst, Hygge=hygge, Nytårsforsæt=nytårsforsætter, Gamere=gaming, Dans=dans, OL, Kongeskibet=kongeskibet, Konfirmation=konfirmationer',
-  'kanon | Nu må I have mig undskyldt. Dronningen venter med {}. | Man lader ikke en dronning vente. | Solformørkelse=en |solformørkelse, Flæskesteg=flæskesteg, Kransekage=kransekage, Champagne=champagne, GTA 6, Fyrværkeri=fyrværkeri, Pokémon, Beskyttelsesbriller=beskyttelsesbriller, Kaffe=kaffe, Fredagsøl=fredagsøl, Rensdyr=et |rensdyr, Hyrox, Skål=en |skål, Kaffemik=kaffemik, Varmerekord=en |varmerekord, TikTok',
-];
-const ID = new Map(ORD.map(m => [m.name, m.id]));
-const saetning = s => { const [foer, slut] = s.split('{}'); return { foer, slut }; };
-export const HUL = HULLER.map(h => {
-  const [type, s, efter, ord] = h.split(' | ');
-  return { type, ...saetning(s), efter, ord: ord.split(', ').map(o => { const [n, f = n] = o.split('='), [foran, ordet] = f.includes('|') ? f.split('|') : ['', f]; return { id: ID.get(n), navn: n, foran, ord: ordet }; }) };
-});
-// Ord, gæsten selv finder, har intet hul. De får en sætning om selve ordet, så grammatikken altid passer.
-const FRI = [['Der står »{}« i mit manuskript.', 'Jeg læser bare op.'], ['Nogen har skrevet »{}« i margenen.', 'Det var ikke mig.'], ['Jeg har øvet mig i at sige »{}«.', 'Det gik bedst i bilen.'], ['Dronningen har forbudt mig at sige »{}«.', 'Så nu er det sagt.']];
-const NOEGTERN = [['Jeg vil ikke springe »{}« over.', 'Det hører med i aften.'], ['Der er også et ord som »{}«.', 'Det skal siges højt.']];
-export const ALVOR = new Set('Krig, Ukraine, Fred, Udsendte, Soldater, Kong Harald, Kong Haakon, Svigerfar, Far, Prins Henrik, Dronning Margrethe, Zelenskyj, Rusland, Våben, Våbenhvile, Veteraner, Hybridkrig, Trusler, Cyberangreb, Mellemøsten, Gaza, Israel, Iran, Cuba, Kyiv, Sikkerhedsrådet, Sorg, Savn, Trøst, Omsorg, Frygt, Uro, Utryghed, Usikkerhed, Sygdom, Ensomhed, Mobning, Trivsel, Polarisering, Antisemitisme, Flygtninge, Røde Kors, Medmenneskelighed, Kirken, Tro, Gud bevare Danmark'.split(', ').map(n => ID.get(n)));
+// Sætninger, der passer til næsten alt.
+const TEMA = linjer(`
+Der er kommet mange breve til slottet om {}. | Jeg har svaret på tre.
+Under middagen talte vi længe om {}. | Ingen blev klogere.
+Næste år vil jeg bruge mindre tid på {}. | Jeg begynder i morgen.
+Dronningen har bedt mig om ikke at nævne {}. | Så nu er det sagt.
+Talen skulle egentlig kun handle om {}. | Så var den slut nu.
+Om natten ligger jeg vågen og tænker på {}. | Dronningen sover fint.
+Hvis nogen spørger, har jeg fuldstændig styr på {}. | Spørg ikke nærmere.
+Rigets højeste orden går i år til {}. | Det er velfortjent.
+Min kammertjener har altid advaret mig mod {}. | Jeg skulle have lyttet.
+Jeg har set en lang udsendelse om {}. | Jeg faldt i søvn.
+`);
+const SLAGS = {
+  person: linjer(`
+Talen er læst igennem af {}. | Så nu må den være god nok.
+Fjernbetjeningen derhjemme tilhører {}. | Det er ikke til forhandling.
+Den sidste småkage blev taget af {}. | Vi har beviser.
+Jeg har tabt i kort til {}. | Vi taler ikke om det.
+Mit slips er valgt af {}. | Klager sendes direkte.
+`),
+  sted: linjer(`
+Kronen ligger vist stadig {}. | Finderen må gerne ringe.
+Næste år holder vi ferie {}. | Familien er orienteret.
+Jeg har en god cykel stående {}. | Den er ikke låst.
+Talen blev skrevet færdig {}. | Klokken var mange.
+Jeg er blevet væk to gange {}. | Begge gange med kort.
+`),
+  ting: linjer(`
+Nu må I have mig undskyldt. Dronningen venter med {}. | Man lader ikke en dronning vente.
+På Amalienborg har vi et helt skab til {}. | Nøglen er væk.
+I julegave fik jeg {}. | Der var intet byttemærke.
+Hofmarskallen har forbudt {} efter klokken ti. | Det gælder også mig.
+`),
+  vaerdi: linjer(`
+Man kan komme langt med {}. | Resten klarer man med en god frakke.
+Opskriften på et godt år er {}. | Og lidt smør.
+Jeg ønsker jer alle {} i det nye år. | Og en god stol.
+Man kan ikke købe {} på tilbud. | Jeg har spurgt.
+`),
+  // Krig, sygdom, sorg og døde. Her bliver der ikke lavet sjov.
+  alvor: linjer(`
+I aften skal vi også tale om {}. | Det skylder vi hinanden.
+Mange har i år tænkt på {}. | Det har jeg også.
+Vi kan ikke se tilbage på året uden at nævne {}. | Det hører med.
+Det er ikke altid let at tale om {}. | Derfor gør vi det.
+Nogle har spurgt mig om {}. | De fortjener et ærligt svar.
+Der er sagt og skrevet meget om {} i år. | Det vigtigste er at lytte.
+I det nye år må vi tale mere om {}. | Også når det er svært.
+Jeg vil gerne bruge et øjeblik på {}. | Det kræver ro.
+Mange af jer har skrevet til mig om {}. | Jeg har læst det hele.
+Vi skal også huske at tale om {}. | Ikke kun i aften.
+`),
+};
+// Ord, der kun giver mening i deres egen sætning.
+const EGEN = {
+  'Herhjemme': 'Det bedste sted at fejre nytår er {}. | Her kender jeg vejen til køkkenet.',
+  'Sammen': 'Vi klarer det {}. | Ellers må vi prøve hver for sig.', 'Abdicere': 'Nej, jeg har ikke tænkt mig at {}. | Stolen er lige blevet betrukket.',
+  'Forpligtet': 'Som konge er man {}. | Også om mandagen.', 'Forbundne': 'Vi er alle {}. | Også når nettet er nede.', 'Digital': 'Næste års tale bliver {}. | Papiret beholder jeg.',
+  'Menneskeskabt': 'Krøllen på papiret er {}. | Det var mig.', 'Six seven': 'Børnene siger hele tiden {}. | Jeg har opgivet at spørge.', 'Aura': 'Børnene siger, at jeg har {}. | Jeg har bestilt tid hos lægen.',
+  'Gud bevare Danmark': 'Jeg slutter, som jeg plejer, med {}. | Det kan ikke siges bedre.',
+};
+// Hvordan ordet står i sætningen. "Mor=min |mor": sætningen siger "min mor", og kun mor er gættet. Steder har også deres forholdsord.
+const FORM = {
+  person: 'Dronning Mary=dronning |Mary, Dronning Margrethe=dronning |Margrethe, Kronprinsen=kronprinsen, Christian, Isabella, Vincent, Josephine, Tvillingerne=tvillingerne, Prins Joachim=prins |Joachim, Prinsesse Marie=prinsesse |Marie, Prinsesse Benedikte=prinsesse |Benedikte, Mor=min |mor, Bror=min |bror, Børnebørn=vores |børnebørn, Grev Nikolai=grev |Nikolai, Grev Felix=grev |Felix, Komtesse Athena=komtesse |Athena, Løjtnant=en |løjtnant, Livgarden, Onkel=min |onkel, Student=en |student, Grønlændere=en |grønlænder, Politiet=politiet, Hjemmeværnet, Allierede=vores |allierede, Folket=hele |folket, Børn=børnene, Forældre=vores |forældre, Familie=familien, Generationer=tre |generationer, Ældre=de |ældre, Statsministeren=statsministeren, Regering=regeringen, Folketinget, Frivillige=de |frivillige, Lærere=lærerne, Sygeplejersker=sygeplejerskerne, Håndværk=en |håndværker, Landmænd=landmændene, Kongelig undersøger=den |kongelige undersøger, Unge=de |unge, Ungdommen=ungdommen, Gamere=en |gamer, Influencere=en |influencer, Fiskere=fiskerne, Sømænd=en |sømand, Søens folk=søens folk, Løbere=en |løber, Landsholdet=landsholdet, Vingegaard, Gidsel, Birthe Kjær, Kænguru=en |kænguru, Isbjørn=en |isbjørn, Problemulv=ulven, Rensdyr=et |rensdyr, Larven fra helvede=larven fra helvede, Mors dreng=mors dreng, FCK, AGF, Brøndby, Kongehuset=kongehuset, Amerikanske=amerikanerne, Siriuspatruljen, Maskiner=maskinerne, H.C. Andersen',
+  sted: 'Grønland=i |Grønland, Færøerne=på |Færøerne, Sydslesvig=i |Sydslesvig, Nordatlanten=i |Nordatlanten, Arktis=i |Arktis, Nuuk=i |Nuuk, Bornholm=på |Bornholm, Jylland=i |Jylland, Aarhus=i |Aarhus, Sønderjylland=i |Sønderjylland, Herhjemme=|herhjemme, Odense=i |Odense, Holbæk=i |Holbæk, Grenaa=i |Grenaa, Randers=i |Randers, Europa=i |Europa, Norden=i |Norden, Australien=i |Australien, Tasmanien=i |Tasmanien, Litauen=i |Litauen, Estland=i |Estland, Letland=i |Letland, Finland=i |Finland, Sverige=i |Sverige, Norge=i |Norge, Island=på |Island, Østersøen=ved |Østersøen, USA=i |USA, Tyskland=i |Tyskland, Frankrig=i |Frankrig, Polen=i |Polen, Kina=i |Kina, Baltikum=i |Baltikum, Vietnam=i |Vietnam, Tunesien=i |Tunesien, Amalienborg=på |Amalienborg, Balkonen=på |balkonen, Kongeskibet=på |Kongeskibet, Roskilde Festival=på |Roskilde Festival, Folkemødet=på |Folkemødet, Havet=ved |havet, Skov=i |skoven, Skole=i |skolen',
+  ting: 'Kaffemik=kaffemik, Champagne=champagne, Kransekage=kransekage, Flæskesteg=flæskesteg, Sardiner=sardiner, Svinemælk=svinemælk, Kaffe=kaffe, Skål=en |skål, Fredagsøl=en |fredagsøl, GTA 6, Pokémon, Hyrox, MobilePay, TikTok, Kondisko=nye |kondisko, Elbil=en |elbil, Beskyttelsesbriller=beskyttelsesbriller, Fyrværkeri=fyrværkeri, Varmerekord=en |varmerekord, Solformørkelse=en |solformørkelse, Telefon=en |telefon, Skærm=en |skærm, Bøger=bøger, Guld=guld, Skøjter=et par |skøjter, Slankekur=en |slankekur, Datacenter=et |datacenter, Snestorm=en |snestorm, Nytårsforsæt=et |nytårsforsæt, Musik=musik, Sang=sang, Kunst=kunst, Stjerner=stjerner, Sne=sne, Droner=droner, Sociale medier=sociale medier',
+  vaerdi: 'Glæde=glæde, Taknemmelighed=taknemmelighed, Stolthed=stolthed, Håb=håb, Styrke=styrke, Kærlighed=kærlighed, Ansvar=ansvar, Respekt=respekt, Tillid=tillid, Fællesskab=fællesskab, Samhørighed=samhørighed, Sammenhold=sammenhold, Tryghed=tryghed, Nærvær=nærvær, Gæstfrihed=gæstfrihed, Tolerance=tolerance, Mangfoldighed=mangfoldighed, Fordragelighed=fordragelighed, Humor=humor, Hygge=hygge, Frihed=frihed, Arbejde=arbejde, Varme=varme, Dans=dans, Idræt=idræt',
+  alvor: 'Krig=krig, Forsvaret=forsvaret, Forsvar=forsvar, Sikkerhed=sikkerhed, Værnepligt=værnepligten, Beredskab=beredskabet, NATO, Soldater=vores |soldater, Ukraine, Fred=fred, Udsendte=de |udsendte, Kong Harald=kong |Harald, Kong Haakon=kong |Haakon, Svigerfar=min |svigerfar, Far=min |far, Prins Henrik=prins |Henrik, Zelenskyj, Rusland, Våben=våben, Våbenhvile=våbenhvile, Veteraner=veteranerne, Hybridkrig=hybridkrig, Trusler=trusler, Cyberangreb=cyberangreb, Mellemøsten, Gaza, Israel, Iran, Cuba, Kyiv, Sikkerhedsrådet, Stormagter=stormagterne, Sorg=sorg, Savn=savn, Trøst=trøst, Omsorg=omsorg, Frygt=frygt, Uro=uro, Utryghed=utryghed, Usikkerhed=usikkerhed, Sygdom=sygdom, Ensomhed=ensomhed, Mobning=mobning, Trivsel=trivsel, Polarisering=polarisering, Antisemitisme=antisemitisme, Flygtninge=flygtninge, Røde Kors, Medmenneskelighed=medmenneskelighed, Kirken=kirken, Tro=tro, Suverænitet=suverænitet, Selvstyre=selvstyre, Selvstændighed=selvstændighed',
+  tema: 'Konfirmation=konfirmationer, Mindretal=mindretallet, Kongeriget Danmark, Dannebrog, Aftale=aftalen, EU, FN, AI, VM, OL, 2026, 2027, Royal Run, Tour de France, Novo Nordisk, Økonomi=økonomien, Hverdag=hverdagen, Dagligdag=dagligdagen, Demokrati=demokratiet, Historie=historien, Foreningsliv=foreningslivet, Folketingsvalg=folketingsvalget, Teknologi=teknologien, Efterskole=efterskoler, Klima=klimaet, Vejr=vejret, Natur=naturen, Sommer=sommeren, Forår=foråret, Efterår=efteråret, Vinter=vinteren, Hedebølge=hedebølgen, Nytårshilsen=nytårshilsener, Nytårstale=nytårstalen, Jul=julen, Jubilæum=jubilæet, Fødselsdag=fødselsdage, Benzinpriser=benzinpriserne, Gud bevare Danmark=»|Gud bevare Danmark, Six seven=»|six seven, Straffespark=straffesparket',
+};
+const ID = new Map(ORD.map(m => [m.name, m.id])), OM = new Map();
+for (const [slags, t] of Object.entries(FORM)) for (const o of t.split(', ')) {
+  const [n, f = n] = o.split('='), [foran, ord] = f.includes('|') ? f.split('|') : ['', f]; if (!ID.has(n) || OM.has(ID.get(n))) throw new Error(`tale.js: ${n}`); OM.set(ID.get(n), { slags, foran, ord });
+}
+for (const m of ORD) if (!OM.has(m.id)) OM.set(m.id, { slags: 'tema', foran: '', ord: m.name.toLowerCase() });
+for (const [n, s] of Object.entries(EGEN)) { const o = OM.get(ID.get(n)); o.egen = linjer(s)[0]; if (o.foran === '»') o.egen.slut = '«' + o.egen.slut; }
+export const alvor = id => OM.get(id)?.slags === 'alvor';
+const drej = (l, id) => { let h = 7; for (const c of id) h = h * 31 + c.charCodeAt(0) >>> 0; return l.map((_, i) => l[(h + i) % l.length]); };
 
-/** Hvilket ord står i hvilket hul? Først de ord, der hører til i et hul, og så de andre i de huller, der er tilbage. */
-export function fordel(picks) {
-  const ud = HUL.map(h => picks.find(id => h.ord.some(o => o.id === id)) ?? null);
-  for (const id of picks) if (!ud.includes(id)) { const n = HUL.findIndex((h, i) => ud[i] === null && h.type === BY_ID.get(id).type); if (n >= 0) ud[n] = id; }
-  return ud;
+/** Én sætning pr. ord, i den rækkefølge de er valgt. Ingen sætning bliver brugt to gange. */
+export function tale(picks) {
+  const brugt = new Set();
+  return picks.filter(id => BY_ID.has(id)).map(id => {
+    const { slags, foran, ord, egen } = OM.get(id), sted = slags === 'sted', valg = egen ? [egen] : [...drej(SLAGS[slags] ?? [], id), ...slags === 'alvor' ? [] : drej(TEMA, id)];
+    const s = valg.find(s => !brugt.has(s)) ?? valg[0]; brugt.add(s); return { ...s, id, type: BY_ID.get(id).type, foran: sted && TEMA.includes(s) ? '' : foran, ord };
+  });
 }
-/** Sætningen i hul n, som den lyder med netop det ord. */
-export function linje(n, id) {
-  const h = HUL[n], o = h.ord.find(o => o.id === id); if (o || !id) return { ...h, ...o, id };
-  const l = ALVOR.has(id) ? NOEGTERN : FRI, [s, efter] = l[n % l.length]; return { type: h.type, ...saetning(s), efter, id, foran: '', ord: BY_ID.get(id).name };
-}
-/** Fire ord til hullet: to, som alle får, og to af gæstens egne. Så er chancerne omtrent lige, uden at bordet ender med de samme ord. */
-export function bud(n, gaest, blad = 0, optaget = []) {
-  let f = Number(gaest) * 97 + n * 7919 | 0; const r = () => { f = f + 0x6D2B79F5 | 0; let t = Math.imul(f ^ f >>> 15, 1 | f); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 2 ** 32; };
-  const o = HUL[n].ord, b = bland(o.slice(2), r), l = [...bland([...o.slice(0, 2), ...b.slice(0, 2)], r), ...b.slice(2)].filter(o => !optaget.includes(o.id)); return Array.from({ length: Math.min(4, l.length) }, (_, i) => l[(blad * 4 + i) % l.length]);
-}
-/** Den ene sætning, gæsten skal læse højt. De vilde kommer oftest, naboer ved bordet får hver sin, og alvor bliver aldrig læst op for sjov. */
+/** Den ene sætning, gæsten skal læse højt: et af de vildeste ord, og aldrig alvor for sjov. */
 export function hoejt(picks, gaest) {
-  const v = fordel(picks), R = [4, 9, 2, 6, 8, 7, 1, 4, 9, 5, 2, 6, 8, 0];
-  for (let i = 0; i < R.length; i++) { const n = R[(Number(gaest) + i) % R.length]; if (v[n] && !ALVOR.has(v[n])) return linje(n, v[n]); }
-  return linje(4, v[4]);
+  const t = tale(picks), l = t.filter(x => !alvor(x.id)).sort((a, b) => BY_ID.get(b.id).point - BY_ID.get(a.id).point).slice(0, 3); return l[Number(gaest) % l.length] ?? t[0];
 }
-/** Kongen skriver selv resten. */
-export function resten(picks) { const ud = [...picks]; for (let n; (n = fordel(ud).indexOf(null)) >= 0;) ud.push(bland(HUL[n].ord.filter(o => !ud.includes(o.id)))[0].id); return ud; }
-export const FULDT = Object.values(TYPER).reduce((a, t) => a + t.antal * t.point, 0);
+/** Kongen vælger selv resten: fire sikre, fire midt imellem og to vilde. */
+export function resten(picks) {
+  const ud = [...picks], tag = (t, n) => { for (const m of bland(ORD.filter(m => m.type === t && !ud.includes(m.id)))) if (ud.length < 10 && ud.filter(id => BY_ID.get(id).type === t).length < n) ud.push(m.id); };
+  tag('stjerne', 4); tag('raket', 4); tag('kanon', 2); tag('stjerne', 10); return ud;
+}

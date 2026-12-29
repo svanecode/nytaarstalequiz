@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import pg from 'pg';
-import { createApi } from '../server/api.js'; import { hentTale, udTale } from '../server/tale.js'; import { find } from '../public/match.js'; import { ORD, BY_ID, TYPER, UDVALGT } from '../public/ord.js'; import { stilling, foerer, plads, bland } from '../public/common.js';
+import { createApi } from '../server/api.js'; import { hentTale, udTale } from '../server/tale.js'; import { find } from '../public/match.js'; import { ORD, BY_ID, TYPER, LISTE, VAERDIER } from '../public/ord.js'; import { stilling, foerer, plads, bland } from '../public/common.js';
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL }), PIN = 'en-lang-studiekode';
 let shift = 0, server, base; const start = new Date('2026-12-30').getTime();
 const raw = (path, { token, body, ip } = {}) => fetch(base + path, { method: body ? 'POST' : 'GET', headers: { ...(token && { Authorization: 'Bearer ' + token }), ...(ip && { 'x-real-ip': ip }) }, body: body && JSON.stringify(body) });
@@ -11,7 +11,7 @@ test.after(async () => { server.closeAllConnections(); server.close(); await db.
 
 test('ordlisten er gyldig', () => {
   assert.equal(BY_ID.size, ORD.length); for (const m of ORD) assert.ok(m.forms.every(Boolean) && TYPER[m.type], m.id);
-  for (const [t, l] of Object.entries(UDVALGT)) { assert.ok(l.length >= TYPER[t].antal * 2); for (const id of l) assert.equal(BY_ID.get(id)?.type, t, id); }
+  assert.deepEqual(LISTE.map(x => x.point), VAERDIER); assert.equal(new Set(LISTE.flatMap(x => x.ord)).size, ORD.length, 'alle ord står på listen'); for (const x of LISTE) assert.ok(x.ord.length && x.ord.every(m => m.point === x.point && m.type === x.type));
 });
 test('kun hele ord i de viste former tæller, i den rækkefølge de bliver sagt', () => {
   const g = t => find(t).map(m => m.id);
@@ -21,22 +21,22 @@ test('kun hele ord i de viste former tæller, i den rækkefølge de bliver sagt'
   assert.deepEqual(g('Fred og krig'), ['fred', 'krig']); assert.deepEqual(g(''), []);
 });
 test('fair lodtrækning, delte pladser og hvem der fører', () => {
-  const n = Object.fromEntries(UDVALGT.kanon.map(x => [x, 0])); for (let i = 0; i < 28000; i++) for (const x of bland(UDVALGT.kanon).slice(0, 2)) n[x]++;
+  const l = ORD.slice(0, 14).map(m => m.id), n = Object.fromEntries(l.map(x => [x, 0])); for (let i = 0; i < 28000; i++) for (const x of bland(l).slice(0, 2)) n[x]++;
   for (const [x, a] of Object.entries(n)) assert.ok(Math.abs(a / 28000 - 1 / 7) < .015, `${x} ${a}`); // Under syv standardafvigelser.
   const p = [{ id: 1, name: 'A', picks: ['krig'] }, { id: 2, name: 'B', picks: ['krig'] }, { id: 3, name: 'C', picks: ['mors-dreng'] }, { id: 4, name: 'D', picks: ['fred'] }], r = stilling(p, ['krig']);
   assert.deepEqual(r.map(x => plads(r, x)), [1, 1, 3, 3]); assert.equal(foerer(r), 'A og B fører med 1'); assert.equal(foerer(r, 2), 'Du og A fører med 1');
-  assert.equal(foerer(stilling(p, ['krig', 'mors-dreng'])), 'C fører med 10'); assert.equal(foerer(stilling(p, [])), '');
+  assert.equal(foerer(stilling(p, ['krig', 'mors-dreng'])), 'C fører med 50'); assert.equal(foerer(stilling(p, [])), '');
 });
 test('et helt spil', async () => {
   const a = (await call('join', { body: { name: 'Andreas', party: true } })).data, kode = a.me.code; assert.match(kode, /^[A-Z]{5}$/);
   const b = (await call('join', { body: { name: ' Johanne ', code: kode.toLowerCase() } })).data; assert.equal(b.me.name, 'Johanne');
   assert.equal((await call('join', { body: { name: 'johanne', code: kode } })).status, 409); assert.equal((await call('join', { body: { name: 'X', code: 'QQQQQ' } })).status, 404);
   assert.equal((await db.query('select count(*)::int n from gaester')).rows[0].n, 2, 'afvist tilmelding efterlader ingen gæst');
-  for (const picks of [['findesikke'], UDVALGT.kanon.slice(0, 3), UDVALGT.raket.slice(0, 4), 'krig', null, {}]) assert.equal((await call('kasse', { token: a.token, body: { picks } })).status, 400, JSON.stringify(picks));
-  assert.equal((await call('kasse', { token: a.token, body: { picks: ['krig', 'tasmanien', 'mors-dreng'] } })).status, 200); assert.equal((await call('kasse', { token: b.token, body: { picks: ['krig'] } })).status, 200);
+  for (const picks of [['findesikke'], ORD.slice(0, 11).map(m => m.id), 'krig', null, {}]) assert.equal((await call('kasse', { token: a.token, body: { picks } })).status, 400, JSON.stringify(picks));
+  assert.equal((await call('kasse', { token: a.token, body: { picks: LISTE.at(-1).ord.slice(0, 10).map(m => m.id) } })).status, 200, 'man må satse alt'); assert.equal((await call('kasse', { token: a.token, body: { picks: ['krig', 'tasmanien', 'mors-dreng'] } })).status, 200); assert.equal((await call('kasse', { token: b.token, body: { picks: ['krig'] } })).status, 200);
   assert.equal((await call('kasse', { token: 'nej', body: { picks: [] } })).status, 401);
-  // Ordlisten er ændret, efter at Johanne valgte: ét ord findes ikke mere, og ét er blevet for meget af sin slags.
-  await db.query('update gaester set picks=$1 where name=$2', [['krig', 'fandtes-engang', ...UDVALGT.kanon.slice(0, 3)], 'Johanne']); assert.deepEqual((await call('me', { token: b.token })).data.picks, ['krig', ...UDVALGT.kanon.slice(0, 2)]); assert.equal((await call('bord?b=' + kode)).data.players[1].n, 3);
+  // Ordlisten er ændret, efter at Johanne valgte: ét ord findes ikke mere.
+  await db.query('update gaester set picks=$1 where name=$2', [['krig', 'fandtes-engang', 'kaenguru'], 'Johanne']); assert.deepEqual((await call('me', { token: b.token })).data.picks, ['krig', 'kaenguru']); assert.equal((await call('bord?b=' + kode)).data.players[1].n, 2);
   await db.query('update gaester set picks=$1 where name=$2', [['krig'], 'Johanne']); await new Promise(r => setTimeout(r, 1050));
   let t = await call('bord?b=' + kode); assert.equal(t.data.players[0].n, 3); assert.equal(t.data.players[0].picks, undefined, 'ordene er skjult før kl. 18'); assert.match(t.cache, /s-maxage=5/);
   assert.equal((await studie('ord', { add: ['krig'] })).status, 409); assert.equal((await studie('afgoer', { hits: [] })).status, 409);
@@ -49,7 +49,7 @@ test('et helt spil', async () => {
   let s = (await call('status')).data; assert.deepEqual(s.live.map(x => x.id).sort(), ['fred', 'krig'], 'samtidige ord overskriver ikke hinanden');
   assert.deepEqual((await studie('ord', { remove: ['fred'] })).data.live.map(x => x.id), ['krig']);
   assert.equal((await studie('afgoer', { hits: ['krig', 'mors-dreng'] })).status, 200);
-  s = (await call('status')).data; assert.deepEqual(s.final.hist, [[11, 1], [1, 1]]); assert.equal((await studie('ord', { add: ['fred'] })).status, 409);
+  s = (await call('status')).data; assert.deepEqual(s.final.hist, [[51, 1], [1, 1]]); assert.equal((await studie('ord', { add: ['fred'] })).status, 409);
   assert.equal((await call('bord?b=' + kode)).data.skaerm, false, 'uden skærm er udgangspunktet'); await call('skaerm', { body: { code: kode, paa: true } }); assert.equal((await call('bord?b=' + kode)).data.skaerm, true);
   await call('vist', { body: { code: kode } }); assert.equal((await call('bord?b=' + kode)).data.shown, s.final.at);
   assert.equal(s.sendt, null); await studie('aabn'); assert.equal((await studie('ord', { tid: 'vrøvl' })).status, 400);

@@ -1,5 +1,5 @@
 // Den fælles skærm er et tilvalg. Før talen er den en invitation, under talen en gade der lyser op, og bagefter kører den finalen.
-import { ORD, TYPER, BY_ID, UDVALGT } from './ord.js';
+import { ORD, BY_ID } from './ord.js';
 import { $, esc, api, stil, nu, countdown, stilling, foerer } from './common.js';
 import { gade, ro } from './gade.js';
 import { finale } from './finale.js';
@@ -23,7 +23,7 @@ function lobby() {
 }
 function live() {
   huse(); const hvem = id => bord.players.filter(p => p.picks?.includes(id)), syn = status.live.filter(x => x.at + bord.delay * 1000 <= nu() && BY_ID.has(x.id)), sidst = syn.at(-1), har = sidst ? hvem(sidst.id) : [], antal = har.length > 4 ? `${har.slice(0, 3).map(p => p.name).join(', ')} og ${har.length - 3} til` : har.map(p => p.name).join(', ').replace(/, ([^,]*)$/, ' og $1'), ids = new Set(syn.map(x => x.id)), rang = stilling(bord.players, ids), n = nu() - bord.delay * 1000, slut = status.sendt?.slut && status.sendt.slut <= n, begyndt = syn.length || status.sendt?.start <= n;
-  tegnMain(`<div class="live"><h1>${sidst && !slut ? esc(BY_ID.get(sidst.id).name) : slut ? 'Kongen er færdig' : begyndt ? 'Kongen taler' : 'Klar til talen'}</h1><p>${slut ? 'Vi tæller op efter den skrevne tale. Om lidt kører finalen her.' : sidst ? `sagde han. ${antal ? `${TYPER[BY_ID.get(sidst.id).type].point} point til ${esc(antal)}.` : 'Det havde ingen.'}` : 'Skift til talen. Ordene kommer på telefonerne, mens kongen siger dem, og finalen kører her bagefter.'}</p>${rang[0]?.point ? `<p><b>${esc(foerer(rang))}</b></p>` : ''}</div>`);
+  tegnMain(`<div class="live"><h1>${sidst && !slut ? esc(BY_ID.get(sidst.id).name) : slut ? 'Kongen er færdig' : begyndt ? 'Kongen taler' : 'Klar til talen'}</h1><p>${slut ? 'Vi tæller op efter den skrevne tale. Om lidt kører finalen her.' : sidst ? `sagde han. ${antal ? `${BY_ID.get(sidst.id).point} point til ${esc(antal)}.` : 'Det havde ingen.'}` : 'Skift til talen. Ordene kommer på telefonerne, mens kongen siger dem, og finalen kører her bagefter.'}</p>${rang[0]?.point ? `<p><b>${esc(foerer(rang))}</b></p>` : ''}</div>`);
   for (const p of rang) { const h = v.husFor(p.id); h.antal = null; h.lyst = p.ramt.map(id => BY_ID.get(id).type); h.over = h.w < 48 ? null : p.point; } v.flag = new Set(rang[0]?.point ? rang.filter(p => p.point === rang[0].point).slice(0, 4).map(p => p.id) : []);
   if (set && !ro.matches) for (const x of syn) if (!set.has(x.id)) for (const p of hvem(x.id).slice(0, 5)) { const h = v.husFor(p.id), t = BY_ID.get(x.id).type; v.raket(h.x + h.w / 2, h.spids, h.x + h.w / 2, 260, .8, t, (a, b) => { v.brist(a, b, 120, 420, [t, 'glo'], 1.6); v.blink(.3, a, b, t); }); } set = ids;
 }
@@ -56,7 +56,7 @@ function lunte(o) {
 
 function oeve() { // Øvefinale: tilfældige kasser mod ordene fra talen i 2025, plus ét kanonslag for skålens skyld.
   let s = 11; const r = n => (s = s * 16807 % 2147483647) % n;
-  const players = ['Andreas', 'Johanne', 'Onkel Kaj', 'Svigermor', 'Naboen', 'Mormor'].map((name, i) => ({ id: i + 1, name, picks: Object.entries(TYPER).flatMap(([t, x]) => { const l = [...UDVALGT[t]]; return Array.from({ length: x.antal }, () => l.splice(r(l.length), 1)[0]); }) }));
+  const players = ['Andreas', 'Johanne', 'Onkel Kaj', 'Svigermor', 'Naboen', 'Mormor'].map((name, i) => ({ id: i + 1, name, picks: Object.entries({ stjerne: 4, raket: 4, kanon: 2 }).flatMap(([t, n]) => { const l = ORD.filter(m => m.type === t).map(m => m.id); return Array.from({ length: n }, () => l.splice(r(l.length), 1)[0]); }) }));
   bord = { code: 'OEVER', delay: 0, players }; const k = players[2].picks.find(id => BY_ID.get(id).type === 'kanon');
   status = { live: [], final: { hits: [...ORD.filter(m => m.said.includes('2025')).map(m => m.id), k], at: 1, hist: [] } }; forbered();
 }

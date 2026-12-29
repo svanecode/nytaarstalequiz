@@ -1,11 +1,10 @@
-import { ORD, TYPER, BY_ID } from './ord.js';
-import { HUL, START, SLUT, FULDT, fordel, linje, bud, resten, hoejt } from './tale.js';
+import { LISTE, TYPER, BY_ID, ANTAL } from './ord.js';
+import { START, SLUT, tale, resten, hoejt } from './tale.js';
 import { $, esc, nr, store, api, stil, nu, countdown, stilling, foerer, plads } from './common.js';
 import { papir } from './papir.js';
 import { taler, sig } from './konge.js';
-const ro = matchMedia('(prefers-reduced-motion: reduce)'), sov = ms => new Promise(r => setTimeout(r, ro.matches ? 0 : ms)), TRIN = Object.keys(TYPER);
+const ro = matchMedia('(prefers-reduced-motion: reduce)'), sov = ms => new Promise(r => setTimeout(r, ro.matches ? 0 : ms));
 const oven = $('#top'), under = $('#under'), front = $('#front'), blaes = papir($('#papir'));
-const HAN = { stjerne: 'Det siger han nok', raket: 'Det siger han måske', kanon: 'Det siger han næppe' };
 const invited = new URLSearchParams(location.search).get('b')?.toUpperCase().slice(0, 5) ?? '';
 const moved = /^#t=([0-9a-f]{48})$/.exec(location.hash);
 if (moved) { store.set('fyr', moved[1]); history.replaceState(null, '', location.pathname); }
@@ -13,30 +12,30 @@ let me = null, status = null, bord = null, side = '', term = '', qr = '', set = 
 
 // Resultatet venter lige så længe som fyrværkeriet, så ingen ser det før kongens sidste ord.
 const fase = () => status.final && (nu() >= status.final.at + delay() * 1000 || store.get('aabnet') === status.final.at) ? 'final' : nu() >= status.lock ? 'live' : 'foer';
-const af = id => BY_ID.get(id), har = t => me.picks.filter(id => af(id).type === t), ting = () => TRIN.flatMap(har).map(id => ({ id, type: af(id).type }));
+const af = id => BY_ID.get(id), ting = () => me.picks.map(af).sort((a, b) => a.point - b.point);
 /** Hvor langt er talen, set fra denne telefon? Studiet fortæller, hvornår kongen begyndte og sluttede. */
 const talen = () => { const t = status.sendt, n = nu() - delay() * 1000; return t?.slut && t.slut <= n ? 'slut' : t && t.start <= n || synlige().length ? 'taler' : nu() - status.lock > 360000 ? 'stille' : 'venter'; };
 const TALEN = { venter: ['Klar til talen', 'Vi venter på, at kongen begynder.'], taler: ['Kongen taler', 'Hør efter.'], slut: ['Talen er slut', 'Vi tæller op efter den skrevne tale. Læg ikke telefonen væk.'], stille: ['Kongen taler', 'Vi kan ikke høre talen lige nu. Dine ord bliver talt op bagefter.'] };
-const fuld = () => TRIN.every(t => har(t).length === TYPER[t].antal), ej = n => n + (/[sxz]$/i.test(n) ? '’' : 's');
+const fuld = () => me.picks.length === ANTAL, ej = n => n + (/[sxz]$/i.test(n) ? '’' : 's');
 const mig = () => ({ id: me.id, name: me.name, picks: me.picks });
 const gaester = () => bord?.aaben ? bord.players : [mig()];
 const fejl = m => { const f = $('.fejl'); if (f) f.textContent = m; };
 // Forsinkelsen gælder hele bordet, medmindre gæsten ser talen et andet sted. Den, der spiller alene, har altid sin egen.
 let egen = store.get('forsink'); const delay = () => egen ?? (me?.code ? bord?.delay ?? 0 : 0);
 const saet = (el, html) => { if (el.html !== html) { el.html = html; el.innerHTML = html; } }; // Rører kun siden, når noget er nyt, så animationer og fokus får lov at leve.
-const maerkat = t => `<i class="pris ${t}">${TYPER[t].point}</i>`;
+const maerkat = m => `<i class="pris ${m.type}">${m.point}</i>`;
 const maerke = '<p class="maerke">Nytårstalequiz<span id="ur"></span></p>';
 const fod = () => `<footer><p>En selskabsleg uden forbindelse til Kongehuset. Vi gemmer navn og ord, og navnet ses kun af dem med jeres bordkode. Alt slettes 1. februar 2027.${status.kontakt ? ` Kontakt: ${esc(status.kontakt)}.` : ''}</p>${me ? '<p><button class="link" data-a="flyt">Skift til en anden telefon</button> <button class="link" data-a="slet">Slet mig</button></p>' : ''}</footer>`;
 
 /* Forsiden */
 // Tre rigtige ord med pris. Et tryk lader kongen sige ordet, og så er spillet forklaret.
-const PROEV = [['Grønland', 'stjerne', 'nok'], ['Tasmanien', 'raket', 'måske'], ['Svinemælk', 'kanon', 'næppe']];
+const PROEV = [['groenland', 'nok'], ['tasmanien', 'måske'], ['svinemaelk', 'næppe']];
 const tag = e => { const f = $('.taler', e); if (!f || f.klar) return null; f.klar = true; return f; };
 function forside() {
   saet(under, fod());
   if (fase() !== 'foer') { saet(oven, `${maerke}<div class="forside"><div class="hoved"><h1>${status.final ? 'Kongen har talt' : 'Kongen er på'}</h1></div>${taler}<div class="tekst"><p>Der er lukket for i år. Har du valgt ord på en anden telefon, så åbn siden dér.</p></div></div>`); return saet(front, '<a class="knap" href="/tv?demo">Se en øvefinale</a>'); }
   const inv = invited && bord, form = inv ? 'ind' : side;
-  saet(oven, `${maerke}<div class="forside ${form ? 'udfyld' : ''}"><div class="hoved">${inv ? `<p>Du er inviteret til</p><h1 class="navn">${esc(bord.name)}</h1>` : '<h1><span>Skriv kongens tale,</span> <span>før han <em>holder den.<svg viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9C48 3 118 2 197 6C150 6 96 8 62 12"/></svg></em></span></h1>'}</div>${taler}<div class="proev" role="group" aria-label="Prøv et ord">${PROEV.map(([n, t, m], i) => `<button class="${t}" data-a="proev" data-n="${i}"><b>${n}</b><span>${m}, ${TYPER[t].point} point</span></button>`).join('')}</div><div class="tekst"><p>Udfyld ti huller med ord, du tror, han siger nytårsaften kl. 18. De tæller, uanset hvor i talen de falder.</p><p><b>Flest point vinder.</b></p>${inv || form ? '' : '<p class="storskaerm">Stor skærm i stuen? <a href="/tv">Vis spillet på den</a>, eller <a href="/tv?demo">se en øvefinale</a>.</p>'}</div></div>`);
+  saet(oven, `${maerke}<div class="forside ${form ? 'udfyld' : ''}"><div class="hoved">${inv ? `<p>Du er inviteret til</p><h1 class="navn">${esc(bord.name)}</h1>` : '<h1><span>Skriv kongens tale,</span> <span>før han <em>holder den.<svg viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9C48 3 118 2 197 6C150 6 96 8 62 12"/></svg></em></span></h1>'}</div>${taler}<div class="proev" role="group" aria-label="Prøv et ord">${PROEV.map(([id, hvor], i) => `<button class="${af(id).type}" data-a="proev" data-n="${i}"><b>${af(id).name}</b><span>${hvor}, ${af(id).point} point</span></button>`).join('')}</div><div class="tekst"><p>Vælg ti ord, du tror, han siger nytårsaften kl. 18. Spil sikkert, eller sats på de vilde.</p><p><b>Flest point vinder.</b></p>${inv || form ? '' : '<p class="storskaerm">Stor skærm i stuen? <a href="/tv">Vis spillet på den</a>, eller <a href="/tv?demo">se en øvefinale</a>.</p>'}</div></div>`);
   const b = `<p class="fejl" role="alert">${esc(besked)}</p>`;
   saet(front, ['ind', 'kode', 'start', 'alene'].includes(form)
     ? `<form data-f="${form}">${inv ? '<p class="kort">Gæt ti ord fra kongens nytårstale. Vi tæller pointene for jer.</p>' : ''}${form === 'kode' ? `<label>Bordkode<input name="code" class="kodefelt" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" required value="${esc(invited)}"></label>` : ''}<label>Dit navn<input name="name" maxlength="24" autocomplete="given-name" required></label>${b}${form === 'alene' ? '<p>Du spiller mod alle andre i landet. De kan ikke se dit navn.</p>' : ''}<button class="knap">${form === 'start' ? 'Start selskabet' : 'Skriv min tale'}</button>${inv ? '' : '<button type="button" class="link" data-a="hjem">Tilbage</button>'}</form>`
@@ -44,51 +43,50 @@ function forside() {
   const f = tag(oven); if (f) sig(f, 'Grønland', 'stjerne', { bliv: true });
 }
 
-/* Ordvalget: gæsten skriver kongens tale, én sætning ad gangen */
-let hul = 0, byt = false, soeger = false, svarer = false, spring = null; const blade = {};
-const prisen = t => `${TYPER[t].point} point`, vare = m => `<button class="vare ${m.type}" data-id="${m.id}" aria-pressed="${me.picks.includes(m.id)}"><span>${esc(m.name)}</span>${m.forms.length > 1 ? `<small>${esc(m.forms.join(', '))}</small>` : ''}</button>`;
+/* Ordvalget: én lang liste, frit valg af ti. Kongen siger ordet, og det får sin sætning i talen */
+let laeser = false, byt = null, sidstValgt = null;
+const stykke = (m, former) => `<button class="stykke ${m.type}" data-id="${m.id}" aria-pressed="${me.picks.includes(m.id)}" aria-label="${esc(m.name)}, ${m.point} point"><b>${delt(m.name)}</b>${former ? `<i>${m.point}</i><small>Tæller som ${esc(m.forms.join(', '))}</small>` : m.said.length ? `<small>Sagt i ${m.said.length > 1 ? '24 og 25' : m.said[0]}</small>` : ''}</button>`;
 function fund() {
-  const s = term.toLowerCase().trim(), l = s ? ORD.filter(m => m.name.toLowerCase().includes(s) || m.forms.some(f => f.includes(s))).slice(0, 12) : ORD.filter(m => m.type === HUL[Math.max(0, hul)].type);
-  return l.length ? l.map(m => `<div>${maerkat(m.type)}${vare(m)}</div>`).join('') : '<p>Det ord har vi ikke. Prøv et andet.</p>';
+  const s = term.toLowerCase().trim(); if (!s) return LISTE.map(({ point, type, ord }) => `<section data-point="${point}"><h2 class="${type}"><b>${point} point</b><span>${TYPER[type]}</span></h2><div class="ordene">${ord.map(m => stykke(m)).join('')}</div></section>`).join('');
+  const l = LISTE.flatMap(x => x.ord).filter(m => m.name.toLowerCase().includes(s) || m.forms.some(f => f.includes(s))).slice(0, 20); return l.length ? `<div class="ordene fundet">${l.map(m => stykke(m, true)).join('')}</div>` : '<p class="tomt">Det ord har vi ikke. Prøv et andet.</p>';
 }
 /** Tegnene lige op ad ordet følger med det ned på næste linje. Ellers kan punktummet stå alene. */
-const saetning = (n, id, knap) => {
-  const l = linje(n, id), [, foer, op] = /^(.*?)(\S*)$/.exec(l.foer), [, ned, slut] = /^(\S*)(.*)$/.exec(l.slut);
-  if (!id) return `${esc(l.foer)}<span class="sammen"><i class="hul" role="img" aria-label="hul"></i>${esc(ned)}</span>${esc(slut)}`;
-  const ord = knap ? `<button data-a="ret" data-n="${n}" aria-label="${esc(l.ord)}, ${prisen(l.type)}. Byt ordet" class="gaet ${l.type}">${esc(l.ord)}</button>` : `<b class="gaet ${l.type}">${esc(l.ord)}</b>`;
-  return `${esc(foer)}${esc(l.foran)}<span class="sammen">${esc(op)}${ord}${esc(ned)}</span>${esc(slut)}`;
+const saetning = (s, knap) => {
+  const [, foer, op] = /^(.*?)(\S*)$/.exec(s.foer + s.foran), [, ned, slut] = /^(\S*)(.*)$/.exec(s.slut);
+  return `${esc(foer)}<span class="sammen">${esc(op)}${knap ? `<button data-a="ret" data-id="${s.id}" aria-label="${esc(s.ord)}, ${af(s.id).point} point. Byt ordet" class="gaet ${s.type}">${esc(s.ord)}</button>` : `<b class="gaet ${s.type}">${esc(s.ord)}</b>`}${esc(ned)}</span>${esc(slut)}`;
 };
-const selskab = () => me.code ? `<div class="indbyd"><span>${esc(bord?.name ?? 'Jeres bord')} <b>${esc(me.code)}</b></span><button class="link" data-a="del">Inviter</button></div>` : '';
+const selskab = () => me.code ? `<div class="indbyd"><span>${esc(bord?.name ?? 'Jeres bord')} <b>${esc(me.code)}</b></span><button class="link" data-a="del">Inviter</button></div>` : '', mulige = () => me.picks.reduce((a, id) => a + af(id).point, 0);
 function pak() {
-  const v = fordel(me.picks); if (!byt && !svarer) hul = v.indexOf(null); const slut = hul < 0, t = slut ? '' : HUL[hul].type, d = document.body.dataset; d.trin = t; d.vis = soeger ? 'soeg' : slut ? 'faerdig' : 'skriv'; $('[name=theme-color]').content = t === 'kanon' && !soeger ? '#1023ae' : '#fbf5e5'; saet(under, '');
-  if (soeger) {
-    saet(oven, `${maerke}<label class="soeg">Find et ord<input id="q" type="search" placeholder="Søg" autocomplete="off"></label><div class="fund" id="fund">${fund()}</div><p class="svag">Kun hele ord tæller, i de former der står under ordet.</p>`);
-    $('#q').value = term; return saet(front, '<p class="fejl" role="alert"></p><button class="knap" data-a="lukfind">Tilbage til talen</button>');
+  document.body.dataset.vis = laeser ? 'faerdig' : 'liste'; $('[name=theme-color]').content = '#fbf5e5'; saet(under, '');
+  if (!laeser) {
+    saet(oven, `${selskab() || maerke}${taler}<p class="nu" id="nu"></p><div class="stige"><input id="q" type="search" placeholder="Søg" aria-label="Søg efter et ord" autocomplete="off" enterkeyhint="search">${LISTE.map(x => `<button class="${x.type}" data-a="hop" data-n="${x.point}" aria-label="Gå til ${x.point} point">${x.point}</button>`).join('')}</div><div class="fund" id="fund">${fund()}</div>`); return maerk();
   }
-  const streg = `<div class="streg" aria-hidden="true">${HUL.map((h, n) => `<i class="${h.type} ${v[n] ? 'paa' : ''} ${n === hul ? 'her' : ''}"></i>`).join('')}</div>`;
-  if (slut) {
-    const hoej = hoejt(me.picks, me.id); // Én sætning pr. gæst. Otte hele taler gider ingen høre.
-    saet(oven, `${maerke}${selskab()}${taler}<h1>Din tale er klar</h1><div class="hoejt ${hoej.type}"><b>Læs den her højt</b><p>${esc(hoej.foer + hoej.foran + hoej.ord + hoej.slut)} ${esc(hoej.efter)}</p></div><div class="talen"><p>${START}</p>${v.map((id, n) => `<p>${saetning(n, id, true)} ${esc(linje(n, id).efter)}</p>`).join('')}<p>${SLUT}</p></div><p class="svag">Tryk på et ord, hvis du vil bytte det.</p>`);
-    return saet(front, `<p>${FULDT} point, hvis han siger det hele</p><button class="knap" data-a="luk">Jeg er klar</button>`);
-  }
-  const staar = v[hul], n = me.picks.length, l = bud(hul, me.id, blade[hul], me.picks.filter(id => id !== staar)); if (staar && !l.some(o => o.id === staar)) l[0] = { id: staar, ord: linje(hul, staar).ord, foran: '' };
-  saet(oven, `${maerke}${selskab()}${taler}<div class="ark ${svarer ? 'svar' : ''}">${n || svarer ? '' : '<p class="om">Skriv kongens tale. Siger han dine ord nytårsaften, får du point.</p>'}<p class="nu">${saetning(hul, staar)} <span class="efter" ${svarer ? '' : 'aria-hidden="true"'}>${esc(linje(hul, staar).efter)}</span></p></div>${streg}`);
-  saet(front, `<div class="trin"><span>${HAN[t]}</span><i class="pris ${t}">${prisen(t)}</i>${n && !byt ? '<button class="link" data-a="fortryd">Fortryd</button>' : ''}</div><div class="ordene ${svarer ? 'laast' : ''}" role="group" aria-label="${n + (byt ? 0 : 1)} af 10">${l.map(o => { const m = af(o.id); return `<button class="stykke" data-id="${o.id}" aria-pressed="${o.id === staar}"><b>${o.foran ? `<i>${esc(o.foran)}</i>` : ''}${esc(o.ord)}</b>${m.said.length ? `<small>Sagt i ${m.said.join(' og ')}</small>` : ''}</button>`; }).join('')}</div><p class="fejl" role="alert"></p><div class="flere"><button class="link" data-a="andre">Andre ord</button><button class="link" data-a="find">Find et ord</button>${byt ? '<button class="link" data-a="behold">Behold ordet</button>' : '<button class="link" data-a="tilf">Skriv resten</button>'}</div>`);
+  const t = tale(me.picks), hoej = hoejt(me.picks, me.id), n = t.length; // Én sætning pr. gæst. Otte hele taler gider ingen høre.
+  saet(oven, `${maerke}${selskab()}${taler}<h1>${fuld() ? 'Din tale er klar' : 'Din tale indtil nu'}</h1>${fuld() ? `<div class="hoejt ${hoej.type}"><b>Læs den her højt</b><p>${esc(hoej.foer + hoej.foran + hoej.ord + hoej.slut)} ${esc(hoej.efter)}</p></div>` : ''}<div class="talen"><p>${START}</p>${t.map(s => `<p>${saetning(s, true)} ${esc(s.efter)}</p>`).join('')}<p>${SLUT}</p></div><p class="svag">Tryk på et ord, hvis du vil bytte det.</p>`);
+  saet(front, `<p>${mulige()} point, hvis han siger det hele</p>${fuld() ? '<button class="knap" data-a="luk">Jeg er klar</button>' : `<button class="knap" data-a="liste">Vælg ${ANTAL - n} til</button>`}`);
 }
-/** Ordet lander i hullet, kongen siger det, og først da kommer pointen. Et tryk springer videre. */
-async function skriv(id) {
-  if (svarer) return; const t = af(id).type, gl = byt ? fordel(me.picks)[hul] : null;
-  if (gl && af(gl).type !== t || !gl && har(t).length >= TYPER[t].antal) return fejl(`Du har dine ${TYPER[t].antal} til ${prisen(t)}. Tryk på et af dem i talen for at bytte.`);
-  svarer = true; me.picks = gl ? me.picks.map(x => x === gl ? id : x) : [...me.picks, id]; gem(); hul = fordel(me.picks).indexOf(id); soeger = false; pak(); tik();
-  const l = linje(hul, id); $('#hoer').textContent = `${l.foer}${l.foran}${l.ord}${l.slut} ${l.efter}`; navigator.vibrate?.(t === 'kanon' ? [30, 40, 60] : 12); sig($('.taler', oven), l.ord, t, { bliv: true });
-  await new Promise(r => { const ur = setTimeout(r, t === 'kanon' ? 2100 : 1600); setTimeout(() => { spring = () => { clearTimeout(ur); r(); }; }, 350); }); spring = null; svarer = byt = false; if (side === 'pak') videre();
+/** Listen bliver stående. Kun mærkerne, kongens sætning og bunden følger med valget. */
+function maerk() {
+  const n = me.picks.length, s = sidstValgt && tale(me.picks).find(x => x.id === sidstValgt); for (const b of oven.querySelectorAll('.stykke')) b.setAttribute('aria-pressed', me.picks.includes(b.dataset.id));
+  $('#nu').innerHTML = byt ? `Hvad skal han sige i stedet for ${esc(af(byt).name)}?` : s ? `${saetning(s)} <span>${esc(s.efter)}</span>` : n ? `Du har ${n} ord. Vælg ${n < ANTAL ? `${ANTAL - n} til.` : 'dem, du tror på.'}` : 'Vælg ti ord, du tror, kongen siger. Jo vildere ord, jo flere point.';
+  saet(front, `<p class="fejl" role="alert"></p><div class="streg" aria-hidden="true">${Array.from({ length: ANTAL }, (_, i) => `<i class="${me.picks[i] ? `paa ${af(me.picks[i]).type}` : ''}"></i>`).join('')}</div><div class="kurv"><p><b>${n} af ${ANTAL}</b><span>${n ? `op til ${mulige()} point` : 'ord valgt'}</span></p>${byt ? '<button class="knap let" data-a="behold">Behold ordet</button>' : n === ANTAL ? '<button class="knap" data-a="laes">Se din tale</button>' : `<button class="link" data-a="tilf">${n ? 'Vælg resten' : 'Vælg for mig'}</button>${n ? '<button class="knap let" data-a="laes">Se talen</button>' : ''}`}</div>`); fejl('');
 }
-function videre() { pak(); tik(); oven.scrollTop = 0; if (hul < 0) sig($('.taler', oven), 'Godt nytår', 'stjerne', { bliv: true }); else $('#hoer').textContent = `${HUL[hul].foer} hul ${HUL[hul].slut}`; }
+const rulTil = (e, midt) => { const f = $('#fund'); if (e) f.scrollTop = e.offsetTop - (midt ? f.clientHeight / 2 - 30 : 0); };
+function vaelg(id) {
+  const m = af(id), harDet = me.picks.includes(id), fraSoeg = !!term.trim();
+  if (byt && id === byt) return klik.behold(); if (byt && harDet) return fejl(`Du har allerede »${m.name}«.`);
+  if (!byt && !harDet && me.picks.length >= ANTAL) return fejl('Du har ti ord. Tryk på et af dem for at tage det af.');
+  me.picks = byt ? me.picks.map(x => x === byt ? id : x) : harDet ? me.picks.filter(x => x !== id) : [...me.picks, id]; byt = null; sidstValgt = harDet ? null : id; gem();
+  if (fraSoeg) { $('#q').blur(); $('#q').value = term = ''; $('#fund').innerHTML = fund(); } maerk(); if (fraSoeg) rulTil($(`.stykke[data-id="${id}"]`), true);
+  if (harDet) return void ($('#hoer').textContent = `${m.name} er taget af.`);
+  $('#hoer').textContent = `${$('#nu').textContent} ${m.point} point.`; navigator.vibrate?.(m.type === 'kanon' ? [30, 40, 60] : 12); sig($('.taler', oven), m.name, m.type, { bliv: true });
+}
+const aaben = () => { pak(); tik(); oven.scrollTop = 0; if (laeser) sig($('.taler', oven), 'Godt nytår', 'stjerne', { bliv: true }); };
 
 /* Ventetid */
 /** Lange ord deles, hvor en dansker ville dele dem. */
 const delt = n => esc(n).replace(/(?<=.{3})(skabet|patruljen|jylland|stændighed|rådet|lighed|foldighed|valg|ministeren|plejersker|semitisme|skabt|dygtighed|formørkelse|klokkerne|briller)$/, '&shy;$1');
-const liste = (h = new Set(), slut = false) => `<ul class="liste">${ting().map(({ id, type }) => `<li data-ord="${id}" class="${type} ${id === senest ? 'ny ' : ''}${h.has(id) ? 'af' : slut ? 'fuser' : ''}">${maerkat(type)}<span>${delt(af(id).name)}</span></li>`).join('')}</ul>`;
+const liste = (h = new Set(), slut = false) => `<ul class="liste">${ting().map(({ id, type, point }) => `<li data-ord="${id}" class="${type} ${id === senest ? 'ny ' : ''}${h.has(id) ? 'af' : slut ? 'fuser' : ''}">${maerkat({ type, point })}<span>${delt(af(id).name)}</span></li>`).join('')}</ul>`;
 const etiket = (indhold, h2, r) => `<div class="etiket">${h2 ? `<header><h2>${h2}</h2><span>${r}</span></header>` : ''}${indhold}</div>`;
 function klar() {
   const kendte = bord?.players ?? [], ps = kendte.some(p => p.id === me.id) ? kendte : [...kendte, { id: me.id, name: me.name, n: me.picks.length }], mangler = ps.filter(p => p.id !== me.id && p.n < 10).length, f = fuld();
@@ -118,9 +116,9 @@ function live() {
 /** Noget at tale om, mens kongen lader vente på sig: hvem har satset på hvad? De dyreste ord først. */
 function rygter() {
   const ps = gaester(), ud = []; if (ps.length < 2) return ud;
-  const alle = [...new Set(ps.flatMap(p => p.picks ?? []))].filter(id => BY_ID.has(id)).sort((a, b) => TRIN.indexOf(af(b).type) - TRIN.indexOf(af(a).type));
+  const alle = [...new Set(ps.flatMap(p => p.picks ?? []))].filter(id => BY_ID.has(id)).sort((a, b) => af(b).point - af(a).point);
   for (const id of alle) {
-    const hvem = ps.filter(p => p.picks?.includes(id)), mit = hvem.some(p => p.id === me.id), n = af(id).name, t = TYPER[af(id).type].point;
+    const hvem = ps.filter(p => p.picks?.includes(id)), mit = hvem.some(p => p.id === me.id), n = af(id).name, t = af(id).point;
     if (hvem.length === 1 && t > 1) ud.push(mit ? `Kun du har »${n}«. Det giver ${t} point.` : `${hvem[0].name} er alene om »${n}«.`);
     else if (hvem.length === ps.length && ps.length > 2) ud.push(`I har alle »${n}«.`);
     else if (hvem.length === 2 && mit) ud.push(`Du og ${hvem.find(p => p.id !== me.id).name} har begge »${n}«.`);
@@ -144,7 +142,7 @@ function hoer() { // Sætter det i kø, der er blevet synligt siden sidst.
 }
 async function afvikl() { gang = true; try { while (koe.length && side === 'live') { const [id, hvem] = koe.shift(); if (set.has(id)) await fyr(id, hvem, koe.length > 1 ? 1.8 : 1); } } finally { gang = false; } }
 async function fyr(id, hvem, tempo) {
-  const m = af(id), mit = hvem.some(p => p.id === me.id), andre = hvem.filter(p => p.id !== me.id).map(p => p.name), n = TYPER[m.type].point;
+  const m = af(id), mit = hvem.some(p => p.id === me.id), andre = hvem.filter(p => p.id !== me.id).map(p => p.name), n = m.point;
   const navne = andre.length > 3 ? `${andre.slice(0, 2).join(', ')} og ${andre.length - 2} til` : andre.join(' og ');
   vist.add(senest = id); const foer = $('#pt').textContent;
   sidst = mit ? `${n} point til dig${navne ? `, ${navne}`.replace(/, ([^,]*)$/, andre.length > 1 ? ', $1' : ' og $1') : ''}.` : `${n} point til ${navne}.`; live(); $('#hoer').textContent = `Kongen sagde ${m.name}. ${sidst}`;
@@ -153,7 +151,7 @@ async function fyr(id, hvem, tempo) {
   await sig($('.taler', oven), m.name, mit ? m.type : 'andre', { tempo: mit ? tempo : tempo * 1.4 }); if (document.hidden) await sov(300);
   if (side === 'live' && m.type === 'kanon') await skaal(m, mit, navne);
 }
-const skaal = (m, mit, navne) => skilt(['SK', 'ÅL'], `Kongen sagde »${m.name}«`, mit ? `${navne ? `Du og ${navne}` : 'Du'} får 10 point. Op at stå, og hold telefonen i vejret. Sofaen er tilladt.` : `${navne} får 10 point. Du skal op at stå alligevel.`, { sek: koe.length ? 2.5 : 4 });
+const skaal = (m, mit, navne) => skilt(['SK', 'ÅL'], `Kongen sagde »${m.name}«`, mit ? `${navne ? `Du og ${navne}` : 'Du'} får ${m.point} point. Op at stå, og hold telefonen i vejret. Sofaen er tilladt.` : `${navne} får ${m.point} point. Du skal op at stå alligevel.`, { sek: koe.length ? 2.5 : 4 });
 /** Hele telefonen som ét skilt. Hver linje fylder bredden, og højden strækkes, så linjerne fylder resten, som bogtryk på en plakat. */
 function skilt(linjer, h2, p, { x = innerWidth / 2, y = innerHeight * .7, sek = 0, stil = '', papir = true } = {}) {
   const s = $('#skaal'), b = $('.bogstaver', s), W = innerWidth, k = $('.besked', s); s.className = stil; b.setAttribute('aria-label', linjer.join(' '));
@@ -169,7 +167,7 @@ function skilt(linjer, h2, p, { x = innerWidth / 2, y = innerHeight * .7, sek = 
 let iGang = false;
 const paaSkaerm = () => me.code && bord?.skaerm && !visFinale, aabnet = f => store.get('aabnet') === f.at || me.code && bord?.skaerm && bord.shown === f.at;
 /** Det dyreste af vinderens ord, der faldt. Er det kun et enkelt point, er antallet den bedre historie. */
-const bedste = p => { const id = [...p.ramt].sort((a, b) => TRIN.indexOf(af(b).type) - TRIN.indexOf(af(a).type))[0], n = TYPER[af(id).type].point; return n > 1 ? `»${af(id).name}« gav ${n}.` : `${p.ramt.length} ord blev sagt.`; };
+const bedste = p => { const id = [...p.ramt].sort((a, b) => af(b).point - af(a).point)[0], n = af(id).point; return n > 1 ? `»${af(id).name}« gav ${n}.` : `${p.ramt.length} ord blev sagt.`; };
 const raab = n => n.length > 3 ? `${n.length} vindere` : n.length > 1 ? `${n.slice(0, -1).join(', ')} og ${n.at(-1)}` : n[0];
 function slut() {
   if (iGang) return; koe.length = 0; lukSkaal?.(); const f = status.final, h = new Set(f.hits);
@@ -192,9 +190,9 @@ async function gennemgang() {
   iGang = true;
   try {
     saet(under, ''); saet(oven, `<div class="slut"><p>Dine ord tælles op</p><b class="tal" id="pt">0</b><p>point</p></div>`); saet(front, etiket(me.picks.length ? liste() : '<p>Du nåede ikke at vælge ord.</p>')); front.html = null; scrollTo(0, 0); await sov(700); let sum = 0; const takt = 5400 / Math.max(1, me.picks.length); // Alle telefoner er lige længe om det, så ingen kasse røber vinderen.
-    for (const { id, type } of ting()) {
+    for (const { id, type, point } of ting()) {
       if (!endnu()) return; const li = $(`[data-ord="${id}"]`);
-      if (h.has(id)) { li.classList.add('af'); $('#pt').textContent = sum += TYPER[type].point; navigator.vibrate?.(type === 'kanon' ? 200 : 60); } else li.classList.add('fuser'); await sov(takt);
+      if (h.has(id)) { li.classList.add('af'); $('#pt').textContent = sum += point; navigator.vibrate?.(type === 'kanon' ? 200 : 60); } else li.classList.add('fuser'); await sov(takt);
     }
     if (!me.picks.length) await sov(takt); await sov(900); if (!endnu()) return;
     if (rang.length > 1) {
@@ -221,7 +219,7 @@ async function gennemgang() {
 function vis(op) {
   if (!status) return; 
   if (me) { const f = fase(); side = f === 'foer' ? side === 'pak' ? 'pak' : 'klar' : f; }
-  const nyt = me ? side : 'forside'; document.body.dataset.side = nyt; if (nyt !== 'pak') { delete document.body.dataset.trin; delete document.body.dataset.vis; svarer && spring?.(); } if (nyt !== 'pak') $('[name=theme-color]').content = nyt === 'forside' ? '#fbf5e5' : '#1023ae';
+  const nyt = me ? side : 'forside'; document.body.dataset.side = nyt; if (nyt !== 'pak') { delete document.body.dataset.trin; delete document.body.dataset.vis; } if (nyt !== 'pak') $('[name=theme-color]').content = nyt === 'forside' ? '#fbf5e5' : '#1023ae';
   ({ forside, pak, klar, live, final: slut })[nyt](); tik(); if (op) scrollTo(0, 0);
 }
 /* Kassen ligger på telefonen, til serveren har kvitteret for netop den udgave. Først da står der gemt. */
@@ -251,13 +249,12 @@ async function forsink(d) {
 
 const klik = {
   start() { side = 'start'; besked = ''; vis(true); }, kode() { side = 'kode'; besked = ''; vis(true); }, alene() { side = 'alene'; besked = ''; vis(true); }, hjem() { side = ''; besked = ''; vis(true); },
-  proev(el) { const [n, t, m] = PROEV[el.dataset.n]; sig($('.taler', oven), n, t, { bliv: true }); $('#hoer').textContent = `Kongen siger ${n}. Det siger han ${m}, og det giver ${TYPER[t].point} point.`; },
-  pak() { side = 'pak'; byt = soeger = false; term = ''; vis(true); videre(); },
-  ret(el) { hul = +el.dataset.n; byt = true; videre(); }, behold() { byt = false; videre(); }, andre() { blade[hul] = (blade[hul] ?? 0) + 1; pak(); tik(); },
-  find() { soeger = true; term = ''; pak(); tik(); oven.scrollTop = 0; $('#q').focus({ preventScroll: true }); }, lukfind() { soeger = false; videre(); },
-  fortryd() { const v = fordel(me.picks), n = v.findLastIndex((id, i) => id && i < hul); const id = v[n] ?? me.picks.at(-1); me.picks = me.picks.filter(x => x !== id); gem(); videre(); },
+  proev(el) { const [id, hvor] = PROEV[el.dataset.n], m = af(id); sig($('.taler', oven), m.name, m.type, { bliv: true }); $('#hoer').textContent = `Kongen siger ${m.name}. Det siger han ${hvor}, og det giver ${m.point} point.`; },
+  pak() { side = 'pak'; laeser = fuld(); byt = sidstValgt = null; term = ''; vis(true); aaben(); }, laes() { laeser = true; aaben(); }, liste() { laeser = false; sidstValgt = null; aaben(); },
+  ret(el) { laeser = false; byt = el.dataset.id; term = ''; aaben(); rulTil($(`.stykke[data-id="${byt}"]`), true); }, behold() { byt = null; laeser = true; aaben(); },
+  hop(el) { rulTil($(`[data-point="${el.dataset.n}"]`)); },
   async skiftbord(el) { el.disabled = true; try { me = { ...await api('bord', { code: tilbud.code }), picks: me.picks }; tilbud = null; bord = null; qr = ''; await hentBord(); vis(true); } catch (e) { fejl(e.message); el.disabled = false; } }, bliv() { tilbud = null; vis(true); },
-  tilf() { me.picks = resten(me.picks); gem(); videre(); },
+  tilf() { me.picks = resten(me.picks); laeser = true; gem(); aaben(); },
   luk() { side = 'klar'; vis(true); navigator.vibrate?.(25); hentBord().then(() => side === 'klar' && klar()).catch(() => {}); },
   async del(el) { const u = `${location.origin}/?b=${me.code}`; if (navigator.share) try { return await navigator.share({ title: 'Nytårstalequiz', text: `Hvad siger kongen i nytårstalen? Vælg dine ti ord inden kl. 18 nytårsaften. Vi sidder ved bord ${me.code}.`, url: u }); } catch (e) { if (e.name === 'AbortError') return; } await kopier(u, el, 'Linket er kopieret'); },
   async nytbord() { try { me = { ...await api('bord', { ny: true }), picks: me.picks }; await hentBord(); vis(); } catch (e) { fejl(e.message); } },
@@ -268,18 +265,16 @@ const klik = {
   async skaerm() { try { await api('skaerm', { code: me.code, paa: true }); bord.skaerm = true; visFinale = false; vis(true); } catch (e) { fejl(e.message); } },
   async udenskaerm() { try { await api('skaerm', { code: me.code, paa: false }); bord.skaerm = false; vis(); } catch (e) { fejl(e.message); } },
 };
-addEventListener('pointerdown', () => { if (svarer) spring?.(); }, true);
 document.body.addEventListener('click', e => {
-  if (svarer && side === 'pak') return; const a = e.target.closest('[data-a]'), v = e.target.closest('.vare'); if (a) return klik[a.dataset.a]?.(a); if (side !== 'pak') return; const o = e.target.closest('.stykke'); if (o) return o.getAttribute('aria-pressed') === 'true' ? klik.behold() : skriv(o.dataset.id); if (!v) return;
-  const id = v.dataset.id; if (me.picks.includes(id)) { me.picks = me.picks.filter(x => x !== id); gem(); byt = false; const y = oven.scrollTop; pak(); tik(); oven.scrollTop = y; } else skriv(id);
+  const a = e.target.closest('[data-a]'), o = e.target.closest('.stykke'); if (a) klik[a.dataset.a]?.(a); else if (o && side === 'pak') vaelg(o.dataset.id);
 });
-document.body.addEventListener('input', e => { if (e.target.id === 'q') { term = e.target.value; $('#fund').innerHTML = fund(); oven.html = null; } });
+document.body.addEventListener('input', e => { if (e.target.id === 'q') { term = e.target.value; const f = $('#fund'); f.innerHTML = fund(); f.scrollTop = 0; } });
 
 document.body.addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target, k = f.dataset.f, b = $('button', f); b.disabled = true;
   try {
     if (k === 'saet') me = { ...await api('bord', { code: f.code.value }), picks: me.picks };
-    else { const r = await api('join', { name: f.name.value, code: k === 'ind' ? invited : k === 'kode' ? f.code.value : undefined, party: k === 'start' }); store.set('fyr', r.token); me = r.me; side = 'pak'; byt = soeger = false; }
+    else { const r = await api('join', { name: f.name.value, code: k === 'ind' ? invited : k === 'kode' ? f.code.value : undefined, party: k === 'start' }); store.set('fyr', r.token); me = r.me; side = 'pak'; laeser = false; byt = sidstValgt = null; term = ''; }
     besked = ''; await hentBord().catch(() => {}); vis(true);
   } catch (x) { fejl(x.message); b.disabled = false; }
 });

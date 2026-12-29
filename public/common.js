@@ -1,4 +1,4 @@
-import { BY_ID, TYPER } from './ord.js';
+import { BY_ID } from './ord.js';
 export const $ = (s, r = document) => r.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const nr = n => Math.round(n).toLocaleString('da-DK');
@@ -25,7 +25,7 @@ export const countdown = ms => {
   const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60, p = x => String(x).padStart(2, '0');
   return d ? `${d} d. ${h} t.` : `${h ? h + ':' : ''}${p(m)}:${p(s % 60)}`;
 };
-export const point = id => TYPER[BY_ID.get(id).type].point;
+export const point = id => BY_ID.get(id).point;
 /** Point og træffere pr. gæst. Bedste først. */
 export function stilling(players, hits) {
   const h = new Set(hits);

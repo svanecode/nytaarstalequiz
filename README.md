@@ -32,12 +32,13 @@ Brug Chrome på en computer, der ikke går i dvale. Studiet starter og stopper s
 
 ## Regler
 
-- 5 ord, han nok siger, til 1 point. 3, han måske siger, til 3. 2, han næppe siger, til 10. I koden hedder de `stjerne`, `raket` og `kanon`.
+- Man vælger ti ord helt frit fra én lang liste. Hvert ord har en værdi fra 1 til 50 point. Jo mindre sandsynligt, jo flere point.
+- Farven følger værdien: 1 til 2 point siger han nok (`stjerne`), 3 til 8 måske (`raket`), 10 til 50 næppe (`kanon`).
 - Kun hele ord i de viste former tæller. »NATO-landene« er ikke »NATO«.
 - Flest point vinder. Står flere lige, deler de sejren.
 - Er billedet bagud, kan bordet forsinke ordene og resultatet med op til 120 sekunder.
 
-Ordene står i `public/ord.js`, ét pr. linje. Tallet yderst er odds fra bookmakerne eller et skøn og afgør kun ordets type. Ret ikke et ords navn, når folk har valgt. Sætningerne, som gæsten skriver kongens tale med, står i `public/tale.js`. De to første i hvert hul får alle at se, resten er lodtrukket. Hvert ord må kun stå i ét hul, og `test/tale.test.js` kontrollerer, at det har den rigtige pris og en form, der tæller.
+Ordene står i `public/ord.js`, ét pr. linje. Tallet yderst er odds fra bookmakerne eller et skøn og afgør ordets værdi efter trappen `VAERDI` samme sted. Ret odds for at ændre en værdi, men ret hverken navn eller værdi, når folk har valgt. Sætningerne i kongens tale står i `public/tale.js`. Hvert ord hører til en slags, for eksempel person, sted eller alvor, og får en sætning, der passer. `test/tale.test.js` kontrollerer, at alle ord står i en form, der tæller, at ingen sætning gentages, og at alvor aldrig får en joke.
 
 ## Opsætning
 
