@@ -81,7 +81,7 @@ function videre() { pak(); tik(); oven.scrollTop = 0; if (hul < 0) sig($('.taler
 
 /* Ventetid */
 /** Lange ord deles, hvor en dansker ville dele dem. */
-const delt = n => esc(n).replace(/(?<=[a-zæøå]{5})(skabet|patruljen|jylland|stændighed|rådet|lighed|foldighed|valg|ministeren|plejersker|semitisme|skabt|dygtighed|formørkelse|klokkerne|briller)$/, '&shy;$1');
+const delt = n => esc(n).replace(/(?<=.{3})(skabet|patruljen|jylland|stændighed|rådet|lighed|foldighed|valg|ministeren|plejersker|semitisme|skabt|dygtighed|formørkelse|klokkerne|briller)$/, '&shy;$1');
 const liste = (h = new Set(), slut = false) => `<ul class="liste">${ting().map(({ id, type }) => `<li data-ord="${id}" class="${type} ${id === senest ? 'ny ' : ''}${h.has(id) ? 'af' : slut ? 'fuser' : ''}">${maerkat(type)}<span>${delt(af(id).name)}</span></li>`).join('')}</ul>`;
 const etiket = (indhold, h2, r) => `<div class="etiket">${h2 ? `<header><h2>${h2}</h2><span>${r}</span></header>` : ''}${indhold}</div>`;
 function klar() {
