@@ -33,7 +33,7 @@ test('et helt spil', async () => {
   for (const picks of [['findesikke'], UDVALGT.kanon.slice(0, 3), UDVALGT.raket.slice(0, 4), 'krig', null, {}]) assert.equal((await call('kasse', { token: a.token, body: { picks } })).status, 400, JSON.stringify(picks));
   assert.equal((await call('kasse', { token: a.token, body: { picks: ['krig', 'tasmanien', 'mors-dreng'] } })).status, 200); assert.equal((await call('kasse', { token: b.token, body: { picks: ['krig'] } })).status, 200);
   assert.equal((await call('kasse', { token: 'nej', body: { picks: [] } })).status, 401);
-  let t = await call('bord?b=' + kode); assert.equal(t.data.players[0].n, 3); assert.equal(t.data.players[0].picks, undefined, 'ordene er skjult før kl. 18'); assert.equal(t.cache, 'no-store');
+  let t = await call('bord?b=' + kode); assert.equal(t.data.players[0].n, 3); assert.equal(t.data.players[0].picks, undefined, 'ordene er skjult før kl. 18'); assert.match(t.cache, /s-maxage=5/);
   assert.equal((await studie('ord', { add: ['krig'] })).status, 409); assert.equal((await studie('afgoer', { hits: [] })).status, 409);
   assert.equal((await call('forsink', { token: a.token, body: { sek: 500 } })).status, 400); assert.equal((await call('forsink', { token: a.token, body: { sek: 25 } })).status, 200);
 

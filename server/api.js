@@ -126,7 +126,7 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
       const c = code(query.get('b')), [t] = await q('select code,name,delay,shown,skaerm from borde where code=$1', [c]);
       if (!t) { misses(ip); throw new Fail('Bordet findes ikke. Tjek koden.', 404); }
       const show = locked(), list = await q('select id,name,picks from gaester where code=$1 order by id', [c]);
-      return { cache: show ? [4, 4] : undefined, ...t, shown: Number(t.shown), aaben: show, players: list.map(p => ({ id: Number(p.id), name: p.name, n: p.picks.length, ...(show && { picks: p.picks }) })) };
+      return { cache: show ? [4, 4] : [5, 0], ...t, shown: Number(t.shown), aaben: show, players: list.map(p => ({ id: Number(p.id), name: p.name, n: p.picks.length, ...(show && { picks: p.picks }) })) };
     },
     async 'GET qr'({ query, base }) { return { svg: await QRCode.toString(`${base}/?b=${code(query.get('b'))}`, { type: 'svg', margin: 1, color: { dark: '#0a1230', light: '#ffffff' } }) }; },
     async 'GET oprydning'() { // Kaldes dagligt af Vercel og gør intet før fristen.

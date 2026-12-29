@@ -70,7 +70,7 @@ const by = `<svg class="by" viewBox="0 0 375 188" preserveAspectRatio="xMidYMax 
 function urskive() { const g = $('#visere'); if (!g) return; const m = 18 * 60 - (status.lock - nu()) / 60e3; g.children[0].setAttribute('transform', `rotate(${(m / 2) % 360} 280 64)`); g.children[1].setAttribute('transform', `rotate(${(m * 6) % 360} 280 64)`); }
 const etiket = (indhold, h2, r) => `<div class="etiket">${h2 ? `<header><h2>${h2}</h2><span>${r}</span></header>` : ''}${indhold}</div>`;
 function klar() {
-  const ps = bord?.players ?? [], mangler = ps.filter(p => p.id !== me.id && p.n < 10).length, f = fuld();
+  const kendte = bord?.players ?? [], ps = kendte.some(p => p.id === me.id) ? kendte : [...kendte, { id: me.id, name: me.name, n: me.picks.length }], mangler = ps.filter(p => p.id !== me.id && p.n < 10).length, f = fuld();
   box.fyld(ting()); f ? box.luk() : box.aabn();
   saet(oven, `<div class="himmel" style="height:100%">${by}<p class="nedtael">Kongen går på om<b id="ur"></b></p>${f ? '<svg class="lunte" viewBox="0 46 375 270" preserveAspectRatio="none" aria-hidden="true"><path id="lunten" fill="none" stroke="#4fae62" stroke-width="5" stroke-linecap="round" d="M188 316C188 268 132 292 112 262C90 228 40 262 36 222C32 188 92 190 120 206C160 228 214 214 214 176"/><g id="glod" stroke="#fff3c0" stroke-width="2" stroke-linecap="round"></g></svg>' : ''}</div>`);
   saet(box.front, `${f ? '<div class="tapen"></div>' : ''}${etiket(me.picks.length ? liste() : '<p>Kassen er tom endnu.</p>', esc(ej(me.name)) + ' kasse', f ? '10 ord' : `Mangler ${10 - me.picks.length} ord`)}${f ? `<p class="advarsel"><svg viewBox="0 0 44 40" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true"><path d="M12 32V6M4 14L12 5L20 14M32 32V6M24 14L32 5L40 14M2 38H42"/></svg>Må først åbnes, når kongen taler. Opbevares uden for svigerfars rækkevidde.</p>` : ''}${tryk}`);
@@ -237,12 +237,14 @@ async function runde() {
   try {
     if (!document.hidden) {
       await hentStatus(); f = fase();
-      if (me?.code && (Date.now() - bordAt > (f === 'live' ? 20000 : 9000) || !bord || f !== 'foer' && !bord.aaben)) { bordAt = Date.now(); await hentBord(); }
+      if (me?.code && (Date.now() - bordAt > (f === 'live' ? 20000 : 18000) || !bord || f !== 'foer' && !bord.aaben)) { bordAt = Date.now(); await hentBord(); }
       if (f !== sidsteFase) { sidsteFase = f; if (f === 'live') vaagen(); vis(true); }
       else if (me && side === 'live') { if (!skriver()) live(); } else if (me && side !== 'pak' && !skriver()) vis();
     }
   } catch { /* næste runde */ }
-  timer = setTimeout(runde, f === 'live' ? 2500 + Math.random() * 1000 : 10000 + Math.random() * 2000);
+  // Hurtigt, mens kongen taler. Er der gået fire minutter uden nye ord, er han nok færdig, og så spørger vi sjældnere.
+  const stille = f === 'live' && status?.live.length && nu() - Math.max(...status.live.map(x => x.at)) > 240000;
+  timer = setTimeout(runde, f === 'live' ? stille ? 12000 + Math.random() * 6000 : 2500 + Math.random() * 1000 : f === 'final' && !(me?.code && bord?.skaerm) ? 60000 : 18000 + Math.random() * 6000);
 }
 let laas; async function vaagen() { try { if (me && fase() === 'live' && !document.hidden && (!laas || laas.released)) laas = await navigator.wakeLock?.request('screen'); } catch { /* ikke muligt */ } }
 addEventListener('visibilitychange', () => { if (!document.hidden && status) { runde(); vaagen(); } });
