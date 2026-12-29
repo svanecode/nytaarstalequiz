@@ -24,6 +24,9 @@ test('taberen er den med flest fusere, men aldrig vinderen', () => {
   const p = [{ id: 1, name: 'A', picks: ['mors-dreng', 'told'] }, { id: 2, name: 'B', picks: ['krig', 'fred'] }, { id: 3, name: 'C', picks: ['krig', 'aura', 'nato'] }];
   const r = stilling(p, ['mors-dreng', 'krig', 'fred']); assert.deepEqual(r.map(x => [x.name, x.point]), [['A', 10], ['B', 2], ['C', 1]]); assert.equal(taber(r).name, 'C'); assert.match(tale(r[2]), /»Aura«/);
   assert.equal(taber(stilling(p, [])), null, 'ingen taber, når alle står lige');
+  const tom = { id: 9, name: 'Tom', picks: [] }, halv = { id: 8, name: 'Halv', picks: ['told'] };
+  assert.equal(taber(stilling([...p, tom, halv], ['mors-dreng', 'krig', 'fred'])).name, 'C', 'en halv kasse har færre fusere end en fuld');
+  assert.equal(taber(stilling([p[0], tom], ['mors-dreng'])), null, 'en tom kasse holder ikke tale');
 });
 test('et helt spil', async () => {
   const a = (await call('join', { body: { name: 'Andreas', party: true } })).data, kode = a.me.code; assert.match(kode, /^[A-Z]{5}$/);

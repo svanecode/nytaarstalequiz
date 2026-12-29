@@ -14,4 +14,6 @@ Hed kort Kongens fyrværkeri. Afløser Hofbookmakeren. Andreas ønskede samme da
 | Udtryk | Telefonen er én papkasse, der pakkes, lukkes, åbnes og tømmes. Den fælles skærm er en gade, hvor hvert hus er en gæst. |
 | Navn og adresse | Nytårstalequiz på nytaarstalequiz.dk, købt 29. december 2026. |
 | Landet | Kun placering. Ingen navne eller titler. |
+| Raketter | Udvalget måles mod talerne i 2024 og 2025. 7 og 6 af 14 ramte, mod 3 og 2 før. Det er valgt med facit i hånden, så regn med lidt færre. |
+| Taleren | Flest fusere, dog aldrig en vinder eller en tom kasse. |
 | Database | Nye tabelnavne, så Hofbookmakerens tabeller ikke røres. |

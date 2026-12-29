@@ -32,15 +32,14 @@ export function stilling(players, hits) {
   return players.map(p => { const ramt = (p.picks ?? []).filter(id => h.has(id)); return { ...p, ramt, point: ramt.reduce((a, id) => a + point(id), 0) }; })
     .sort((a, b) => b.point - a.point || b.ramt.length - a.ramt.length || a.id - b.id);
 }
-/** Flest fusere holder talen, men aldrig en vinder. Ved lighed: færrest point, så sidst ankommet. */
+/** Flest fusere holder talen, men aldrig en vinder eller en tom kasse. Ved lighed: færrest point, så sidst ankommet. */
 export function taber(rang) {
-  const top = rang[0]?.point;
-  return rang.filter(p => p.point < top).sort((a, b) => a.ramt.length - b.ramt.length || a.point - b.point || b.id - a.id)[0] ?? null;
+  const top = rang[0]?.point, fus = p => (p.picks?.length ?? 0) - p.ramt.length;
+  return rang.filter(p => p.point < top && fus(p) > 0).sort((a, b) => fus(b) - fus(a) || a.point - b.point || b.id - a.id)[0] ?? null;
 }
 // Taberens nytårstale, bygget af ordene, der aldrig gik af. Ordene står i citation, så grammatikken holder.
 export function tale(p) {
   const w = (p.picks ?? []).filter(id => !p.ramt.includes(id)).sort((a, b) => point(b) - point(a)).map(id => `»${BY_ID.get(id).name}«`);
-  if (!w.length) return `Kære alle. Jeg pakkede ikke min kasse og står her alligevel. Det siger mere om mig end om kongen. Gud bevare ${p.name}.`;
   return [
     `Kære alle. Året går på hæld, og jeg står her, fordi jeg troede på ${w[0]}.`,
     w[1] && `Mange advarede mig. Men jeg så mod horisonten, og dér så jeg ${w[1]}.`,
