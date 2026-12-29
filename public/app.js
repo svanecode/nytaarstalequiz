@@ -237,14 +237,14 @@ async function runde() {
   try {
     if (!document.hidden) {
       await hentStatus(); f = fase();
-      if (me?.code && (Date.now() - bordAt > (f === 'live' ? 20000 : 18000) || !bord || f !== 'foer' && !bord.aaben)) { bordAt = Date.now(); await hentBord(); }
+      if (me?.code && (Date.now() - bordAt > (f === 'live' ? 20000 : f === 'final' ? 8000 : 18000) || !bord || f !== 'foer' && !bord.aaben)) { bordAt = Date.now(); await hentBord(); }
       if (f !== sidsteFase) { sidsteFase = f; if (f === 'live') vaagen(); vis(true); }
       else if (me && side === 'live') { if (!skriver()) live(); } else if (me && side !== 'pak' && !skriver()) vis();
     }
   } catch { /* næste runde */ }
   // Hurtigt, mens kongen taler. Er der gået fire minutter uden nye ord, er han nok færdig, og så spørger vi sjældnere.
   const stille = f === 'live' && status?.live.length && nu() - Math.max(...status.live.map(x => x.at)) > 240000;
-  timer = setTimeout(runde, f === 'live' ? stille ? 12000 + Math.random() * 6000 : 2500 + Math.random() * 1000 : f === 'final' && !(me?.code && bord?.skaerm) ? 60000 : 18000 + Math.random() * 6000);
+  timer = setTimeout(runde, f === 'live' ? stille ? 12000 + Math.random() * 6000 : 2500 + Math.random() * 1000 : f === 'final' ? me?.code && bord?.skaerm && !bord.shown ? 9000 + Math.random() * 3000 : 60000 : 18000 + Math.random() * 6000);
 }
 let laas; async function vaagen() { try { if (me && fase() === 'live' && !document.hidden && (!laas || laas.released)) laas = await navigator.wakeLock?.request('screen'); } catch { /* ikke muligt */ } }
 addEventListener('visibilitychange', () => { if (!document.hidden && status) { runde(); vaagen(); } });
