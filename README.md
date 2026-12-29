@@ -11,17 +11,21 @@ Selskabsleg til kongens nytårstale 31. december 2026 kl. 18.00. Hver gæst pakk
 
 ## Nytårsaften i studiet
 
-Brug Chrome på en computer. Prøv det hele dagen før med talen fra 2025: Før kl. 18.00 vises fundne ord kun i studiet.
+Brug Chrome på en computer, der ikke går i dvale. Studiet starter og stopper selv, men to ting kræver en hånd: at dele fanen og at trykke Afgør.
 
-1. **Kl. 17.50:** Åbn `/studie` og udsendelsen i hver sin fane. Tryk Lyt til en fane, vælg udsendelsen, og slå lyd fra fanen til. Teksten skal begynde at løbe.
-2. **Når kongen begynder:** Tryk Kongen taler nu. Alt før det tæller ikke, så værtens snak giver ingen point.
-3. **Undervejs:** Tryk på et ord for at tilføje eller fjerne det. Går lyden ned, kan hele spillet køres sådan.
-4. **Når han er færdig:** Tryk Kongen er færdig.
-5. **Afgør:** Indsæt den skrevne tale fra kongehuset.dk, tryk Sammenlign, gennemse, og tryk Afgør. Er teksten forsinket, gælder ordene fra lytningen. Resultatet kan trækkes tilbage.
+1. **Kl. 17.50:** Åbn `/studie` og udsendelsen i hvert sit vindue ved siden af hinanden. Tryk Lyt til en fane, vælg udsendelsen, og slå lyd fra fanen til. Teksten skal begynde at løbe. Før kl. 18.00 bliver intet sendt ud.
+2. **Kongen begynder:** Studiet går i gang ved de første ord efter mindst otte sekunders pause, altså efter musikken. Kommer der ingen pause, gætter det kl. 18.02 på den længste. Knappen Kongen taler nu virker altid.
+3. **Undervejs:** Tryk på et ord for at tage det af. Søg for at tilføje et. Startede studiet for tidligt, så tryk Det var ikke kongen endnu, eller vælg den rigtige linje under Begyndte kongen et andet sted. Ord, der kun blev sagt før, tages af igen.
+4. **Kongen slutter:** Studiet stopper ved »Gud bevare Danmark«, dog tidligst tre minutter inde. Nationalsangen og værten tæller ikke med. Siger han det ikke, stopper det efter 40 sekunder uden ord. Tog det fejl, så tryk Han taler stadig. Intet er tabt.
+5. **Afgør:** Studiet leder hvert halve minut efter den skrevne tale på kongehuset.dk og sammenligner selv. Gennemse ordene, og tryk Afgør. Kan den ikke hentes, så indsæt den i hånden. Er den forsinket, gælder ordene fra lytningen. Resultatet kan trækkes tilbage.
+
+**Prøve før kl. 18:** Del en fane med talen fra 2025, og lad den køre. Hele forløbet er det samme, men intet sendes ud. Bagefter siger Hent talen fra 2025, hvor mange af ordene der blev hørt rigtigt.
+
+**Går computeren ned:** Åbn `/studie` på en anden. Den fortsætter midt i talen.
 
 ## Med og uden fælles skærm
 
-- **Uden:** Telefonerne klarer det hele. Efter talen trykker alle Åbn resultatet, helst samtidig. Kassen gøres op ord for ord, vinderens telefon bliver et skilt, og den med flest fusere får talen på sin.
+- **Uden:** Telefonerne klarer det hele. Efter talen trykker alle Åbn resultatet, helst samtidig. Kassen gøres op ord for ord, lige længe på alle telefoner, vinderens telefon bliver et skilt, og den med flest fusere får talen på sin.
 - **Med:** Åbn `/tv` på skærmen, og tast bordkoden. Fra da af venter bordets telefoner med resultatet, til finalen har vist vinderen. Det sker kun ved et vindue på mindst 800 punkter, så en telefon på siden ikke tæller. Gæster kan altid vælge at se resultatet på telefonen, og bordet kan slå skærmen fra igen.
 - **Hver for sig:** Alle sidder ved samme bord via linket. Den, der ser talen et andet sted, kan stille sin egen forsinkelse.
 
@@ -29,8 +33,8 @@ Brug Chrome på en computer. Prøv det hele dagen før med talen fra 2025: Før 
 
 - 5 stjernekastere til 1 point, 3 raketter til 3 og 2 kanonslag til 10.
 - Kun hele ord i de viste former tæller. »NATO-landene« er ikke »NATO«.
-- Den med flest fusere holder talen, dog aldrig vinderen. Ved lighed: færrest point, derefter den, der kom sidst.
-- Er billedet bagud, kan bordet forsinke sit fyrværkeri med op til 120 sekunder.
+- Den med flest fusere holder talen, dog aldrig vinderen. Fulde kasser går forud. Ved lighed: færrest point, derefter den, der kom sidst.
+- Er billedet bagud, kan bordet forsinke sit fyrværkeri og resultatet med op til 120 sekunder.
 
 Ordene står i `public/ord.js`, ét pr. linje. Tallet yderst er odds fra bookmakerne eller et skøn og afgør kun ordets type. Ret ikke et ords navn, når folk har pakket.
 
@@ -48,6 +52,6 @@ Et skub til `main` går direkte i drift på Vercel. Andre grene giver kun en for
 
 ## Teknik
 
-Statiske sider, én funktion og Postgres. Telefonen er `app.js`, `kasse.js`, `telefonhimmel.js` og `streg.js`, som er alfabetet, stjernekasteren skriver med. Den fælles skærm er `tv.js`, `gade.js`, `finale.js` og `lyd.js`. Studiets browser sender lyden direkte til ElevenLabs med en engangsnøgle og sender kun fundne ord til serveren. Telefonerne henter status hvert tredje sekund under talen. Svaret er ens for alle og mellemlagres, og hver telefon regner selv point og landsplacering ud. Forbindelsen til databasen er krypteret, men certifikatet kontrolleres ikke (`sslmode=no-verify`).
+Statiske sider, én funktion og Postgres. Telefonen er `app.js`, `kasse.js`, `telefonhimmel.js` og `streg.js`, som er alfabetet, stjernekasteren skriver med. Den fælles skærm er `tv.js`, `gade.js`, `finale.js` og `lyd.js`. Studiets browser sender lyden direkte til ElevenLabs med en engangsnøgle og sender kun fundne ord og sendetiden til serveren. `sendetid.js` afgør, hvornår kongen taler, og `server/tale.js` henter den skrevne tale. Telefonerne henter status hvert tredje sekund under talen. Svaret er ens for alle og mellemlagres, og hver telefon regner selv point og landsplacering ud. Forbindelsen til databasen er krypteret, men certifikatet kontrolleres ikke (`sslmode=no-verify`).
 
 `DATABASE_URL=… npm start`, `npm test` og `npm run test:browser`. Testene sletter tabellerne i den database, de får, så brug aldrig driftsdatabasen. Browsertesten efterligner lydtjenesten og siger derfor intet om, hvor godt den hører dansk.

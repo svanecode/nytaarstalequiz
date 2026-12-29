@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import pg from 'pg';
-import { createApi } from '../server/api.js'; import { find } from '../public/match.js'; import { ORD, BY_ID, TYPER, UDVALGT } from '../public/ord.js'; import { stilling, taber, tale } from '../public/common.js';
+import { createApi } from '../server/api.js'; import { hentTale, udTale } from '../server/tale.js'; import { find } from '../public/match.js'; import { ORD, BY_ID, TYPER, UDVALGT } from '../public/ord.js'; import { stilling, taber, tale, plads, bland, fejlskud } from '../public/common.js';
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL }), PIN = 'en-lang-studiekode';
 let shift = 0, server, base; const start = new Date('2026-12-30').getTime();
 const raw = (path, { token, body, ip } = {}) => fetch(base + path, { method: body ? 'POST' : 'GET', headers: { ...(token && { Authorization: 'Bearer ' + token }), ...(ip && { 'x-real-ip': ip }) }, body: body && JSON.stringify(body) });
@@ -28,6 +28,13 @@ test('taberen er den med flest fusere, men aldrig vinderen', () => {
   assert.equal(taber(stilling([...p, tom, halv], ['mors-dreng', 'krig', 'fred'])).name, 'C', 'en halv kasse har færre fusere end en fuld');
   assert.equal(taber(stilling([p[0], tom], ['mors-dreng'])), null, 'en tom kasse holder ikke tale');
 });
+test('fair lodtrækning, delte pladser, fulde kasser holder tale, og fejlskud kommer fra bordet', () => {
+  const n = Object.fromEntries(UDVALGT.kanon.map(x => [x, 0])); for (let i = 0; i < 28000; i++) for (const x of bland(UDVALGT.kanon).slice(0, 2)) n[x]++;
+  for (const [x, a] of Object.entries(n)) assert.ok(Math.abs(a / 28000 - 1 / 7) < .015, `${x} ${a}`); // Under syv standardafvigelser.
+  const fuld = Object.entries(UDVALGT).flatMap(([t, l]) => l.slice(-TYPER[t].antal)), r = stilling([{ id: 1, name: 'A', picks: ['krig'] }, { id: 2, name: 'B', picks: ['krig'] }, { id: 3, name: 'C', picks: fuld }, { id: 4, name: 'D', picks: ['fred'] }], ['krig']);
+  assert.deepEqual(r.map(p => plads(r, p)), [1, 1, 3, 3]); assert.equal(taber(r).name, 'C');
+  assert.deepEqual(fejlskud([{ name: 'A', picks: ['kransekage', 'agf'] }, { name: 'B', picks: ['kransekage'] }], []), ['To ventede på Kransekage. Det gjorde kongen ikke.', 'Kun A troede på AGF.']); assert.deepEqual(fejlskud([{ name: 'A', picks: ['krig'] }], ['krig']), []);
+});
 test('et helt spil', async () => {
   const a = (await call('join', { body: { name: 'Andreas', party: true } })).data, kode = a.me.code; assert.match(kode, /^[A-Z]{5}$/);
   const b = (await call('join', { body: { name: ' Johanne ', code: kode.toLowerCase() } })).data; assert.equal(b.me.name, 'Johanne');
@@ -50,8 +57,16 @@ test('et helt spil', async () => {
   s = (await call('status')).data; assert.deepEqual(s.final.hist, [[11, 1], [1, 1]]); assert.equal((await studie('ord', { add: ['fred'] })).status, 409);
   assert.equal((await call('bord?b=' + kode)).data.skaerm, false, 'uden skærm er udgangspunktet'); await call('skaerm', { body: { code: kode, paa: true } }); assert.equal((await call('bord?b=' + kode)).data.skaerm, true);
   await call('vist', { body: { code: kode } }); assert.equal((await call('bord?b=' + kode)).data.shown, s.final.at);
-  await studie('aabn'); s = (await call('status')).data; assert.equal(s.final, null); assert.equal(s.live.length, 1);
+  assert.equal(s.sendt, null); await studie('aabn'); assert.equal((await studie('ord', { tid: 'vrøvl' })).status, 400);
+  const paa = (await studie('ord', { tid: 'paa' })).data.sendt; assert.ok(paa.start && paa.slut === null); assert.deepEqual((await studie('ord', { add: ['krig'] })).data.sendt, paa, 'ord rører ikke sendetiden');
+  const slut = (await studie('ord', { tid: 'slut' })).data.sendt; assert.equal(slut.start, paa.start); assert.ok(slut.slut >= slut.start); assert.equal((await studie('ord', { tid: 'paa' })).data.sendt.slut, null); assert.equal((await studie('ord', { tid: 'venter' })).data.sendt, null);
+  s = (await call('status')).data; assert.equal(s.final, null); assert.equal(s.live.length, 1);
   assert.equal((await call('slet', { token: b.token, body: {} })).status, 200); assert.equal((await call('me', { token: b.token })).status, 401);
+});
+test('den skrevne tale klippes ud af siden', async () => {
+  const side = `<h1>Læs talen</h1><p>Billedtekst om Labubu</p><div class="rich-text__container__content"><p>K&#xE6;re alle.&nbsp;Vi b&oslash;r</p>${'<p>holde sammen i verden.</p>'.repeat(100)}<p style="x"><br>GUD BEVARE DANMARK</p></div><p>Se også Trump</p>`;
+  const t = udTale(side); assert.match(t, /^Kære alle\. Vi bør\nholde/); assert.match(t, /GUD BEVARE DANMARK$/); assert.equal(udTale('<h1>Vedligeholdelse</h1>'), null); assert.equal(udTale(side.replace('BEVARE', '')), null, 'en halv tale er ingen tale');
+  assert.equal(await hentTale(2026, async () => ({ status: 404 })), null); await assert.rejects(hentTale(2026, async () => ({ status: 500 })));
 });
 test('studiekoden kan ikke gættes', async () => {
   shift = 0; const f = i => call('studie', { ip: '9.9.9.9', body: { pin: 'gæt' + i } });

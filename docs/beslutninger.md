@@ -15,5 +15,10 @@ Hed kort Kongens fyrværkeri. Afløser Hofbookmakeren. Andreas ønskede samme da
 | Navn og adresse | Nytårstalequiz på nytaarstalequiz.dk, købt 29. december 2026. |
 | Landet | Kun placering. Ingen navne eller titler. |
 | Raketter | Udvalget måles mod talerne i 2024 og 2025. 7 og 6 af 14 ramte, mod 3 og 2 før. Det er valgt med facit i hånden, så regn med lidt færre. |
-| Taleren | Flest fusere, dog aldrig en vinder eller en tom kasse. |
+| Taleren | Flest fusere, dog aldrig en vinder eller en tom kasse. Fulde kasser går forud, så talen har noget at tale om. |
+| Start og stop | Studiet starter og stopper selv. Andreas bad om det 29. december 2026. Selve reglerne er Claudes valg: pause før start, »Gud bevare Danmark« som slut. Alt kan rettes bagefter uden tab. |
+| Afgørelsen | Forbliver ét tryk af et menneske, fordi den gælder alle borde. |
+| Kanonslag | Syv tænkelige og syv til grin. Ingen af de 14 ramte i 2024 og 2025. Forslag fra generalprøven, ændret før nogen havde pakket. |
+| Finalen | Cirka 50 sekunder før vinderen på den fælles skærm mod 88 før. På telefonen lige lang for alle, så ingen kasse røber vinderen. |
+| Gemt | Telefonen siger først gemt, når serveren har kvitteret. Indtil da ligger kassen på telefonen. |
 | Database | Nye tabelnavne, så Hofbookmakerens tabeller ikke røres. |

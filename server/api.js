@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import QRCode from 'qrcode';
 import { BY_ID, TYPER, PLADSER, LOCK } from '../public/ord.js';
+import { hentTale } from './tale.js';
 
 class Fail extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
 const hash = t => createHash('sha256').update(String(t)).digest('hex');
@@ -12,10 +13,10 @@ const clean = (s, max, what) => {
 };
 const LETTERS = 'ABCDEFGHJKLMNPRSTUVXYZ';
 const newCode = () => Array.from({ length: 5 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
-const TOM = { live: [], final: null };
+const TOM = { live: [], final: null, sendt: null }; // sendt: hvornår kongen begyndte og sluttede.
 const SLET = Date.parse('2027-02-01T00:00:00Z'); // Fristen, der står i sidefoden.
 
-export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.now(), stt = {}, kontakt = '' }) {
+export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.now(), stt = {}, kontakt = '', skrevet = hentTale }) {
   const q = async (text, params) => (await db.query(text, params)).rows;
   const lock = new Date(lockAt).getTime(), locked = () => now() >= lock;
   const memo = new Map();
@@ -145,14 +146,19 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
       for (const [k, v] of Object.entries({ model_id: 'scribe_v3_live', language_code: 'da', audio_format: 'pcm_16000', commit_strategy: 'vad', vad_silence_threshold_secs: '0.6', token: d.token })) u.searchParams.set(k, v);
       return { url: u.href };
     },
+    async 'POST skrevet'({ body, ip }) { // Den skrevne tale hentes, så ingen skal kopiere den i hånden.
+      await admin(body.pin, ip); if (![2024, 2025, 2026].includes(body.aar)) throw new Fail('Vælg 2024, 2025 eller 2026.');
+      try { return { tekst: await skrevet(body.aar) }; } catch (e) { console.error('skrevet', e.message); throw new Fail('Kunne ikke hente talen fra kongehuset.dk. Indsæt den i hånden.', 502); }
+    },
     async 'POST ord'({ body, ip }) { // Tilføj og fjern ord, mens kongen taler.
       await admin(body.pin, ip); afterLock();
-      const add = ids(body.add ?? []), remove = ids(body.remove ?? []), at = now();
+      const add = ids(body.add ?? []), remove = ids(body.remove ?? []), tid = body.tid ?? null, at = now(); if (![null, 'venter', 'paa', 'slut'].includes(tid)) throw new Fail('Kunne ikke læses.');
       return change(s => {
         if (s.final) throw new Fail('Spillet er afgjort. Åbn det igen først.', 409);
         const live = s.live.filter(x => !remove.includes(x.id));
         for (const id of add) if (!live.some(x => x.id === id)) live.push({ id, at });
-        return { ...s, live };
+        const start = s.sendt?.start ?? at, sendt = tid === 'paa' ? { start, slut: null } : tid === 'slut' ? { start, slut: s.sendt?.slut ?? at } : tid === 'venter' ? null : s.sendt ?? null;
+        return { ...s, live, sendt };
       });
     },
     async 'POST afgoer'({ body, ip }) {
