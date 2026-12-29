@@ -1,51 +1,77 @@
-import { MARKETS, BY_ID } from './markets.js';
-import { $, esc, nr, od, api, countdown, gain, rank, speech } from './common.js';
-const main = $('#main'), styr = $('#styr'), query = new URLSearchParams(location.search), code = query.get('b'), demo = query.has('demo');
-let t, step = -1, order = [], timer, running = false, skew = 0, qr = '', seen = null;
-const board = (score, up = []) => `<h2>Stillingen</h2><ol class="rang">${rank(t.players.map(p => ({ ...p, score: score[p.id] ?? 0, hits: 0 }))).slice(0, 14).map((p, i) => `<li class="${up.includes(p.id) ? 'op' : ''}"><span>${i + 1}</span><span>${esc(p.name)}</span><b>${nr(p.score)}</b></li>`).join('')}</ol>`;
-const buttons = html => { if (styr.innerHTML !== html) styr.innerHTML = html; };
+import { ORD, TYPER, BY_ID, UDVALGT } from './ord.js';
+import { $, esc, api, stil, nu, countdown, stilling, taber, tale } from './common.js';
+import { himmel } from './himmel.js';
+const main = $('#main'), styr = $('#styr'), skyd = himmel($('#himmel')), query = new URLSearchParams(location.search), code = query.get('b')?.toUpperCase(), demo = query.has('demo'), hurtig = demo && query.has('hurtig');
+let bord, status, qr = '', trin = -1, raekke = [], fusere = [], timer, uret, koerer = false, set = null, html = '';
+const hvem = id => bord.players.filter(p => p.picks?.includes(id));
+const navne = (l, n = 6) => esc(l.slice(0, n).map(p => p.name).join(', ')) + (l.length > n ? ` og ${l.length - n} til` : '');
+const ikon = t => `<i class="ik ${t}" aria-hidden="true"></i>`;
+const tegn = (h, knapper = '') => { if (h !== html) { html = h; main.innerHTML = h; } if (styr.innerHTML !== knapper) styr.innerHTML = knapper; };
+const rang = (h, op = []) => `<ol class="rang">${stilling(bord.players, h).slice(0, 10).map(p => `<li class="${op.includes(p.id) ? 'mig' : ''}"><span>${esc(p.name)}</span><b>${p.point}</b></li>`).join('')}</ol>`;
+
+let ctx; // Braget laves i browseren, så der er ingen lydfiler.
+function brag(type) {
+  if (!ctx) return; const s = { stjerne: [.25, 2600, .12], raket: [.7, 900, .4], kanon: [1.6, 320, .9] }[type], n = ctx.sampleRate * s[0], b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+  const k = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); k.buffer = b; f.type = 'lowpass'; f.frequency.value = s[1]; g.gain.value = s[2]; k.connect(f).connect(g).connect(ctx.destination); k.start(ctx.currentTime + .6);
+}
+const salve = type => { const n = { stjerne: 1, raket: 3, kanon: 7 }[type]; for (let i = 0; i < n; i++) setTimeout(skyd, i * 170, type); brag(type); };
+
 function lobby() {
-  const n = t.players.length;
-  main.innerHTML = `<div class="scene"><p class="logo">Hofbookmakeren</p>${t.locked ? '<div><h2>Spillet er lukket</h2><p>Hør efter. Afsløringen starter her, når den skrevne tale er lagt ind.</p></div>' : `<div class="tilmeld"><div class="qr">${qr}</div><div><p style="margin:0">Scan, eller gå til ${esc(location.host)} og skriv</p><p class="kode">${esc(t.code)}</p><p id="ur" style="margin:0;font-weight:700"></p></div></div>`}</div>
-    <aside><h2>${esc(t.name)}</h2><ul class="pladser ${n < 12 ? 'een' : ''}">${t.players.map(p => `<li>${esc(p.name)}${t.locked ? '' : p.staked >= 1000 ? ', klar' : p.staked ? `, ${nr(p.staked)} sat` : ''}</li>`).join('')}</ul></aside>`; buttons('');
+  tegn(`<div class="midte to"><div class="qr">${qr}</div><div><p class="over">${esc(bord.name)}</p><h1>Hvad siger kongen?</h1><p>Scan, eller åbn <b>${esc(location.host)}</b>, og tryk »Jeg har en kode«</p><p class="kode">${esc(bord.code)}</p><p>Kongen går på om <b id="ur"></b></p></div></div><ul class="pladser">${bord.players.map(p => `<li class="${p.n === 10 ? 'klar' : ''}">${esc(p.name)}</li>`).join('')}</ul>`);
+  ur();
 }
-function prepare() {
-  const hits = t.result.hits, by = {};
-  for (const p of t.players) for (const [id, s] of Object.entries(p.bets)) if (BY_ID.has(id)) (by[id] ??= []).push({ p, s });
-  const all = Object.entries(by).map(([id, who]) => ({ id, who, hit: hits.includes(id), sum: who.reduce((a, w) => a + w.s, 0) }));
-  // Højst 40 ord på skærmen, så afsløringen varer et par minutter. Alle ord med gevinst er altid med.
-  const miss = all.filter(x => !x.hit).sort((a, b) => b.sum - a.sum).slice(0, Math.max(8, 40 - all.filter(x => x.hit).length));
-  order = [...all.filter(x => x.hit), ...miss].sort((a, b) => BY_ID.get(a.id).odds - BY_ID.get(b.id).odds);
+function live() {
+  const syn = status.live.filter(x => x.at + bord.delay * 1000 <= nu() && BY_ID.has(x.id)), sidst = syn.filter(x => hvem(x.id).length).at(-1);
+  tegn(`<div class="midte"><p class="over">Kongen taler</p><h1>${sidst ? esc(BY_ID.get(sidst.id).name) : 'Skift til tv-kanalen'}</h1><p>${sidst ? navne(hvem(sidst.id)) : 'Fyrværkeriet er på telefonerne. Kom tilbage hertil, når talen er slut.'}</p></div>`);
+  for (const x of syn) if (set && !set.has(x.id) && hvem(x.id).length) salve(BY_ID.get(x.id).type); set = new Set(syn.map(x => x.id));
 }
-const scoreAt = n => { const s = {}; for (const x of order.slice(0, n)) if (x.hit) for (const w of x.who) s[w.p.id] = (s[w.p.id] ?? 0) + gain(x.id, w.s); return s; };
-function show() {
-  if (step < 0) { main.innerHTML = `<div class="scene"><p class="logo">Kongen har talt</p><p style="margin:0">${order.length} ord skal afsløres. De sikre først, de dumme til sidst.</p></div><aside>${board({})}</aside>`; buttons('<button data-a="go">Start afsløringen</button>'); return; }
-  if (step >= order.length) {
-    const end = rank(t.players), last = end.length > 1 && end.at(-1), win = end.filter(p => p.score === end[0]?.score);
-    main.innerHTML = `<div class="scene"><div><p class="stort ${win.map(p => p.name).join(' og ').length > 14 ? 'langt' : ''}">${esc(win.map(p => p.name).join(' og '))}</p><p style="margin:.6em 0 0;font-weight:700">vinder med ${nr(end[0]?.score ?? 0)} daler</p></div>${last ? `<div><h2>${esc(last.name)} rejser sig og læser op</h2><p class="tale">${esc(speech(last, t.result.hits))}</p></div>` : ''}</div><aside>${board(Object.fromEntries(t.players.map(p => [p.id, p.score])))}</aside>`; buttons('<button data-a="om">Vis igen</button>'); return;
+function forbered() { // Stjernekastere først, kanonslag til sidst. Inden for hver slags i den rækkefølge, kongen sagde dem.
+  const o = Object.keys(TYPER), slags = id => o.indexOf(BY_ID.get(id).type), alle = [...new Set(bord.players.flatMap(p => p.picks ?? []))], h = status.final.hits;
+  raekke = h.filter(id => alle.includes(id)).sort((a, b) => slags(a) - slags(b));
+  fusere = alle.filter(id => !h.includes(id)).sort((a, b) => slags(b) - slags(a) || hvem(b).length - hvem(a).length).slice(0, 8);
+}
+function vis() {
+  const n = raekke.length, slut = n + (fusere.length ? 1 : 0), knap = `<button data-a="pause">${koerer ? 'Pause' : 'Fortsæt'}</button><button data-a="slut">Til vinderen</button>`;
+  if (trin < 0) return tegn(`<div class="midte"><p class="over">${esc(bord.name)}</p><h1>Kongen har talt</h1><p>${n === 1 ? 'Ét stykke' : `${n} slags`} fyrværkeri gik af. Skru op for lyden.</p><button class="knap" data-a="go">Tænd lunten</button></div>`);
+  if (trin < n) {
+    const id = raekke[trin], m = BY_ID.get(id), ramt = hvem(id), foer = raekke.slice(0, trin);
+    tegn(`<div class="scene"><div><p class="over">${ikon(m.type)}${TYPER[m.type].navn}, ${TYPER[m.type].point} point</p><p class="stort ${m.name.length > 12 ? 'langt' : ''}">${esc(m.name)}</p><p>${navne(ramt)}</p>${m.type === 'kanon' ? '<p class="skaal">SKÅL!</p>' : ''}</div><aside>${rang([...foer, id], ramt.map(p => p.id))}</aside></div>`, knap);
+    return;
   }
-  const x = order[step], m = BY_ID.get(x.id), won = x.hit ? x.who.map(w => w.p.id) : [];
-  main.innerHTML = `<div class="scene"><div><p style="margin:0">Odds ${od(m.odds)}</p><p class="stort ${m.name.length > 12 ? 'langt' : ''}">${esc(m.name)}</p></div><p class="dom" aria-live="polite">&nbsp;</p><p class="hvem">${x.who.slice(0, 8).map(w => `${esc(w.p.name)} (${w.s})`).join(', ')}${x.who.length > 8 ? ` og ${x.who.length - 8} mere` : ''}</p></div><aside>${board(scoreAt(step))}</aside>`;
-  buttons(`<button data-a="pause">${running ? 'Pause' : 'Fortsæt'}</button><button data-a="slut">Til resultatet</button>`);
-  const at = step; setTimeout(() => { if (at !== step) return; const d = $('.dom'); d.textContent = m.side ? (x.hit ? 'Ja' : 'Nej') : x.hit ? 'Sagt' : 'Ikke sagt'; d.classList.add(x.hit ? 'ja' : 'nej'); $('aside').innerHTML = board(scoreAt(step + 1), won); }, demo && query.has('hurtig') ? 40 : 1300);
+  if (trin < slut) return tegn(`<div class="scene"><div><p class="over">Fuserne</p><ul class="fusere">${fusere.map(id => `<li><b>${esc(BY_ID.get(id).name)}</b> ${navne(hvem(id), 3)}</li>`).join('')}</ul></div><aside>${rang(raekke)}</aside></div>`, knap);
+  const r = stilling(bord.players, status.final.hits), top = r.filter(p => p.point === r[0]?.point), sidst = r.length > 1 && taber(r), navn = top.map(p => p.name).join(' og ');
+  if (trin === slut) return tegn(`<div class="midte"><p class="over">Nytårets bedste kasse</p><p class="stort ${navn.length > 12 ? 'langt' : ''}">${esc(navn)}</p><p>${r[0]?.point ?? 0} point</p>${sidst ? '<button class="knap" data-a="tale">Og hvem holder talen?</button>' : '<button class="knap let" data-a="om">Vis igen</button>'}</div>`);
+  tegn(`<div class="midte"><p class="over">Flest fusere</p><h1>${esc(sidst.name)} rejser sig og læser op</h1><p class="tale">${esc(tale(sidst))}</p></div>`, '<button data-a="om">Vis igen</button>');
 }
-const next = () => { clearTimeout(timer); step++; if (step >= order.length) running = false; show(); if (running) timer = setTimeout(next, demo && query.has('hurtig') ? 120 : BY_ID.get(order[step].id).odds > 8 ? 4500 : 3400); };
-styr.onclick = e => { const a = e.target.closest('button')?.dataset.a; if (a === 'go') { running = true; next(); } if (a === 'pause') { running = !running; clearTimeout(timer); if (running) next(); else show(); } if (a === 'slut') { clearTimeout(timer); running = false; step = order.length; show(); } if (a === 'om') { step = -1; show(); } };
-addEventListener('keydown', e => { if (e.key === ' ' && t?.result) { e.preventDefault(); ($('[data-a=go]') ?? $('[data-a=pause]'))?.click(); } });
-function fake() { // Øvekørsel: tilfældige kuponer mod ordene fra talen i 2025.
-  let s = 7; const r = n => (s = s * 16807 % 2147483647) % n;
-  const players = ['Andreas', 'Johanne', 'Onkel Kaj', 'Svigermor', 'Naboen', 'Kisser'].map((name, i) => { const bets = {}; for (let sum = 0; sum < 1000;) { const m = MARKETS[r(MARKETS.length)]; if (bets[m.id] || m.side) continue; const v = Math.min(1000 - sum, [50, 100, 150][r(3)]); bets[m.id] = v; sum += v; } return { id: i + 1, name, bets }; });
-  const hits = MARKETS.filter(m => m.said?.includes('2025')).map(m => m.id);
-  for (const p of players) { const w = Object.entries(p.bets).filter(([id]) => hits.includes(id)); p.score = w.reduce((a, [id, v]) => a + gain(id, v), 0); p.hits = w.length; }
-  return { code: 'OEVER', name: 'Øvekørsel med talen fra 2025', locked: true, result: { hits, at: 1 }, players };
+const slutTrin = () => raekke.length + (fusere.length ? 1 : 0);
+function naeste() {
+  clearTimeout(timer); trin++;
+  const t = raekke[trin] && BY_ID.get(raekke[trin]).type; vis();
+  if (t) salve(t);
+  if (trin >= slutTrin()) { koerer = false; vis(); if (trin === slutTrin()) { salve('kanon'); setTimeout(salve, 900, 'kanon'); if (!demo) api('vist', { code }).catch(() => setTimeout(() => api('vist', { code }).catch(() => {}), 3000)); } return; }
+  if (koerer) timer = setTimeout(naeste, hurtig ? 60 : { stjerne: 2400, raket: 3400, kanon: 6000 }[t] ?? 7000);
 }
-async function poll() {
+const klik = {
+  go() { ctx ??= new (window.AudioContext ?? window.webkitAudioContext)(); ctx.resume(); koerer = true; naeste(); },
+  pause() { koerer = !koerer; clearTimeout(timer); if (koerer) naeste(); else vis(); }, slut() { trin = slutTrin() - 1; naeste(); }, tale() { trin = slutTrin() + 1; vis(); }, om() { trin = -1; vis(); },
+};
+document.body.addEventListener('click', e => { const a = e.target.closest('[data-a]')?.dataset.a; if (a) klik[a](); });
+addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'ArrowRight') && status?.final && e.target.tagName !== 'BUTTON') { e.preventDefault(); ($('[data-a=go]') ?? $('[data-a=pause]') ?? $('[data-a=tale]'))?.click(); } });
+function oeve() { // Øvefinale: tilfældige kasser mod ordene fra talen i 2025, plus ét kanonslag for skålens skyld.
+  let s = 11; const r = n => (s = s * 16807 % 2147483647) % n;
+  const players = ['Andreas', 'Johanne', 'Onkel Kaj', 'Svigermor', 'Naboen', 'Mormor'].map((name, i) => ({ id: i + 1, name, picks: Object.entries(TYPER).flatMap(([t, x]) => { const l = [...UDVALGT[t]]; return Array.from({ length: x.antal }, () => l.splice(r(l.length), 1)[0]); }) }));
+  bord = { code: 'OEVER', name: 'Øvefinale med talen fra 2025', delay: 0, players }; const k = players[2].picks.find(id => BY_ID.get(id).type === 'kanon');
+  status = { live: [], final: { hits: [...ORD.filter(m => m.said.includes('2025')).map(m => m.id), k], at: 1, hist: [] } };
+}
+let kendt = null;
+async function runde() {
   try {
-    const x = await api('table?b=' + code); skew = Math.abs(x.now - Date.now()) > 60000 ? x.now - Date.now() : 0; t = x;
-    if (!qr && !t.locked) qr = (await api('qr?b=' + code)).svg;
-    if (t.result) { if (seen !== t.result.at) { seen = t.result.at; clearTimeout(timer); running = false; step = -1; prepare(); show(); } } else { seen = null; clearTimeout(timer); running = false; lobby(); }
-  } catch (e) { if (!t) main.innerHTML = `<div class="scene"><p class="logo">Hofbookmakeren</p><p>${esc(e.message)} Åbn tv-siden fra Bordet på din telefon.</p></div>`; }
-  setTimeout(poll, 8000);
+    const [s, b] = await Promise.all([api('status'), api('bord?b=' + code)]); stil(s.now); status = s; bord = b;
+    if (s.final) { if (b.aaben && kendt !== s.final.at) { kendt = s.final.at; clearTimeout(timer); koerer = false; trin = -1; forbered(); vis(); } }
+    else { kendt = null; clearTimeout(timer); koerer = false; if (nu() >= s.lock && b.aaben) live(); else { if (!qr) qr = (await api('qr?b=' + code)).svg; lobby(); } }
+  } catch (e) { if (!bord) tegn(`<div class="midte"><h1>Kongens fyrværkeri</h1><p>${esc(e.message)}</p><p>Åbn tv-siden fra din telefon, når du sidder ved et bord.</p></div>`); }
+  uret = setTimeout(runde, status && nu() >= status.lock && !status.final ? 3000 : 7000);
 }
-setInterval(() => { if ($('#ur')) $('#ur').textContent = countdown(t.lock - Date.now() - skew); }, 1000);
-if (demo) { t = fake(); prepare(); show(); } else poll();
+const ur = () => { if ($('#ur')) $('#ur').textContent = countdown(status.lock - nu()); }; setInterval(ur, 500);
+if (demo) { oeve(); forbered(); vis(); } else if (code) runde(); else tegn('<div class="midte"><h1>Kongens fyrværkeri</h1><p>Åbn tv-siden fra din telefon, når du sidder ved et bord.</p></div>');

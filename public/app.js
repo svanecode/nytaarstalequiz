@@ -1,118 +1,176 @@
-import { MARKETS, CATS, BY_ID, RULES } from './markets.js';
-import { $, esc, nr, od, store, api, countdown, gain, rank, speech } from './common.js';
-const main = $('#main'), invited = new URLSearchParams(location.search).get('b')?.toUpperCase() ?? '';
+import { ORD, TYPER, BY_ID, UDVALGT } from './ord.js';
+import { $, esc, nr, store, api, stil, nu, countdown, stilling, taber, tale } from './common.js';
+import { himmel } from './himmel.js';
+const main = $('#main'), bund = $('#bund'), skyd = himmel($('#himmel')), TRIN = Object.keys(TYPER);
+const invited = new URLSearchParams(location.search).get('b')?.toUpperCase().slice(0, 5) ?? '';
 const moved = /^#t=([0-9a-f]{48})$/.exec(location.hash);
-if (moved) { store.set('token', moved[1]); history.replaceState(null, '', location.pathname); }
-let me = null, status = null, table = null, tab = 'odds', cat = '', sort = 'klynge', term = '', openId = null, fresh = null, skew = 0, dirty = false, saving = null, qr = '';
-const now = () => Date.now() + skew, locked = () => !!status && (now() >= status.lock || !!status.result);
-const sum = () => Object.values(me.bets).reduce((a, b) => a + b, 0);
-const X = '<svg class="kryds" viewBox="0 0 110 72" preserveAspectRatio="none" aria-hidden="true"><path d="M10 9C38 24 70 44 101 64"/><path d="M99 7C74 26 40 45 9 65"/></svg>';
-const fail = (e, el = $('.fejl')) => { if (el) el.textContent = e.message; };
+if (moved) { store.set('fyr', moved[1]); history.replaceState(null, '', location.pathname); }
+let me = null, status = null, bord = null, side = '', trin = 0, alle = false, term = '', qr = '', set = null, visFinale = false, besked = '', gemt = true;
 
-function join(msg = '') {
-  $('#nav').hidden = $('#saldo').hidden = true; document.body.className = '';
-  if (locked()) { main.innerHTML = `<h1>Spillet er lukket</h1><p>${status.result ? 'Talen er holdt og kuponerne gjort op.' : 'Kongen er på. Resultatet kommer, når den skrevne tale er lagt ud.'}</p><p>Har du spillet på en anden telefon, så åbn siden dér.</p>${land()}`; return; }
-  main.innerHTML = `<form id="f"><h1>Hvad siger kongen?</h1><p>${table ? `Du er inviteret til <b>${esc(table.name)}</b>. ` : ''}Du får 1.000 legedaler. Sæt dem på ord, du tror falder i nytårstalen.</p>
-    <label class="field">Dit navn<input name="name" maxlength="24" autocomplete="given-name" required></label><p class="fejl" role="alert">${esc(msg)}</p><button class="knap">Få 1.000 daler</button></form>
-    <h2 style="font-size:30px;margin-top:34px">Sådan spiller du</h2>${rules()}${foot()}`;
-  $('#f').onsubmit = async e => {
-    e.preventDefault(); const b = $('.knap'); b.disabled = true;
-    try { const r = await api('join', { name: e.target.name.value, table: table ? invited : undefined }); store.set('token', r.token); me = r.me; await loadTable(); go('odds'); } catch (x) { fail(x); b.disabled = false; }
-  };
+const fase = () => status.final ? 'final' : nu() >= status.lock ? 'live' : 'foer';
+const af = id => BY_ID.get(id), har = t => me.picks.filter(id => af(id).type === t);
+const fuld = () => TRIN.every(t => har(t).length === TYPER[t].antal);
+const mig = () => ({ id: me.id, name: me.name, picks: me.picks });
+const gaester = () => bord?.aaben ? bord.players : [mig()];
+const fejl = m => { const f = $('.fejl'); if (f) f.textContent = m; };
+const ikon = t => `<i class="ik ${t}" aria-hidden="true"></i>`;
+const fod = () => `<footer><p>En selskabsleg uden forbindelse til Kongehuset. Vi gemmer navn og ord, og navnet ses kun af dem med jeres bordkode. Alt slettes 1. februar 2027.${status.kontakt ? ` Kontakt: ${esc(status.kontakt)}.` : ''}</p>${me ? '<p><button class="link" data-a="flyt">Skift til en anden telefon</button> <button class="link" data-a="slet">Slet mig</button></p>' : ''}</footer>`;
+function tegn(html, bar = '') {
+  const y = scrollY; main.innerHTML = html; bund.innerHTML = bar ? `<div class="wrap">${bar}</div>` : ''; bund.hidden = !bar; scrollTo(0, y);
 }
-const rules = () => `<ol class="regler"><li><span>Sæt ${RULES.chip} til ${RULES.max} daler på hvert ord. Falder ordet, får du indsats gange odds.</span></li><li><span>Højeste udbetaling vinder. Daler, du ikke sætter, er tabt, så brug dem alle.</span></li><li><span>Du kan ændre alt indtil torsdag 31. december kl. 18.00. Ingen ser dine bud før da.</span></li><li><span>Den skrevne tale fra Kongehuset afgør, og kun de former af ordet, der står på kuponen, tæller.</span></li></ol>`;
-const foot = () => `<footer><p>Legedaler. Ingen rigtige penge, ingen præmier og ingen forbindelse til Kongehuset. Vi gemmer dit navn og din kupon, og navnet ses kun af dit eget bord.</p></footer>`;
 
-function oddsList() {
-  const t = term.toLowerCase().trim(), n = status?.active ?? 0;
-  let list = MARKETS.filter(m => (!cat || m.cat === cat) && (!t || m.name.toLowerCase().includes(t) || m.forms.some(f => f.includes(t))));
-  if (sort === 'lav') list = [...list].sort((a, b) => a.odds - b.odds); if (sort === 'hoej') list = [...list].sort((a, b) => b.odds - a.odds);
-  if (sort === 'pop') list = [...list].sort((a, b) => (status.pop[b.id] ?? 0) - (status.pop[a.id] ?? 0));
-  if (!list.length) return `<li><p style="padding:20px 0">Det ord har vi ikke odds på. Prøv en anden form eller en anden klynge.</p></li>`;
-  let last = '';
-  return list.map(m => {
-    const s = me.bets[m.id], pct = n >= 5 && status.pop[m.id] ? Math.round(status.pop[m.id] / n * 100) : 0, head = sort === 'klynge' && !cat && !t && m.cat !== last ? `<li><h2>${last = m.cat}</h2></li>` : '';
-    const extra = m.forms.filter(f => f !== m.name.toLowerCase());
-    const info = [!m.side && extra.length && 'Tæller: ' + m.forms.join(', '), m.said?.length && 'Sagt i ' + m.said.join(' og '), pct && `${pct} % har spillet på det`].filter(Boolean).map(esc).join('. ');
-    const left = RULES.purse - sum() + (s ?? 0);
-    return `${head}<li class="${fresh === m.id ? 'ny' : ''}"><button class="ord" data-id="${m.id}" aria-expanded="${openId === m.id}"><span><b>${esc(m.name)}</b>${s ? `<small class="sat">${s} daler sat</small>` : ''}<small>${info}</small></span><span class="rude"><span>${od(m.odds)}</span>${s ? X : ''}</span></button>${openId === m.id && !locked() ? `<div class="indsats"><p class="svag">${s ? `${s} daler giver ${nr(gain(m.id, s))}, hvis det falder.` : `Sæt daler på »${esc(m.name)}«.`}</p>${[50, 100, 150, 200, 250].map(v => `<button data-s="${v}" aria-pressed="${s === v}" ${v > left ? 'disabled' : ''}>${v}</button>`).join('')}${s ? '<button data-s="0">Fjern</button>' : ''}</div>` : ''}</li>`;
-  }).join('');
+/* Før talen */
+function forside() {
+  if (fase() !== 'foer') return tegn(`<h1>${status.final ? 'Røgen har lagt sig' : 'Kongen er på'}</h1><p class="stor">Kassen er lukket for i år. Har du pakket på en anden telefon, så åbn siden dér.</p><a class="knap" href="/tv?demo">Se en øvefinale</a>${fod()}`);
+  const navn = '<label>Dit navn<input name="name" maxlength="24" autocomplete="given-name" required></label>';
+  if (invited && bord) return tegn(`<p class="over">Du er inviteret</p><h1>${esc(bord.name)}</h1><p class="stor">Pak ti ord som fyrværkeri. Siger kongen dit ord i nytårstalen, ryger det til vejrs.</p><form data-f="ind">${navn}<p class="fejl" role="alert">${esc(besked)}</p><button class="knap">Pak min kasse</button></form>${fod()}`);
+  tegn(`<h1>Hvad siger kongen?</h1><p class="stor">Pak ti ord som fyrværkeri. Siger kongen dit ord i nytårstalen, ryger det til vejrs.</p>${side === 'kode' || side === 'start' || side === 'alene'
+    ? `<form data-f="${side}">${side === 'kode' ? `<label>Bordkode<input name="code" class="kodefelt" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" required value="${esc(invited)}"></label>` : ''}${navn}<p class="fejl" role="alert">${esc(besked)}</p><button class="knap">${side === 'start' ? 'Start selskabet' : 'Pak min kasse'}</button></form><button class="link" data-a="hjem">Tilbage</button>`
+    : `<p class="fejl" role="alert">${esc(besked)}</p><button class="knap" data-a="start">Start et selskab</button><button class="knap let" data-a="kode">Jeg har en kode</button><button class="link midt" data-a="alene">Spil alene</button>`}${fod()}`);
 }
-function odds() {
-  main.innerHTML = `${locked() ? '<p><b>Spillet er lukket.</b> Se bordets kuponer under Bordet.</p>' : ''}<div class="soeg"><input id="q" type="search" placeholder="Søg i ${MARKETS.length} spil" aria-label="Søg efter ord" value="${esc(term)}"><select id="s" aria-label="Sortér"><option value="klynge">Klynger</option><option value="lav">Lave odds</option><option value="hoej">Høje odds</option><option value="pop">Populære</option></select></div>
-    <div class="klynger">${['', ...CATS].map(c => `<button data-c="${esc(c)}" aria-pressed="${c === cat}">${c || 'Alle'}</button>`).join('')}</div><ul class="odds" id="l">${oddsList()}</ul>${foot()}`;
-  $('#s').value = sort; $('#q').oninput = e => { term = e.target.value; $('#l').innerHTML = oddsList(); }; $('#s').onchange = e => { sort = e.target.value; $('#l').innerHTML = oddsList(); };
-  $('.klynger').onclick = e => { const b = e.target.closest('button'); if (!b) return; cat = b.dataset.c; document.querySelectorAll('.klynger button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#l').innerHTML = oddsList(); };
-  $('#l').onclick = e => {
-    const o = e.target.closest('.ord'), s = e.target.closest('[data-s]');
-    if (o) openId = openId === o.dataset.id ? null : o.dataset.id;
-    if (s) { const v = +s.dataset.s, had = me.bets[openId]; if (v) me.bets[openId] = v; else delete me.bets[openId]; fresh = v && !had ? openId : null; openId = null; save(); }
-    if (o || s) { const id = o?.dataset.id ?? e.target.closest('li').querySelector('.ord').dataset.id; $('#l').innerHTML = oddsList(); $(`[data-id="${id}"]`)?.focus({ preventScroll: true }); fresh = null; bar(); }
-  };
+function ordknapper(t) {
+  const s = term.toLowerCase().trim(), mine = har(t), fri = mine.length < TYPER[t].antal;
+  const liste = s ? ORD.filter(m => m.type === t && (m.name.toLowerCase().includes(s) || m.forms.some(f => f.includes(s)))) : alle ? ORD.filter(m => m.type === t) : [...new Set([...UDVALGT[t], ...mine])].map(af);
+  if (!liste.length) { const andet = ORD.find(m => m.name.toLowerCase().includes(s) || m.forms.some(f => f.includes(s))); return `<p>${andet ? `»${esc(andet.name)}« hører til under ${TYPER[andet.type].flere}.` : 'Det ord har vi ikke. Prøv et andet.'}</p>`; }
+  return liste.map(m => `<button class="ord ${t}" data-id="${m.id}" aria-pressed="${mine.includes(m.id)}" ${!fri && !mine.includes(m.id) ? 'aria-disabled="true"' : ''}>${esc(m.name)}${alle && m.forms.length > 1 ? `<small>${esc(m.forms.join(', '))}</small>` : ''}</button>`).join('');
 }
-let timer; const save = () => { dirty = true; clearTimeout(timer); timer = setTimeout(flush, 500); bar(); };
-async function flush() {
-  if (!dirty || saving) return; dirty = false; const sent = { ...me.bets };
-  saving = api('bets', { bets: sent });
-  try { await saving; saving = null; if (dirty) flush(); else bar(); }
-  catch (e) { saving = null; if (e.status === 0 || e.status >= 500) { dirty = true; bar(e.message); timer = setTimeout(flush, 4000); } else if (e.status === 401) { store.set('token', null); me = null; join(e.message); } else { try { me = await api('me'); await loadStatus(); go(tab); } catch { /* næste runde */ } bar(e.message); } }
+function pak() {
+  const t = TRIN[trin], x = TYPER[t], n = har(t).length;
+  tegn(`<p class="over">${trin + 1} af 3</p><h1>${ikon(t)}Vælg ${x.antal} ${x.flere}</h1><p class="stor">${x.om} ${x.point} point, når de går af.</p>
+    ${alle ? `<label>Søg i alle ${x.flere}<input type="search" id="q" value="${esc(term)}"></label>` : ''}<div class="ordene" id="ord">${ordknapper(t)}</div>
+    <button class="link" data-a="alle">${alle ? 'Vis kun de udvalgte' : 'Find flere ord'}</button><p class="svag">Kun hele ord tæller, i de former der står under »Find flere ord«.</p>`,
+  `<div class="lunte" aria-label="${n} af ${x.antal} valgt">${Array.from({ length: x.antal }, (_, i) => `<i class="ik ${t} ${i < n ? '' : 'tom'}"></i>`).join('')}</div>${n < x.antal ? '<button class="knap let smal" data-a="tilf">Vælg for mig</button>' : `<button class="knap smal" data-a="videre">${trin < 2 ? 'Næste' : 'Luk kassen'}</button>`}`);
 }
-addEventListener('pagehide', () => { if (dirty && me) fetch('/api/bets', { method: 'POST', keepalive: true, headers: { Authorization: 'Bearer ' + store.get('token'), 'Content-Type': 'application/json' }, body: JSON.stringify({ bets: me.bets }) }); });
-function bar(msg) {
-  const el = $('#saldo'); el.hidden = !me || locked() || tab !== 'odds' && !msg; if (el.hidden) return;
-  const left = RULES.purse - sum(), n = Object.keys(me.bets).length;
-  el.innerHTML = `<div class="wrap"><div><b>${left ? nr(left) + ' daler tilbage' : 'Alt er sat'}</b><span role="status">${esc(msg ?? (dirty || saving ? 'Gemmer …' : n ? 'Gemt' : 'Tryk på et odds'))}</span></div><button>Kupon (${n})</button></div>`; $('button', el).onclick = () => go('kupon');
+const kasse = (hits = null) => `<ul class="kasse">${TRIN.flatMap(t => har(t)).map(id => `<li class="${af(id).type} ${hits ? hits.has(id) ? 'af' : 'fuser' : ''}">${ikon(af(id).type)}<span>${esc(af(id).name)}</span>${hits?.has(id) ? `<b>+${TYPER[af(id).type].point}</b>` : ''}</li>`).join('')}</ul>`;
+function klar() {
+  const ps = bord?.players ?? [], mangler = ps.filter(p => p.id !== me.id && p.n < 10).length;
+  tegn(`<p class="over">Kongen går på om</p><p class="ur" id="ur">${countdown(status.lock - nu())}</p>
+    ${fuld() ? '<h1>Din kasse er pakket</h1>' : `<h1>Du mangler ${10 - me.picks.length} ord</h1>`}${kasse()}<button class="${fuld() ? 'link' : 'knap'}" data-a="pak">${fuld() ? 'Byt noget ud' : 'Pak færdig'}</button>
+    ${me.code ? `<section><h2>${esc(bord?.name ?? 'Bordet')}</h2><button class="knap" data-a="del">Inviter gæster</button><div class="invit"><div class="qr">${qr}</div><p>Eller brug koden<b class="kode">${esc(me.code)}</b></p></div>
+      <ul class="gaester">${ps.map(p => { const n = p.id === me.id ? me.picks.length : p.n; return `<li>${esc(p.name)}<span>${n === 10 ? 'Klar' : n ? `Mangler ${10 - n}` : 'Pakker'}</span></li>`; }).join('')}</ul>${ps.length > 1 && !mangler && fuld() ? '<p><b>Alle er klar.</b></p>' : ''}
+      <h2>Til den, der styrer tv'et</h2><p>Under talen skal tv'et vise kongen. Bagefter kører I finalen på tv-siden.</p><a class="knap let" href="/tv?b=${me.code}" target="_blank" rel="noopener">Åbn tv-siden</a></section>`
+    : `<section><h2>Er I flere?</h2><button class="knap" data-a="nytbord">Start et selskab</button><form data-f="saet"><label>Eller sæt dig ved et bord<input name="code" class="kodefelt" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Kode" required></label><p class="fejl" role="alert"></p><button class="knap let">Sæt mig ved bordet</button></form></section>`}${fod()}`);
+  if (me.code && !qr) api('qr?b=' + me.code).then(x => { qr = x.svg; if ($('.qr')) $('.qr').innerHTML = qr; }).catch(() => {});
 }
-const slip = (bets, hits) => `<table class="liste"><tr><th>Ord</th><th class="tal">Indsats</th><th class="tal">Odds</th><th class="tal">${hits ? 'Udbetalt' : 'Giver'}</th></tr>${Object.entries(bets).filter(([id]) => BY_ID.has(id)).sort((a, b) => gain(...b) - gain(...a)).map(([id, s]) => { const won = hits?.includes(id); return `<tr><td class="${hits ? (won ? 'vandt' : 'tabt') : ''}">${esc(BY_ID.get(id).name)}</td><td class="tal">${s}</td><td class="tal">${od(BY_ID.get(id).odds)}</td><td class="tal">${hits && !won ? 0 : nr(gain(id, s))}</td></tr>`; }).join('')}</table>`;
-function kupon() {
-  const n = Object.keys(me.bets).length, r = status.result, left = RULES.purse - sum();
-  main.innerHTML = `${r ? `<div class="facit"><span class="stor">${nr(me.score ?? 0)}</span>daler udbetalt på ${me.hits ?? 0} af ${n} ord. Nr. ${nr(me.rank ?? 0)} af ${nr(status.players)} i hele landet.</div>` : ''}<h1>Din kupon</h1>${n ? slip(me.bets, r?.hits) : `<p>Kuponen er tom.</p>${locked() ? '' : '<button class="knap" id="o">Find ord at spille på</button>'}`}
-    ${!r && n ? `<p>${left && !locked() ? `Du mangler at sætte <b>${nr(left)} daler</b>. De er tabt kl. 18.00.` : `Falder alt, får du <b>${nr(Object.entries(me.bets).reduce((a, [i, s]) => a + gain(i, s), 0))} daler</b>. Det gør det ikke.`}</p>` : ''}
-    <button class="link" id="flyt">Kopiér link til min kupon, så jeg kan skifte telefon</button><p class="fejl" role="status"></p><h2 style="font-size:30px;margin-top:20px">Reglerne</h2>${rules()}${foot()}`;
-  if ($('#o')) $('#o').onclick = () => go('odds');
-  $('#flyt').onclick = async e => { const u = `${location.origin}/#t=${store.get('token')}`; try { await navigator.clipboard.writeText(u); e.target.textContent = 'Linket er kopieret. Del det ikke, det er din kupon.'; } catch { prompt('Kopiér linket. Del det ikke, det er din kupon.', u); } };
+
+/* Under talen */
+const synlige = () => status.live.filter(x => x.at + (bord?.delay ?? 0) * 1000 <= nu() && BY_ID.has(x.id));
+function live() {
+  const syn = synlige(), h = new Set(syn.map(x => x.id)), rang = stilling(gaester(), h), jeg = rang.find(p => p.id === me.id) ?? stilling([mig()], h)[0];
+  const linjer = syn.slice().reverse().map(x => ({ x, hvem: gaester().filter(p => p.picks?.includes(x.id)) })).filter(l => l.hvem.length).slice(0, 6);
+  tegn(`<div class="tavle"><p class="over">Kongen taler</p><p class="ur">${jeg.point}</p><p>point, og ${jeg.ramt.length} af ${me.picks.length} er gået af</p></div>${me.picks.length ? kasse(h).replaceAll('fuser', 'venter') : '<p>Du nåede ikke at pakke en kasse. Hold øje med de andres.</p>'}
+    ${me.code ? `<section><h2>Over bordet</h2>${linjer.length ? `<ul class="log">${linjer.map(l => `<li class="${af(l.x.id).type}">${ikon(af(l.x.id).type)}<span><b>${esc(af(l.x.id).name)}</b> ${esc(l.hvem.slice(0, 4).map(p => p.id === me.id ? 'dig' : p.name).join(', '))}${l.hvem.length > 4 ? ` og ${l.hvem.length - 4} til` : ''}</span></li>`).join('')}</ul>` : '<p>Stille endnu. Hør efter.</p>'}
+      <ol class="rang">${rang.slice(0, 40).map(p => `<li class="${p.id === me.id ? 'mig' : ''}"><span>${esc(p.name)}</span><b>${p.point}</b></li>`).join('')}</ol>
+      <h2>Kommer fyrværkeriet før kongen?</h2><p>Så er jeres tv bagud. Forsink hele bordet, til det passer.</p><div class="skru"><button data-a="minus" aria-label="Mindre forsinkelse">−</button><b>${bord?.delay ?? 0} sek.</b><button data-a="plus" aria-label="Mere forsinkelse">+</button></div><p class="fejl" role="alert"></p></section>` : ''}
+    <p class="svag">Ordene bliver hørt automatisk, så pointene er foreløbige. Den skrevne tale afgør til sidst.</p>`);
 }
-function bord() {
-  if (!me.table) {
-    main.innerHTML = `<h1>Spil mod dem, du kender</h1><p>Opret et bord til nytårsselskabet, og send linket rundt.</p><form id="ny"><label class="field">Bordets navn<input name="v" maxlength="30" placeholder="Fx Nytår hos os" required></label><button class="knap">Opret bord</button></form><form id="med" style="margin-top:28px"><label class="field">Eller skriv en bordkode<input name="v" maxlength="5" autocapitalize="characters" autocomplete="off" required></label><button class="knap let">Sæt mig ved bordet</button></form><p class="fejl" role="alert"></p>`;
-    const go2 = k => async e => { e.preventDefault(); try { me = { ...me, ...(await api('table', { [k]: e.target.v.value })), bets: me.bets }; await loadTable(); bord(); } catch (x) { fail(x); } };
-    $('#ny').onsubmit = go2('name'); $('#med').onsubmit = go2('code'); if (invited && table) $('#med').v.value = invited; if (locked()) main.innerHTML = '<h1>Du sidder ikke ved et bord</h1><p>Se stillingen for alle under Landet.</p>'; return;
+function skaal(id, hvem) {
+  const s = $('#skaal'); s.innerHTML = `<div><p class="skaal">SKÅL!</p><p>Kongen sagde »${esc(af(id).name)}«</p><p><b>${esc(hvem.map(p => p.id === me.id ? 'Du' : p.name).join(' og '))}</b> får 10 point</p></div>`; s.hidden = false;
+  clearTimeout(skaal.t); skaal.t = setTimeout(() => { s.hidden = true; }, 6000); s.onclick = () => { s.hidden = true; };
+}
+function hoer() { // Fyrer det af, der er blevet synligt siden sidst.
+  const syn = synlige(), foerste = set === null, nye = syn.filter(x => !set?.has(x.id)); set = new Set(syn.map(x => x.id));
+  if (nye.length || hoer.n !== syn.length) { hoer.n = syn.length; if (side === 'live') live(); }
+  let d = 0;
+  for (const x of nye) {
+    if (foerste && nu() - x.at - (bord?.delay ?? 0) * 1000 > 20000) continue; // Genindlæst side skal ikke skyde det hele af igen.
+    const t = af(x.id).type, hvem = gaester().filter(p => p.picks?.includes(x.id)), min = me.picks.includes(x.id); if (!hvem.length) continue;
+    setTimeout(() => { for (let i = 0; i < (min ? t === 'kanon' ? 4 : 2 : 1); i++) setTimeout(skyd, i * 260, t); if (min) try { navigator.vibrate?.(t === 'kanon' ? [200, 80, 200, 80, 500] : t === 'raket' ? [120, 60, 220] : 90); } catch { /* findes ikke */ } if (t === 'kanon') skaal(x.id, hvem); }, d); d += 500;
   }
-  if (!table?.players) { main.innerHTML = '<p>Henter bordet …</p>'; return; }
-  const r = table.result, link = `${location.origin}/?b=${me.table}`, ps = r ? rank(table.players) : table.players, loser = r && ps.length > 1 && ps.at(-1), keep = [...main.querySelectorAll('details[open]')].map(d => d.dataset.p);
-  main.innerHTML = `<h1>${esc(table.name)}</h1>${table.locked
-    ? `${r ? '' : '<p>Kuponerne er åbne. Resultatet kommer, når den skrevne tale er lagt ind.</p>'}${ps.map((p, i) => `<details data-p="${p.id}" ${keep.includes(String(p.id)) ? 'open' : ''}><summary><span>${r ? i + 1 + '. ' : ''}${esc(p.name)}</span><span>${r ? nr(p.score) + ' daler' : Object.keys(p.bets).length + ' ord'}</span></summary>${slip(p.bets, r?.hits)}</details>`).join('')}${loser ? `<h2 style="font-size:30px;margin-top:28px">${esc(loser.name)} holder talen</h2><p class="tale">${esc(speech(loser, r.hits))}</p>` : ''}`
-    : `<p class="kode">${esc(me.table)}</p><button class="knap" id="del">Del linket til bordet</button><div class="qr" style="margin-top:18px">${qr}</div><table class="liste"><tr><th>Ved bordet</th><th class="tal">Sat</th></tr>${ps.map(p => `<tr class="${p.id === me.id ? 'mig' : ''}"><td>${esc(p.name)}</td><td class="tal">${nr(p.id === me.id ? sum() : p.staked)} af 1.000</td></tr>`).join('')}</table>`}
-    <p><a class="knap let" href="/tv?b=${me.table}" target="_blank">Vis bordet på tv</a></p><p class="svag">Tv-siden viser QR-koden før talen og afslører ordene ét ad gangen bagefter. Taberen får en nytårstale at læse op.</p>`;
-  if ($('#del')) $('#del').onclick = async e => { try { if (navigator.share) return await navigator.share({ title: 'Hofbookmakeren', text: 'Hvad siger kongen? Sæt dine daler inden kl. 18.00.', url: link }); await navigator.clipboard.writeText(link); e.target.textContent = 'Linket er kopieret'; } catch (x) { if (x.name !== 'AbortError') prompt('Kopiér linket', link); } };
-  if (!qr && !table.locked) api('qr?b=' + me.table).then(x => { qr = x.svg; if ($('.qr')) $('.qr').innerHTML = qr; }).catch(() => {});
 }
-const land = () => status.result ? `<table class="liste"><tr><th>Bedst i landet</th><th class="tal">Udbetalt</th></tr>${status.top.map((t, i) => `<tr class="${me?.title === t.title ? 'mig' : ''}"><td>${i + 1}. ${esc(t.title)}<small>${t.hits} ord</small></td><td class="tal">${nr(t.score)}</td></tr>`).join('')}</table>` : '';
-function landet() {
-  const pop = Object.entries(status.pop).filter(([id]) => BY_ID.has(id)).sort((a, b) => b[1] - a[1]).slice(0, 15);
-  main.innerHTML = `<h1>Hele landet</h1><p>${nr(status.players)} ${status.players === 1 ? 'spiller' : 'spillere'} ved ${nr(status.tables)} ${status.tables === 1 ? 'bord' : 'borde'}. I landsstillingen hedder du <b>${esc(me.title)}</b>, så ingen fremmede ser dit navn.</p>${land()}<h2 style="font-size:30px">Flest spiller på</h2>${pop.length ? `<table class="liste">${pop.map(([id, n]) => `<tr><td>${esc(BY_ID.get(id).name)}</td><td class="tal">${nr(n)} ${n === 1 ? 'spiller' : 'spillere'}</td></tr>`).join('')}</table>` : '<p>Ingen har spillet endnu.</p>'}${foot()}`;
+
+/* Efter talen */
+function slut() {
+  $('#skaal').hidden = true;
+  const f = status.final;
+  if (me.code && !visFinale && bord?.shown !== f.at) return tegn(`<h1>Se på tv'et</h1><p class="stor">Talen er talt op. Nu kører I finalen sammen, og resultatet kommer her bagefter.</p><a class="knap" href="/tv?b=${me.code}">Kør finalen på denne telefon</a><button class="link midt" data-a="spring">Spring finalen over</button>`);
+  const rang = stilling(gaester(), f.hits), jeg = rang.find(p => p.id === me.id) ?? stilling([mig()], f.hits)[0], sidst = rang.length > 1 && taber(rang), over = f.hist.filter(([p]) => p > jeg.point).reduce((a, [, n]) => a + n, 0), i = f.hist.reduce((a, [, n]) => a + n, 0);
+  tegn(`<div class="tavle"><p class="over">${esc(me.name)}</p><p class="ur">${jeg.point}</p><p>point. ${jeg.ramt.length} gik af, og ${me.picks.length - jeg.ramt.length} var fusere.</p>${me.picks.length ? `<p><b>Nr. ${nr(over + 1)} af ${nr(i)} i hele landet</b></p>` : ''}</div>
+    ${me.code ? `<section><h2>${esc(bord?.name ?? 'Bordet')}</h2><ol class="rang">${rang.map(p => `<li class="${p.id === me.id ? 'mig' : ''}"><span>${esc(p.name)}</span><b>${p.point}</b></li>`).join('')}</ol>${sidst ? `<h2>${esc(sidst.name)} holder talen</h2><p class="tale">${esc(tale(sidst))}</p>` : ''}<a class="knap let" href="/tv?b=${me.code}">Se finalen igen</a></section>` : ''}
+    <section><h2>Din kasse</h2>${kasse(new Set(f.hits))}</section>${fod()}`);
 }
-function go(t, top = true) { tab = t; document.body.className = 'lille'; $('#nav').hidden = false; document.querySelectorAll('#nav button').forEach(b => b.dataset.t === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); ({ odds, kupon, bord, land: landet })[t](); bar(); $('#hvem').textContent = ''; $('.logo').textContent = 'Hofbookmakeren'; if (top) scrollTo(0, 0); if (t === 'bord' && me.table) loadTable().then(() => tab === 'bord' && bord()).catch(() => {}); }
-$('#nav').onclick = e => { const t = e.target.closest('button')?.dataset.t; if (t) go(t); };
-async function loadStatus() { const was = locked() + String(status?.result?.at); status = await api('status'); skew = Math.abs(status.now - Date.now()) > 60000 ? status.now - Date.now() : 0; return was !== locked() + String(status.result?.at); }
-async function loadTable() { if (me?.table) table = await api('table?b=' + me.table); }
-const typing = () => /INPUT|SELECT/.test(document.activeElement?.tagName);
-async function poll() {
+
+function vis(top) {
+  if (!status) return;
+  if (!me) { document.body.dataset.side = 'forside'; forside(); }
+  else {
+    const f = fase(); side = f === 'foer' ? side === 'pak' ? 'pak' : 'klar' : f;
+    document.body.dataset.side = side; ({ pak, klar, live, final: slut })[side]();
+  }
+  if (top) scrollTo(0, 0);
+}
+async function gem() { // Én ad gangen, og altid den nyeste kasse.
+  gemt = false; if (gem.i) return; gem.i = true;
+  while (!gemt && me) { gemt = true; try { await api('kasse', { picks: me.picks }); } catch (e) {
+    if (e.status === 0 || e.status >= 500) { gemt = false; fejl(e.message); await new Promise(r => setTimeout(r, 3000)); }
+    else if (e.status === 401) { store.set('fyr', null); me = null; side = ''; besked = e.message; vis(true); }
+    else { try { me = await api('me'); } catch { /* næste runde */ } await hentStatus().catch(() => {}); vis(); } } }
+  gem.i = false;
+}
+addEventListener('pagehide', () => { if (!gemt && me) fetch('/api/kasse', { method: 'POST', keepalive: true, headers: { Authorization: 'Bearer ' + store.get('fyr'), 'Content-Type': 'application/json' }, body: JSON.stringify({ picks: me.picks }) }); });
+async function kopier(u, el, ok) { try { await navigator.clipboard.writeText(u); el.textContent = ok; } catch { prompt('Kopiér linket', u); } }
+async function forsink(d) { const s = Math.min(120, Math.max(0, (bord.delay ?? 0) + d)), foer = bord.delay; bord.delay = s; live(); try { await api('forsink', { sek: s }); } catch (e) { bord.delay = foer; live(); fejl(e.message); } }
+
+const klik = {
+  start() { side = 'start'; besked = ''; vis(true); }, kode() { side = 'kode'; besked = ''; vis(true); }, alene() { side = 'alene'; besked = ''; vis(true); }, hjem() { side = ''; besked = ''; vis(true); },
+  alle() { alle = !alle; term = ''; pak(); }, pak() { side = 'pak'; trin = Math.max(0, TRIN.findIndex(t => har(t).length < TYPER[t].antal)); alle = false; term = ''; vis(true); },
+  tilf() { const t = TRIN[trin], fri = UDVALGT[t].filter(id => !me.picks.includes(id)); while (har(t).length < TYPER[t].antal) me.picks.push(fri.splice(Math.floor(Math.random() * fri.length), 1)[0]); gem(); pak(); },
+  videre() { alle = false; term = ''; if (trin < 2) { trin++; vis(true); } else { side = 'klar'; vis(true); skyd('raket'); hentBord().then(() => side === 'klar' && klar()).catch(() => {}); } },
+  async del(el) { const u = `${location.origin}/?b=${me.code}`; if (navigator.share) try { return await navigator.share({ title: 'Kongens fyrværkeri', text: 'Hvad siger kongen i nytårstalen? Pak din kasse inden kl. 18.00.', url: u }); } catch (e) { if (e.name === 'AbortError') return; } await kopier(u, el, 'Linket er kopieret'); },
+  async nytbord() { try { me = { ...await api('bord', { ny: true }), picks: me.picks }; await hentBord(); klar(); } catch (e) { fejl(e.message); } },
+  flyt(el) { return kopier(`${location.origin}/#t=${store.get('fyr')}`, el, 'Kopieret. Åbn linket på den nye telefon, og del det ikke'); },
+  async slet() { if (!confirm('Slet dit navn og din kasse?')) return; try { await api('slet', {}); store.set('fyr', null); me = null; bord = null; side = ''; besked = 'Du er slettet.'; vis(true); } catch (e) { alert(e.message); } },
+  minus() { return forsink(-5); }, plus() { return forsink(5); }, spring() { visFinale = true; vis(true); },
+};
+document.body.addEventListener('click', e => {
+  const a = e.target.closest('[data-a]'), o = e.target.closest('.ord');
+  if (a) return klik[a.dataset.a]?.(a);
+  if (!o) return;
+  const id = o.dataset.id, t = TRIN[trin];
+  if (me.picks.includes(id)) me.picks = me.picks.filter(x => x !== id); else if (har(t).length < TYPER[t].antal) me.picks.push(id); else { $('.lunte')?.animate?.([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], 160); return; }
+  gem(); pak(); $(`[data-id="${id}"]`)?.focus({ preventScroll: true });
+});
+main.addEventListener('input', e => { if (e.target.id === 'q') { term = e.target.value; $('#ord').innerHTML = ordknapper(TRIN[trin]); } });
+main.addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, k = f.dataset.f, b = $('button', f); b.disabled = true;
   try {
-    if (document.hidden) return;
-    const changed = await loadStatus();
-    if (me && changed) { if (!dirty && !saving) me = await api('me'); await loadTable(); go(status.result && tab === 'odds' ? 'kupon' : tab, false); }
-    else if (me && tab === 'bord' && me.table) { await loadTable(); bord(); } else if (me && tab === 'land') landet(); else if (!me && changed && !typing()) join();
-  } catch { /* næste runde */ } finally { setTimeout(poll, locked() ? 12000 : 25000); }
+    if (k === 'saet') me = { ...await api('bord', { code: f.code.value }), picks: me.picks };
+    else { const r = await api('join', { name: f.name.value, code: k === 'ind' ? invited : k === 'kode' ? f.code.value : undefined, party: k === 'start' }); store.set('fyr', r.token); me = r.me; side = 'pak'; trin = 0; }
+    besked = ''; await hentBord().catch(() => {}); vis(true);
+  } catch (x) { fejl(x.message); b.disabled = false; }
+});
+
+async function hentStatus() { const s = await api('status'); stil(s.now); status = s; }
+async function hentBord() { if (me?.code) bord = await api('bord?b=' + me.code); }
+const skriver = () => /INPUT/.test(document.activeElement?.tagName ?? '');
+let sidsteFase = null, bordAt = 0, timer;
+async function runde() {
+  clearTimeout(timer); let f = sidsteFase;
+  try {
+    if (!document.hidden) {
+      await hentStatus(); f = fase();
+      if (me?.code && (Date.now() - bordAt > (f === 'live' ? 20000 : 9000) || !bord || f !== 'foer' && !bord.aaben)) { bordAt = Date.now(); await hentBord(); }
+      if (f !== sidsteFase) { sidsteFase = f; if (f === 'live') vaagen(); vis(true); }
+      else if (me && side === 'live') { if (!skriver()) live(); } else if (me && side !== 'pak' && !skriver()) vis();
+    }
+  } catch { /* næste runde */ }
+  timer = setTimeout(runde, f === 'live' ? 2500 + Math.random() * 1000 : 10000 + Math.random() * 2000);
 }
-let shut; setInterval(() => { if (!status) return; $('#ur').textContent = countdown(status.result ? 0 : status.lock - now()); if (shut === false && locked()) { flush(); if (me) go(tab, false); else join(); } shut = locked(); }, 1000);
+let laas; async function vaagen() { try { if (me && fase() === 'live' && !document.hidden && (!laas || laas.released)) laas = await navigator.wakeLock?.request('screen'); } catch { /* ikke muligt */ } }
+addEventListener('visibilitychange', () => { if (!document.hidden && status) { runde(); vaagen(); } });
+addEventListener('pointerdown', vaagen);
+setInterval(() => {
+  if (!status) return; const f = fase(), u = $('#ur'); if (u && f === 'foer') u.textContent = countdown(status.lock - nu());
+  $('#tid').textContent = f === 'foer' && document.body.dataset.side === 'pak' ? countdown(status.lock - nu()) : '';
+  if (sidsteFase === 'foer' && f === 'live') { sidsteFase = f; vaagen(); vis(true); clearTimeout(timer); timer = setTimeout(runde, Math.random() * 4000); } // Spredt, så alle ikke spørger i samme sekund.
+  if (me && f === 'live') hoer();
+}, 500);
 (async function start() {
   try {
-    await loadStatus();
-    if (store.get('token')) try { me = await api('me'); } catch (e) { if (e.status !== 401) throw e; store.set('token', null); }
-    if (/^[A-Z]{5}$/.test(invited) && !me?.table) try { table = await api('table?b=' + invited); } catch (e) { if (e.status === 0) throw e; if (!me) { join('Bordet i linket findes ikke. Du kan stadig spille og finde et bord bagefter.'); return poll(); } }
-    if (me && invited && !me.table && table && !locked()) { try { me = await api('table', { code: invited }); } catch { /* vises under Bordet */ } }
-    if (me) { if (me.table) await loadTable(); go(status.result ? 'kupon' : 'odds'); } else join();
-    poll();
+    await hentStatus();
+    if (store.get('fyr')) try { me = await api('me'); } catch (e) { if (e.status !== 401) throw e; store.set('fyr', null); }
+    if (!me && /^[A-Z]{5}$/.test(invited)) try { bord = await api('bord?b=' + invited); } catch (e) { if (e.status === 0) throw e; besked = 'Bordet i linket findes ikke. Tjek koden, eller start et selskab.'; }
+    if (me && !me.code && invited && fase() === 'foer') try { me = await api('bord', { code: invited }); } catch { /* kan gøres i hånden */ }
+    await hentBord(); bordAt = Date.now(); sidsteFase = fase(); if (me && !me.picks.length) side = 'pak'; vis(true); vaagen(); timer = setTimeout(runde, 3000);
   } catch (e) { main.innerHTML = `<p class="fejl">${esc(e.message)}</p><button class="knap">Prøv igen</button>`; $('.knap').onclick = () => location.reload(); }
 })();

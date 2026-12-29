@@ -1,7 +1,6 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import QRCode from 'qrcode';
-import { BY_ID, MARKETS, RULES, LOCK } from '../public/markets.js';
-import { count } from './match.js';
+import { BY_ID, TYPER, PLADSER, LOCK } from '../public/ord.js';
 
 class Fail extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
 const hash = t => createHash('sha256').update(String(t)).digest('hex');
@@ -13,14 +12,12 @@ const clean = (s, max, what) => {
 };
 const LETTERS = 'ABCDEFGHJKLMNPRSTUVXYZ';
 const newCode = () => Array.from({ length: 5 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
-// Landsstillingen viser titler i stedet for navne, så ingen skal læse eller moderere fremmedes navne.
-const A = ['Kammerjunker', 'Hofjægermester', 'Kammerherre', 'Overhofmester', 'Livlæge', 'Hofdame', 'Staldmester', 'Mundskænk', 'Hofmarskal', 'Lakaj', 'Løjtnant', 'Etatsråd', 'Geheimeråd', 'Ridder', 'Baronesse', 'Køkkenchef', 'Kancelliråd'];
-const B = ['Vejle Nord', 'Rema 1000', 'Rønde', 'Brugsen i Hammel', 'Motorvej E45', 'Ikast', 'Kvickly', 'Hobro Rasteplads', 'Hirtshals', 'Bilka Tilst', 'Ringe', 'Thyborøn', 'Fakse', 'Skjern', 'Harald Nyborg', 'Tarm', 'Holeby', 'Billund Lufthavn', 'Vemb', 'Lystrup'];
-export const title = id => `${A[(id * 7) % A.length]} af ${B[(id * 3) % B.length]} nr. ${id}`;
+const TOM = { live: [], final: null };
+const SLET = Date.parse('2027-02-01T00:00:00Z'); // Fristen, der står i sidefoden.
 
-export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.now() }) {
+export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.now(), stt = {}, kontakt = '' }) {
   const q = async (text, params) => (await db.query(text, params)).rows;
-  const locked = () => now() >= new Date(lockAt).getTime();
+  const lock = new Date(lockAt).getTime(), locked = () => now() >= lock;
   const memo = new Map();
   const cached = async (key, ms, fn) => {
     const old = memo.get(key);
@@ -29,156 +26,168 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
     value.catch(() => memo.delete(key));
     return value;
   };
+  const tx = async fn => {
+    const c = await db.connect();
+    try { await c.query('begin'); const r = await fn(c); await c.query('commit'); return r; }
+    catch (e) { await c.query('rollback').catch(() => {}); throw e; } finally { c.release(); }
+  };
   const player = async token => {
-    const [p] = token ? await q('select * from players where token_hash=$1', [hash(token)]) : [];
-    if (!p) throw new Fail('Vi kender dig ikke på denne enhed. Skriv dit navn igen.', 401);
+    const [p] = token ? await q('select * from gaester where token_hash=$1', [hash(token)]) : [];
+    if (!p) throw new Fail('Vi kender dig ikke på denne telefon. Skriv dit navn igen.', 401);
     return p;
   };
-  const result = () => cached('result', 5000, async () => (await q("select value from settings where key='result'"))[0]?.value ?? null);
-  const me = async p => {
-    const out = { id: Number(p.id), name: p.name, table: p.table_code, bets: p.bets, title: title(Number(p.id)) };
-    if (await result()) {
-      const [r] = await q('select count(*)::int as n from players where score > $1', [p.score]);
-      Object.assign(out, { score: p.score, hits: p.hits, rank: r.n + 1 });
-    }
-    return out;
+  const me = p => ({ id: Number(p.id), name: p.name, code: p.code, picks: p.picks });
+  const open = () => { if (locked()) throw new Fail('Kassen er lukket. Kongen er på.', 409); };
+
+  // Bremser pr. serverinstans. Nok til at stoppe et script, ikke en familie på samme wifi.
+  const brake = (max, msg) => { const seen = new Map(); return ip => {
+    const t = Date.now(), list = (seen.get(ip) ?? []).filter(x => t - x < 600000);
+    if (list.length >= max) throw new Fail(msg, 429);
+    if (seen.size > 5000) seen.clear();
+    seen.set(ip, [...list, t]);
+  }; };
+  const joins = brake(60, 'For mange tilmeldinger herfra. Vent ti minutter.'), misses = brake(40, 'For mange forkerte koder. Vent ti minutter.');
+  // Studiekoden styrer spillet for alle, så forkerte forsøg tælles i databasen på tværs af instanser.
+  const admin = async (given, ip) => {
+    if (!pin || String(pin).length < 10) throw new Fail('HOST_PIN skal være mindst 10 tegn. Ret den i Vercel, og udrul igen.', 503);
+    const who = hash('ip' + ip), [n] = await q("select count(*)::int as n from forsoeg where ip_hash=$1 and at > now() - interval '15 minutes'", [who]);
+    if (n.n >= 10) throw new Fail('For mange forkerte koder. Vent et kvarter.', 429);
+    if (timingSafeEqual(Buffer.from(hash(given)), Buffer.from(hash(pin)))) return;
+    await q('insert into forsoeg (ip_hash) values ($1)', [who]);
+    throw new Fail('Forkert kode.', 403);
   };
-  const open = () => { if (locked()) throw new Fail('Spillet lukkede kl. 18.00. Kongen er på.', 409); };
-  const admin = given => {
-    const a = Buffer.from(hash(given)), b = Buffer.from(hash(pin));
-    if (!pin || !timingSafeEqual(a, b)) throw new Fail('Forkert kode.', 403);
-  };
-  const seat = async (id, code) => {
-    // Lås bordet, så to samtidige tilmeldinger ikke kan sprænge grænsen.
-    const c = await db.connect();
-    try {
-      await c.query('begin');
-      const t = (await c.query('select code from tables where code=$1 for update', [code])).rows[0];
-      if (!t) throw new Fail('Bordet findes ikke. Tjek koden.', 404);
-      const n = (await c.query('select count(*)::int as n from players where table_code=$1', [code])).rows[0].n;
-      if (n >= RULES.seats) throw new Fail('Bordet er fuldt. Opret et nyt.', 409);
-      await c.query('update players set table_code=$1 where id=$2', [code, id]);
-      await c.query('commit');
-    } catch (e) {
-      await c.query('rollback').catch(() => {});
-      if (e.code === '23505') throw new Fail('Navnet er taget ved det bord. Find på et andet.', 409);
-      throw e;
-    } finally { c.release(); }
-  };
-  const joins = new Map(); // Bremse pr. serverinstans. Nok til at stoppe et script, ikke en familie på samme wifi.
-  const brake = ip => {
-    const t = Date.now(), list = (joins.get(ip) ?? []).filter(x => t - x < 600000);
-    if (list.length >= 60) throw new Fail('For mange tilmeldinger herfra. Vent ti minutter.', 429);
-    if (joins.size > 5000) joins.clear();
-    joins.set(ip, [...list, t]);
-  };
+
   const code = s => { const c = String(s ?? '').toUpperCase().trim(); if (!/^[A-Z]{5}$/.test(c)) throw new Fail('En bordkode er fem bogstaver.'); return c; };
+  const seat = (id, c, ip) => tx(async t => {
+    // Lås bordet, så to samtidige tilmeldinger ikke kan sprænge grænsen.
+    if (!(await t.query('select 1 from borde where code=$1 for update', [c])).rows[0]) { misses(ip); throw new Fail('Bordet findes ikke. Tjek koden.', 404); }
+    if ((await t.query('select count(*)::int as n from gaester where code=$1', [c])).rows[0].n >= PLADSER) throw new Fail('Bordet er fuldt. Start et nyt.', 409);
+    await t.query('update gaester set code=$1 where id=$2', [c, id]);
+  }).catch(e => { throw e.code === '23505' ? new Fail('Navnet er taget ved det bord. Find på et andet.', 409) : e; });
+  const newTable = async name => {
+    for (let i = 0; i < 6; i++) { const c = newCode(); if ((await q('insert into borde (code,name) values ($1,$2) on conflict do nothing returning code', [c, name]))[0]) return c; }
+    throw new Fail('Prøv igen.', 503);
+  };
+  const party = name => `Nytår hos ${name}`;
+
+  const stand = () => cached('stand', 1000, async () => (await q("select value from stand where key='nu'"))[0]?.value ?? TOM);
+  const change = async fn => {
+    const v = await tx(async t => {
+      await t.query("insert into stand values ('nu',$1) on conflict do nothing", [JSON.stringify(TOM)]);
+      const old = (await t.query("select value from stand where key='nu' for update")).rows[0].value, next = await fn(old, t);
+      await t.query("update stand set value=$1 where key='nu'", [JSON.stringify(next)]);
+      return next;
+    });
+    memo.clear(); return v;
+  };
+  const ids = (list, max = BY_ID.size) => { if (!Array.isArray(list) || list.length > max || list.some(x => !BY_ID.has(x))) throw new Fail('Et af ordene findes ikke. Genindlæs siden.'); return [...new Set(list)]; };
+  const afterLock = () => { if (!locked()) throw new Fail('Intet kan sendes ud før kl. 18.00.', 409); };
 
   const routes = {
     async 'POST join'({ body, ip }) {
-      open(); brake(ip);
-      const name = clean(body.name, 24, 'dit navn'), table = body.table ? code(body.table) : null;
-      if (table && !(await q('select 1 from tables where code=$1', [table]))[0]) throw new Fail('Bordet findes ikke. Tjek koden.', 404);
-      const token = randomBytes(24).toString('hex');
-      const [p] = await q('insert into players (token_hash,name) values ($1,$2) returning *', [hash(token), name]);
-      if (table) try { await seat(p.id, table); } catch (e) { await q('delete from players where id=$1', [p.id]); throw e; }
-      return { token, me: await me({ ...p, table_code: table }) };
+      open(); joins(ip);
+      const name = clean(body.name, 24, 'dit navn'), given = body.code ? code(body.code) : null, token = randomBytes(24).toString('hex');
+      const [p] = await q('insert into gaester (token_hash,name) values ($1,$2) returning *', [hash(token), name]);
+      try { if (given || body.party) await seat(p.id, p.code = given ?? await newTable(party(name)), ip); }
+      catch (e) { await q('delete from gaester where id=$1', [p.id]); throw e; }
+      return { token, me: me(p) };
     },
     async 'GET me'({ token }) { return me(await player(token)); },
-    async 'POST table'({ token, body, ip }) {
-      open(); const p = await player(token);
-      if (body.code) await seat(p.id, code(body.code));
-      else {
-        brake(ip);
-        const name = clean(body.name, 30, 'et navn til bordet');
-        for (let i = 0; ; i++) {
-          const c = newCode();
-          if ((await q('insert into tables (code,name) values ($1,$2) on conflict do nothing returning code', [c, name]))[0]) { await seat(p.id, c); break; }
-          if (i > 5) throw new Fail('Prøv igen.', 503);
-        }
-      }
+    async 'POST bord'({ token, body, ip }) {
+      open(); const p = await player(token); if (!body.code) joins(ip);
+      await seat(p.id, body.code ? code(body.code) : await newTable(party(p.name)), ip);
       return me(await player(token));
     },
-    async 'POST bets'({ token, body }) {
-      open();
-      const bets = {}, given = body.bets;
-      if (!given || typeof given !== 'object' || Array.isArray(given)) throw new Fail('Kuponen kan ikke læses.');
-      let sum = 0;
-      for (const [id, stake] of Object.entries(given)) {
-        if (!BY_ID.has(id)) throw new Fail('Et af ordene findes ikke længere. Genindlæs siden.');
-        if (!Number.isInteger(stake) || stake < RULES.chip || stake > RULES.max || stake % RULES.chip) throw new Fail('Ugyldig indsats.');
-        bets[id] = stake; sum += stake;
-      }
-      if (sum > RULES.purse) throw new Fail('Du har kun 1.000 daler.');
-      const [p] = await q('update players set bets=$1, updated=now() where token_hash=$2 returning id', [JSON.stringify(bets), hash(token)]);
-      if (!p) throw new Fail('Vi kender dig ikke på denne enhed. Skriv dit navn igen.', 401);
+    async 'POST kasse'({ token, body }) {
+      open(); const picks = ids(body.picks, 10);
+      for (const [t, x] of Object.entries(TYPER)) if (picks.filter(id => BY_ID.get(id).type === t).length > x.antal) throw new Fail(`Der er kun plads til ${x.antal} ${x.flere}.`);
+      if (!(await q('update gaester set picks=$1 where token_hash=$2 returning id', [picks, hash(token)]))[0]) throw new Fail('Vi kender dig ikke på denne telefon. Skriv dit navn igen.', 401);
       return { ok: true };
     },
+    async 'POST slet'({ token }) { const p = await player(token); await q('delete from gaester where id=$1', [p.id]); return { ok: true }; },
+    async 'POST forsink'({ token, body }) {
+      const p = await player(token), s = body.sek;
+      if (!p.code) throw new Fail('Du sidder ikke ved et bord.');
+      if (!Number.isInteger(s) || s < 0 || s > 120) throw new Fail('Vælg mellem 0 og 120 sekunder.');
+      await q('update borde set delay=$1 where code=$2', [s, p.code]); return { ok: true };
+    },
+    async 'POST vist'({ body }) { // Tv'et er færdigt med finalen, så telefonerne må vise resultatet.
+      const s = await stand(); if (s.final) await q('update borde set shown=$1 where code=$2', [s.final.at, code(body.code)]); return { ok: true };
+    },
     async 'GET status'() {
-      const r = await result();
-      const s = await cached('stats', 30000, async () => {
-        const [n] = await q("select count(*)::int as players, count(*) filter (where bets <> '{}')::int as active, count(distinct table_code)::int as tables from players");
-        const pop = await q('select b.key as id, count(*)::int as n from players, jsonb_object_keys(bets) as b(key) group by 1');
-        return { ...n, pop: Object.fromEntries(pop.map(x => [x.id, x.n])) };
+      const s = await stand(), t = now(), near = t > lock - 120000;
+      const n = await cached('tal', near ? 5000 : 30000, async () => (await q("select count(*)::int as spillere, count(distinct code)::int as borde from gaester"))[0]);
+      return { cache: s.final ? [10, 30] : near ? [2, 2] : [20, 30], now: t, lock, ...n, ...s, kontakt };
+    },
+    async 'GET bord'({ query, ip }) {
+      const c = code(query.get('b')), [t] = await q('select code,name,delay,shown from borde where code=$1', [c]);
+      if (!t) { misses(ip); throw new Fail('Bordet findes ikke. Tjek koden.', 404); }
+      const show = locked(), list = await q('select id,name,picks from gaester where code=$1 order by id', [c]);
+      return { cache: show ? [4, 4] : undefined, ...t, shown: Number(t.shown), aaben: show, players: list.map(p => ({ id: Number(p.id), name: p.name, n: p.picks.length, ...(show && { picks: p.picks }) })) };
+    },
+    async 'GET qr'({ query, base }) { return { svg: await QRCode.toString(`${base}/?b=${code(query.get('b'))}`, { type: 'svg', margin: 1, color: { dark: '#0a1230', light: '#ffffff' } }) }; },
+    async 'GET oprydning'() { // Kaldes dagligt af Vercel og gør intet før fristen.
+      if (now() < SLET) return { slettet: false };
+      await q('delete from gaester'); await q('delete from borde'); await q('delete from forsoeg'); return { slettet: true };
+    },
+
+    async 'POST studie'({ body, ip }) { await admin(body.pin, ip); memo.delete('stand'); return { ...await stand(), now: now(), lock, stt: !!stt.key }; },
+    async 'POST lyd'({ body, ip }) { // Engangsnøgle, så den rigtige nøgle aldrig når browseren.
+      await admin(body.pin, ip);
+      if (!stt.key) throw new Fail('ELEVENLABS_API_KEY mangler i Vercel. Brug Chromes egen genkendelse.', 503);
+      const r = await fetch(`${stt.http ?? 'https://api.elevenlabs.io'}/v1/single-use-token/realtime_scribe`, { method: 'POST', headers: { 'xi-api-key': stt.key }, signal: AbortSignal.timeout(8000) }).catch(() => null);
+      const d = r?.ok && await r.json().catch(() => null);
+      if (!d?.token) { console.error('lyd', r?.status); throw new Fail(`Lydtjenesten afviste os (${r?.status ?? 'intet svar'}).`, 502); }
+      const u = new URL(`${stt.ws ?? 'wss://api.elevenlabs.io'}/v1/speech-to-text/realtime`);
+      for (const [k, v] of Object.entries({ model_id: 'scribe_v3_live', language_code: 'da', audio_format: 'pcm_16000', commit_strategy: 'vad', vad_silence_threshold_secs: '0.6', token: d.token })) u.searchParams.set(k, v);
+      return { url: u.href };
+    },
+    async 'POST ord'({ body, ip }) { // Tilføj og fjern ord, mens kongen taler.
+      await admin(body.pin, ip); afterLock();
+      const add = ids(body.add ?? []), remove = ids(body.remove ?? []), at = now();
+      return change(s => {
+        if (s.final) throw new Fail('Spillet er afgjort. Åbn det igen først.', 409);
+        const live = s.live.filter(x => !remove.includes(x.id));
+        for (const id of add) if (!live.some(x => x.id === id)) live.push({ id, at });
+        return { ...s, live };
       });
-      const top = r ? (await cached('top', 10000, () => q('select id, score, hits from players where score > 0 order by score desc, id limit 50'))).map(x => ({ title: title(Number(x.id)), score: x.score, hits: x.hits })) : undefined;
-      return { cache: r ? 10 : 20, now: now(), lock: new Date(lockAt).getTime(), ...s, result: r, top };
     },
-    async 'GET table'({ query }) {
-      const c = code(query.get('b'));
-      const [t] = await q('select code,name from tables where code=$1', [c]);
-      if (!t) throw new Fail('Bordet findes ikke. Tjek koden.', 404);
-      const r = await result(), show = locked() || !!r;
-      const list = await q('select id,name,bets,score,hits from players where table_code=$1 order by id', [c]);
-      return { ...t, now: now(), lock: new Date(lockAt).getTime(), locked: show, result: r, players: list.map(p => ({
-        id: Number(p.id), name: p.name, staked: Object.values(p.bets).reduce((a, b) => a + b, 0),
-        ...(show && { bets: p.bets }), ...(r && { score: p.score, hits: p.hits }) })) };
+    async 'POST afgoer'({ body, ip }) {
+      await admin(body.pin, ip); afterLock();
+      const hits = ids(body.hits);
+      return change(async (s, t) => {
+        // Fordelingen af point for hele landet. Højst 34 forskellige tal, så telefonen selv kan finde sin plads.
+        const hist = (await t.query(`select p::int as p, count(*)::int as n from (
+          select coalesce(sum(w.p), 0) as p from gaester g cross join lateral unnest(g.picks) k(id) left join jsonb_to_recordset($1::jsonb) as w(id text, p int) on w.id = k.id group by g.id) x group by 1 order by 1 desc`,
+        [JSON.stringify(hits.map(id => ({ id, p: TYPER[BY_ID.get(id).type].point })))])).rows;
+        return { ...s, final: { hits, at: now(), hist: hist.map(x => [x.p, x.n]) } };
+      });
     },
-    async 'GET qr'({ query, base }) { return { svg: await QRCode.toString(`${base}/?b=${code(query.get('b'))}`, { type: 'svg', margin: 1, color: { dark: '#10233f', light: '#ffffff' } }) }; },
-    async 'POST preview'({ body }) { admin(body.pin); return { markets: count(String(body.text ?? '').slice(0, 60000)) }; },
-    async 'POST settle'({ body }) {
-      admin(body.pin);
-      if (!locked()) throw new Fail('Du kan først afgøre, når spillet er lukket kl. 18.00.', 409);
-      if (!Array.isArray(body.hits) || body.hits.some(h => !BY_ID.has(h))) throw new Fail('Listen over ord kan ikke læses.');
-      const hits = [...new Set(body.hits)], won = hits.map(id => ({ id, odds: BY_ID.get(id).odds }));
-      const c = await db.connect();
-      try {
-        await c.query('begin');
-        await c.query(`update players p set (score, hits) = (
-          select coalesce(sum(round(b.value::int * w.odds)), 0)::int, count(w.id)::int
-          from jsonb_each_text(p.bets) b join jsonb_to_recordset($1::jsonb) as w(id text, odds numeric) on w.id = b.key)`, [JSON.stringify(won)]);
-        await c.query("insert into settings values ('result',$1) on conflict (key) do update set value=excluded.value", [JSON.stringify({ hits, at: now() })]);
-        await c.query('commit');
-      } catch (e) { await c.query('rollback').catch(() => {}); throw e; } finally { c.release(); }
-      memo.clear();
-      return { ok: true, hits: hits.length, of: MARKETS.length };
-    },
-    async 'POST undo'({ body }) { admin(body.pin); await q("delete from settings where key='result'"); await q('update players set score=0, hits=0'); memo.clear(); return { ok: true }; },
+    async 'POST aabn'({ body, ip }) { await admin(body.pin, ip); return change(s => ({ ...s, final: null })); },
   };
 
   return async function handle(req, res) {
     const send = (status, data) => {
+      const s = status === 200 && data.cache; const { cache, ...out } = data;
       res.statusCode = status;
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      const s = status === 200 && data.cache; delete data.cache;
-      res.setHeader('Cache-Control', s ? `public, max-age=0, s-maxage=${s}, stale-while-revalidate=30` : 'no-store');
-      res.end(JSON.stringify(data));
+      res.setHeader('Cache-Control', s ? `public, max-age=0, s-maxage=${s[0]}, stale-while-revalidate=${s[1]}` : 'no-store');
+      res.end(JSON.stringify(out));
     };
     try {
-      const url = new URL(req.url, 'http://x');
-      const route = routes[`${req.method} ${url.pathname.replace(/^\/api\//, '')}`];
+      const url = new URL(req.url, 'http://x'), route = routes[`${req.method} ${url.pathname.replace(/^\/api\//, '')}`];
       if (!route) return send(404, { error: 'Findes ikke.' });
       let body = {};
       if (req.method === 'POST') {
         let raw = ''; req.setEncoding('utf8');
-        for await (const c of req) { raw += c; if (raw.length > 150000) throw new Fail('For meget tekst.', 413); }
+        for await (const c of req) { raw += c; if (raw.length > 20000) throw new Fail('For meget tekst.', 413); }
         try { body = JSON.parse(raw || '{}') ?? {}; } catch { throw new Fail('Kunne ikke læses.'); }
       }
       send(200, await route({ body, query: url.searchParams, token: req.headers.authorization?.replace(/^Bearer /, ''), base: baseUrl(req),
         ip: String(req.headers['x-real-ip'] ?? req.socket?.remoteAddress ?? '') }));
     } catch (e) {
       if (!(e instanceof Fail)) console.error(e);
-      send(e.status ?? 500, { error: e instanceof Fail ? e.message : 'Noget gik galt hos os. Prøv igen.' });
+      send(e instanceof Fail ? e.status : 500, { error: e instanceof Fail ? e.message : 'Noget gik galt hos os. Prøv igen.' });
     }
   };
 }

@@ -1,44 +1,49 @@
-# Hofbookmakeren
+# Kongens fyrværkeri
 
-Betting med legedaler på kongens nytårstale 31. december 2026 kl. 18.00. Ét link, alle kan spille med, og hvert selskab har sit eget bord.
+Selskabsleg til kongens nytårstale 31. december 2026 kl. 18.00. Hver gæst pakker ti ord som fyrværkeri. Siger kongen ordet, ryger det til vejrs på telefonen.
 
 | Side | Adresse | Adgang |
 |---|---|---|
 | Spil | `/`, eller `/?b=KODE` til et bestemt bord | Alle |
 | Tv | `/tv?b=KODE` | Alle med bordkoden |
-| Øveafsløring | `/tv?demo` | Alle, bruger talen fra 2025 |
-| Afgør spillet | `/afgoer` | `HOST_PIN` i Vercel |
+| Øvefinale | `/tv?demo` | Alle, bruger talen fra 2025 |
+| Studiet | `/studie` | `HOST_PIN`, mindst 10 tegn |
 
-## Nytårsaften
+## Nytårsaften i studiet
 
-1. Kl. 18.00 lukker serveren selv for nye bud, og bordets kuponer åbnes.
-2. Når den skrevne tale ligger på kongehuset.dk, åbnes `/afgoer`. Indsæt talen, gennemse listen, og tryk Afgør. Er teksten forsinket, kan ordene krydses af i hånden.
-3. Tryk Start afsløringen på tv-siden.
+Brug Chrome på en computer. Prøv det hele dagen før med talen fra 2025: Før kl. 18.00 vises fundne ord kun i studiet.
 
-Et resultat kan trækkes tilbage eller afgøres igen fra samme side.
+1. **Kl. 17.50:** Åbn `/studie` og udsendelsen i hver sin fane. Tryk Lyt til en fane, vælg udsendelsen, og slå lyd fra fanen til. Teksten skal begynde at løbe.
+2. **Når kongen begynder:** Tryk Kongen taler nu. Alt før det tæller ikke, så værtens snak giver ingen point.
+3. **Undervejs:** Tryk på et ord for at tilføje eller fjerne det. Går lyden ned, kan hele spillet køres sådan.
+4. **Når han er færdig:** Tryk Kongen er færdig.
+5. **Afgør:** Indsæt den skrevne tale fra kongehuset.dk, tryk Sammenlign, gennemse, og tryk Afgør. Er teksten forsinket, gælder ordene fra lytningen. Resultatet kan trækkes tilbage.
+
+Derefter kører hvert bord sin finale på tv-siden.
 
 ## Regler
 
-- 1.000 daler, 50 til 250 pr. ord. Udbetaling = indsats x odds, afrundet pr. ord. Ubrugte daler er tabt.
+- 5 stjernekastere til 1 point, 3 raketter til 3 og 2 kanonslag til 10.
 - Kun hele ord i de viste former tæller. »NATO-landene« er ikke »NATO«.
-- Delt sidsteplads: færrest rigtige ord, derefter den, der kom sidst til bordet.
+- Den med flest fusere holder talen, dog aldrig vinderen. Ved lighed: færrest point, derefter den, der kom sidst.
+- Er tv'et bagud, kan bordet forsinke sit fyrværkeri med op til 120 sekunder.
 
-## Odds
+Ordene står i `public/ord.js`, ét pr. linje. Tallet yderst er odds fra bookmakerne eller et skøn og afgør kun ordets type. Ret ikke et ords navn, når folk har pakket.
 
-Ord og odds står i `public/markets.js`, ét ord pr. linje. De er faste og sat i hånden 29. december 2026 ud fra:
+## Opsætning
 
-- Bookmakernes odds, samlet hos odds.dk, 7.dk, spilxperten.com, monetosbetting.dk og unibet.dk. Ligger de spredt, er et tal imellem valgt.
-- Talerne i 2024 og 2025 fra dansketaler.dk. Bookmakerne tæller oftest kun én form. Vi tæller flere, så de odds er sat ned.
-- Året 2026: besøg i Grønland, Litauen og Australien, konfirmation, Isabellas studentereksamen og værnepligt, dødsfald i familie og kreds, folketingsvalg og EM-guld i håndbold.
+| Variabel | Krav | Til |
+|---|---|---|
+| `DATABASE_URL` | Ja | Postgres. Kør `server/schema.sql` først |
+| `HOST_PIN` | Ja, mindst 10 tegn | Studiet. Ti forkerte forsøg spærrer adressen i et kvarter |
+| `ELEVENLABS_API_KEY` | Til god genkendelse | Scribe v3 Live. Uden nøgle bruges Chromes egen genkendelse med mikrofon |
+| `KONTAKT` | Bør sættes | Kontaktadresse i sidefoden |
+| `LOCK_AT` | Nej | Flytter lukketiden. Telefonernes tekster siger stadig kl. 18.00 |
 
-Ord uden odds hos bookmakerne er skøn. Ret ikke et ords navn eller fjern det, når folk har spillet, for kuponerne henviser til navnet. Et ændret odds gælder også for bud, der allerede er sat.
+Vercel udruller fra grenen `nytaarstalen`, ikke fra `main`. Alle navne og ord slettes 1. februar 2027 af et dagligt job (`/api/oprydning`). Gæster kan også slette sig selv.
 
 ## Teknik
 
-Statiske sider, én funktion (`api/index.js`) og Postgres i Supabase-projektet `hofbookmakeren`. Tabellerne ligger i skemaet `spil`, ejet af brugeren `hofbook`, så Supabases offentlige API ikke kan nå dem. Forbindelsen går gennem transaktionspoolen (port 6543) og er krypteret, men certifikatet kontrolleres ikke (`sslmode=no-verify`).
+Statiske sider, én funktion og Postgres. Studiets browser sender lyden direkte til ElevenLabs med en engangsnøgle og sender kun fundne ord til serveren. Telefonerne henter status hvert tredje sekund under talen. Svaret er ens for alle og mellemlagres, og hver telefon regner selv point og landsplacering ud. Forbindelsen til databasen er krypteret, men certifikatet kontrolleres ikke (`sslmode=no-verify`).
 
-Vercel udruller fra grenen `nytaarstalen`, ikke fra `main`.
-
- Kræver `DATABASE_URL` og `HOST_PIN`. `LOCK_AT` kan flytte lukketiden. Skemaet står i `server/schema.sql`.
-
-`DATABASE_URL=… npm start`, `npm test` og `npm run test:browser`. Testene sletter tabellerne i den database, de får, så brug aldrig driftsdatabasen.
+`DATABASE_URL=… npm start`, `npm test` og `npm run test:browser`. Testene sletter tabellerne i den database, de får, så brug aldrig driftsdatabasen. Browsertesten efterligner lydtjenesten og siger derfor intet om, hvor godt den hører dansk.

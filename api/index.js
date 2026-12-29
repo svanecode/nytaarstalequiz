@@ -6,4 +6,5 @@ const db = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5, idl
 db.on('error', e => console.error('db', e.message));
 export const config = { api: { bodyParser: false } };
 export default createApi({ db, pin: process.env.HOST_PIN, lockAt: process.env.LOCK_AT || undefined,
+  stt: { key: process.env.ELEVENLABS_API_KEY }, kontakt: process.env.KONTAKT ?? '',
   baseUrl: req => `https://${req.headers['x-forwarded-host'] ?? req.headers.host}` });

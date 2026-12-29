@@ -305,33 +305,31 @@ Abdicere | abdicere, abdicerer, abdikation, abdicerede | 30
 Vibecoding | vibecoding, vibe-coding, vibekodning | 100
 `,
 };
-// Over og under: Navn | former | grænse | odds over | odds under
-const OU = `
-Danmark | danmark, danmarks | 5.5 | 1.80 | 1.90
-Mary | mary | 4.5 | 1.70 | 2.00
-Tak | tak | 3.5 | 2.10 | 1.65
-Verden | verden | 2.5 | 1.90 | 1.80
-Europa | europa | 2.5 | 2.00 | 1.70
-Nytår | nytår | 1.5 | 1.75 | 1.95
-Grønland | grønland | 2.5 | 1.95 | 1.75
-Unge | unge | 3.5 | 1.80 | 1.90
-`;
 const slug = s => s.toLowerCase().replace(/æ/g, 'ae').replace(/ø/g, 'oe').replace(/å/g, 'aa').normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const rows = t => t.trim().split('\n').map(l => l.split('|').map(x => x.trim()));
-export const MARKETS = [];
+// Odds afgør kun, hvilken slags fyrværkeri et ord er. Spillerne ser aldrig tallet.
+export const TYPER = {
+  stjerne: { navn: 'Stjernekaster', flere: 'stjernekastere', antal: 5, point: 1, om: 'Næsten sikre ord.' },
+  raket: { navn: 'Raket', flere: 'raketter', antal: 3, point: 3, om: 'Det kunne han godt finde på.' },
+  kanon: { navn: 'Kanonslag', flere: 'kanonslag', antal: 2, point: 10, om: 'Det siger han aldrig. Medmindre.' },
+};
+const type = odds => odds <= 1.7 ? 'stjerne' : odds < 10 ? 'raket' : 'kanon';
+export const ORD = [];
 for (const [cat, text] of Object.entries(RAW)) for (const [name, forms, odds] of rows(text))
-  MARKETS.push({ id: slug(name), name, cat, forms: forms.split(',').map(f => f.trim()), odds: Number(odds) });
-for (const [name, forms, line, over, under] of rows(OU)) for (const [side, odds, text] of [['over', over, 'mindst'], ['under', under, 'højst']]) {
-  const n = side === 'over' ? Math.ceil(+line) : Math.floor(+line);
-  MARKETS.push({ id: `${side}-${slug(name)}`, name: `${name}: ${text} ${n} ${n === 1 ? 'gang' : 'gange'}`, cat: 'Hvor mange gange', forms: forms.split(',').map(f => f.trim()), odds: Number(odds), side, line: Number(line) });
-}
-export const CATS = [...new Set(MARKETS.map(m => m.cat))];
-export const BY_ID = new Map(MARKETS.map(m => [m.id, m]));
+  ORD.push({ id: slug(name), name, cat, forms: forms.split(',').map(f => f.trim()), type: type(Number(odds)) });
+export const BY_ID = new Map(ORD.map(m => [m.id, m]));
+// De udvalgte vises først. Resten findes under "Find flere ord".
+export const UDVALGT = {
+  stjerne: 'Dronning Mary, Isabella, Dronning Margrethe, Grønland, Færøerne, Ukraine, Krig, Fred, Familie, Børn, Unge, Sammen, Verden, Royal Run',
+  raket: 'Tasmanien, Droner, Konfirmation, Student, Kunstig intelligens, NATO, Litauen, Mor, Håndbold, Kong Harald, Prinsesse Marie, Ensomhed, Sne, Gamere',
+  kanon: 'Mors dreng, Svinemælk, Dåsemakrel, Isbjørn, Trump, Champagne, Kransekage, Fredagsøl, Leverpostej, Skibidi, Dolly Parton, Alle elsker Rasmus, AGF, Labubu',
+};
+for (const [t, navne] of Object.entries(UDVALGT)) UDVALGT[t] = navne.split(', ').map(slug);
 // Ord fra talerne i 2024 og 2025, slået op hos Danske Taler. Bruges kun til mærket "Sagt i …" og til øveafsløringen.
 const SAID = {
   2024: 'mary, unge, sammen, mor, danmark, europa, frihed, dronning margrethe, kongeriget danmark, fred, sikkerhed, verden, glæder, håb, tilliden, samhørigheden, frivillighed, frivillige, børn, forældre, familie, sommer, nytår, nytårstale, folk, prins joachim, prinsesse marie, kronprinsen, grønland, færøerne, sydslesvig, mindretal, nordatlanten, ukraine, krigen, forsvaret, forsvar, beredskabet, politiet, nato, udsendte, norden, finland, sverige, mellemøsten, tryghed, stolte, taknemmelig, styrke, kærlighed, arbejde, hverdag, dagligdagen, generationer, omsorg, ungdommen, nytårsaften, løbe, royal run, forpligtet, tradition, havet, gud bevare danmark',
   2025: 'mary, dronning mary, kronprinsen, isabella, josephine, far, krig, fred, frihed, ukrainerne, forsvar, forsvaret, beredskabet, politiet, nato, allierede, udsendte, værnepligt, værnepligtige, droner, sikkerhed, suverænitet, europa, finland, letland, grønland, grønlænderne, færøerne, arktis, østersøregionen, kongeriget danmark, dannebrog, danmark, sammen, glæde, sorger, taknemmelighed, stolte, mod, styrke, ansvar, forpligtet, respekt, tillid, fællesskabet, samhørighed, gæstfrihed, trygge, usikkerhed, utryghed, uro, familie, forældre, børn, generationer, hverdag, folk, besættelse, håndværk, historie, unge, hav, jorden, foråret, vinterens, nytår, nytårshilsen, verden, kunsten, løbe, danse, gud bevare danmark',
 };
-for (const m of MARKETS) if (!m.side) m.said = Object.keys(SAID).filter(y => { const w = SAID[y].split(', '); return m.forms.some(f => w.includes(f)); });
-export const RULES = { purse: 1000, chip: 50, max: 250, seats: 40 };
+for (const m of ORD) m.said = Object.keys(SAID).filter(y => { const w = SAID[y].split(', '); return m.forms.some(f => w.includes(f)); });
+export const PLADSER = 40;
 export const LOCK = '2026-12-31T17:00:00Z';

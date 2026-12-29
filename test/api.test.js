@@ -1,51 +1,65 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import pg from 'pg';
-import { createApi } from '../server/api.js'; import { count } from '../server/match.js'; import { MARKETS, BY_ID } from '../public/markets.js';
-const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
-let shift = 0, server, base;
-const call = async (path, { token, body } = {}) => { const r = await fetch(base + path, { method: body ? 'POST' : 'GET', headers: token ? { Authorization: 'Bearer ' + token } : {}, body: body && JSON.stringify(body) }); return { status: r.status, data: await r.json() }; };
-const boot = () => { server?.close(); server = http.createServer(createApi({ db, pin: 'hemmelig', baseUrl: () => 'http://x', now: () => new Date('2026-12-30').getTime() + shift })); return new Promise(r => server.listen(0, () => { base = `http://127.0.0.1:${server.address().port}/api/`; r(); })); };
-test.before(async () => { await db.query('drop table if exists players, tables, settings'); await db.query(fs.readFileSync(new URL('../server/schema.sql', import.meta.url), 'utf8')); await boot(); });
+import { createApi } from '../server/api.js'; import { find } from '../public/match.js'; import { ORD, BY_ID, TYPER, UDVALGT } from '../public/ord.js'; import { stilling, taber, tale } from '../public/common.js';
+const db = new pg.Pool({ connectionString: process.env.DATABASE_URL }), PIN = 'en-lang-studiekode';
+let shift = 0, server, base; const start = new Date('2026-12-30').getTime();
+const raw = (path, { token, body, ip } = {}) => fetch(base + path, { method: body ? 'POST' : 'GET', headers: { ...(token && { Authorization: 'Bearer ' + token }), ...(ip && { 'x-real-ip': ip }) }, body: body && JSON.stringify(body) });
+const call = async (path, o) => { const r = await raw(path, o); return { status: r.status, cache: r.headers.get('cache-control'), data: await r.json() }; };
+const boot = (pin = PIN) => { server?.close(); server = http.createServer(createApi({ db, pin, baseUrl: () => 'http://x', now: () => start + shift })); return new Promise(r => server.listen(0, () => { base = `http://127.0.0.1:${server.address().port}/api/`; r(); })); };
+const studie = (path, body = {}) => call(path, { body: { pin: PIN, ...body } });
+test.before(async () => { await db.query('drop table if exists gaester, borde, stand, forsoeg'); await db.query(fs.readFileSync(new URL('../server/schema.sql', import.meta.url), 'utf8')); await boot(); });
 test.after(async () => { server.closeAllConnections(); server.close(); await db.end(); });
 
-test('ordlisten er gyldig', () => { assert.equal(BY_ID.size, MARKETS.length); for (const m of MARKETS) assert.ok(m.odds > 1 && m.odds <= 100 && m.forms.every(Boolean), m.id); });
-test('kun hele ord i de viste former tæller', () => {
-  const g = t => Object.fromEntries(count(t).map(m => [m.id, m]));
-  let r = g('Vi er stolte. NATO-landene mødtes, og  Kongeriget\nDanmark hilser Grønlands folk. Den 31. Mors blomster. H.C. Andersen!');
-  assert.ok(r.stolthed.hit && r['kongeriget-danmark'].hit && r.groenland.hit && r.folket.hit && r['h-c-andersen'].hit);
-  assert.ok(!r.nato.hit && !r.mor.hit && !r.krig.hit);
-  r = g('Danmark '.repeat(6)); assert.equal(r['over-danmark'].hit, true); assert.equal(r['under-danmark'].hit, false);
-  r = g(''); assert.equal(r['under-mary'].hit, true); assert.equal(count('').filter(m => m.hit).length, 8);
+test('ordlisten er gyldig', () => {
+  assert.equal(BY_ID.size, ORD.length); for (const m of ORD) assert.ok(m.forms.every(Boolean) && TYPER[m.type], m.id);
+  for (const [t, l] of Object.entries(UDVALGT)) { assert.ok(l.length >= TYPER[t].antal * 2); for (const id of l) assert.equal(BY_ID.get(id)?.type, t, id); }
+});
+test('kun hele ord i de viste former tæller, i den rækkefølge de bliver sagt', () => {
+  const g = t => find(t).map(m => m.id);
+  const r = g('Vi er stolte. NATO-landene mødtes, og  Kongeriget\nDanmark hilser Grønlands folk. Mors blomster. H.C. Andersen!');
+  for (const id of ['stolthed', 'kongeriget-danmark', 'groenland', 'folket', 'h-c-andersen']) assert.ok(r.includes(id), id);
+  for (const id of ['nato', 'mor', 'krig']) assert.ok(!r.includes(id), id);
+  assert.deepEqual(g('Fred og krig'), ['fred', 'krig']); assert.deepEqual(g(''), []);
+});
+test('taberen er den med flest fusere, men aldrig vinderen', () => {
+  const p = [{ id: 1, name: 'A', picks: ['mors-dreng', 'told'] }, { id: 2, name: 'B', picks: ['krig', 'fred'] }, { id: 3, name: 'C', picks: ['krig', 'aura', 'nato'] }];
+  const r = stilling(p, ['mors-dreng', 'krig', 'fred']); assert.deepEqual(r.map(x => [x.name, x.point]), [['A', 10], ['B', 2], ['C', 1]]); assert.equal(taber(r).name, 'C'); assert.match(tale(r[2]), /»Aura«/);
+  assert.equal(taber(stilling(p, [])), null, 'ingen taber, når alle står lige');
 });
 test('et helt spil', async () => {
-  const a = (await call('join', { body: { name: 'Andreas' } })).data;
-  const t = (await call('table', { token: a.token, body: { name: 'Nytår i Lystrup' } })).data;
-  assert.match(t.table, /^[A-Z]{5}$/);
-  const b = (await call('join', { body: { name: ' Johanne ', table: t.table.toLowerCase() } })).data;
-  assert.equal(b.me.name, 'Johanne'); assert.equal(b.me.table, t.table);
-  assert.equal((await call('join', { body: { name: 'johanne', table: t.table } })).status, 409);
-  assert.equal((await db.query('select count(*)::int n from players')).rows[0].n, 2, 'afvist tilmelding efterlader ingen spiller');
-  assert.equal((await call('join', { body: { name: 'X', table: 'QQQQQ' } })).status, 404);
-  for (const bets of [{ findesikke: 50 }, { krig: 300 }, { krig: 75 }, { krig: -50 }, { krig: '50' }, { krig: 250, fred: 250, told: 250, usa: 250, eu: 50 }, null, []]) assert.equal((await call('bets', { token: a.token, body: { bets } })).status, 400, JSON.stringify(bets));
-  assert.equal((await call('bets', { token: a.token, body: { bets: { krig: 250, told: 100 } } })).status, 200);
-  assert.equal((await call('bets', { token: b.token, body: { bets: { told: 250 } } })).status, 200);
-  assert.equal((await call('bets', { token: 'nej', body: { bets: {} } })).status, 401);
-  let s = (await call('table?b=' + t.table)).data;
-  assert.equal(s.players[0].staked, 350); assert.equal(s.players[0].bets, undefined, 'bud er skjult før kl. 18');
-  assert.equal((await call('settle', { body: { pin: 'hemmelig', hits: [] } })).status, 409);
-  shift = 3 * 864e5;
-  assert.equal((await call('bets', { token: a.token, body: { bets: {} } })).status, 409);
-  assert.equal((await call('join', { body: { name: 'Sen' } })).status, 409);
-  assert.deepEqual((await call('table?b=' + t.table)).data.players[0].bets, { krig: 250, told: 100 });
-  assert.equal((await call('preview', { body: { pin: 'gæt', text: '' } })).status, 403);
-  assert.equal((await call('settle', { body: { pin: 'hemmelig', hits: ['krig'] } })).status, 200);
-  s = (await call('table?b=' + t.table)).data;
-  assert.deepEqual(s.players.map(p => [p.score, p.hits]), [[263, 1], [0, 0]]); // 250 x 1,05 = 262,5
-  const m = (await call('me', { token: a.token })).data; assert.equal(m.rank, 1);
-  await boot(); assert.equal((await call('status')).data.top.length, 1);
-  await call('undo', { body: { pin: 'hemmelig' } }); assert.equal((await call('status')).data.result, null);
+  const a = (await call('join', { body: { name: 'Andreas', party: true } })).data, kode = a.me.code; assert.match(kode, /^[A-Z]{5}$/);
+  const b = (await call('join', { body: { name: ' Johanne ', code: kode.toLowerCase() } })).data; assert.equal(b.me.name, 'Johanne');
+  assert.equal((await call('join', { body: { name: 'johanne', code: kode } })).status, 409); assert.equal((await call('join', { body: { name: 'X', code: 'QQQQQ' } })).status, 404);
+  assert.equal((await db.query('select count(*)::int n from gaester')).rows[0].n, 2, 'afvist tilmelding efterlader ingen gæst');
+  for (const picks of [['findesikke'], UDVALGT.kanon.slice(0, 3), UDVALGT.raket.slice(0, 4), 'krig', null, {}]) assert.equal((await call('kasse', { token: a.token, body: { picks } })).status, 400, JSON.stringify(picks));
+  assert.equal((await call('kasse', { token: a.token, body: { picks: ['krig', 'tasmanien', 'mors-dreng'] } })).status, 200); assert.equal((await call('kasse', { token: b.token, body: { picks: ['krig'] } })).status, 200);
+  assert.equal((await call('kasse', { token: 'nej', body: { picks: [] } })).status, 401);
+  let t = await call('bord?b=' + kode); assert.equal(t.data.players[0].n, 3); assert.equal(t.data.players[0].picks, undefined, 'ordene er skjult før kl. 18'); assert.equal(t.cache, 'no-store');
+  assert.equal((await studie('ord', { add: ['krig'] })).status, 409); assert.equal((await studie('afgoer', { hits: [] })).status, 409);
+  assert.equal((await call('forsink', { token: a.token, body: { sek: 500 } })).status, 400); assert.equal((await call('forsink', { token: a.token, body: { sek: 25 } })).status, 200);
+
+  shift = 3 * 864e5; await new Promise(r => setTimeout(r, 1050));
+  assert.equal((await call('kasse', { token: a.token, body: { picks: [] } })).status, 409); assert.equal((await call('join', { body: { name: 'Sen' } })).status, 409);
+  t = await call('bord?b=' + kode); assert.deepEqual(t.data.players[0].picks, ['krig', 'tasmanien', 'mors-dreng']); assert.equal(t.data.delay, 25);
+  await Promise.all([studie('ord', { add: ['krig'] }), studie('ord', { add: ['fred'] }), studie('ord', { add: ['krig'] })]);
+  let s = (await call('status')).data; assert.deepEqual(s.live.map(x => x.id).sort(), ['fred', 'krig'], 'samtidige ord overskriver ikke hinanden');
+  assert.deepEqual((await studie('ord', { remove: ['fred'] })).data.live.map(x => x.id), ['krig']);
+  assert.equal((await studie('afgoer', { hits: ['krig', 'mors-dreng'] })).status, 200);
+  s = (await call('status')).data; assert.deepEqual(s.final.hist, [[11, 1], [1, 1]]); assert.equal((await studie('ord', { add: ['fred'] })).status, 409);
+  await call('vist', { body: { code: kode } }); assert.equal((await call('bord?b=' + kode)).data.shown, s.final.at);
+  await studie('aabn'); s = (await call('status')).data; assert.equal(s.final, null); assert.equal(s.live.length, 1);
+  assert.equal((await call('slet', { token: b.token, body: {} })).status, 200); assert.equal((await call('me', { token: b.token })).status, 401);
+});
+test('studiekoden kan ikke gættes', async () => {
+  shift = 0; const f = i => call('studie', { ip: '9.9.9.9', body: { pin: 'gæt' + i } });
+  for (let i = 0; i < 10; i++) assert.equal((await f(i)).status, 403); assert.equal((await f(11)).status, 429);
+  await boot(); assert.equal((await call('studie', { ip: '9.9.9.9', body: { pin: PIN } })).status, 429, 'spærringen overlever en ny instans'); assert.equal((await studie('studie')).status, 200, 'andre er ikke spærret');
+  await boot('kort'); assert.equal((await call('studie', { body: { pin: 'kort' } })).status, 503); await boot();
 });
 test('bordet kan ikke sprænges af samtidige tilmeldinger', async () => {
-  shift = 0; const a = (await call('join', { body: { name: 'Vært' } })).data, t = (await call('table', { token: a.token, body: { name: 'Fuldt' } })).data.table;
-  const r = await Promise.all(Array.from({ length: 45 }, (_, i) => call('join', { body: { name: 'G' + i, table: t } })));
-  assert.equal(r.filter(x => x.status === 200).length, 39);
+  const kode = (await call('join', { body: { name: 'Vært', party: true } })).data.me.code;
+  const r = await Promise.all(Array.from({ length: 45 }, (_, i) => call('join', { ip: '1.1.1.' + i, body: { name: 'G' + i, code: kode } }))); assert.equal(r.filter(x => x.status === 200).length, 39);
+});
+test('oprydningen venter til fristen', async () => {
+  assert.equal((await call('oprydning')).data.slettet, false); shift = 40 * 864e5; assert.equal((await call('oprydning')).data.slettet, true);
+  assert.equal((await db.query('select count(*)::int n from gaester')).rows[0].n, 0);
 });
