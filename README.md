@@ -44,7 +44,7 @@ Ordene står i `public/ord.js`, ét pr. linje. Tallet yderst er odds fra bookmak
 | `KONTAKT` | Bør sættes | Kontaktadresse i sidefoden |
 | `LOCK_AT` | Nej | Flytter lukketiden. Telefonernes tekster siger stadig kl. 18.00 |
 
-Et skub til en gren giver kun en forhåndsvisning på Vercel. Drift kræver et produktionsbyg, for eksempel ved at vælge Promote på bygget i Vercel. Alle navne og ord slettes 1. februar 2027 af et dagligt job (`/api/oprydning`). Gæster kan også slette sig selv.
+Et skub til `main` går direkte i drift på Vercel. Andre grene giver kun en forhåndsvisning. En ændret variabel virker først efter et nyt byg. Alle navne og ord slettes 1. februar 2027 af et dagligt job (`/api/oprydning`). Gæster kan også slette sig selv.
 
 ## Teknik
 
