@@ -1,0 +1,21 @@
+-- Nytårstalequiz. Andre tabelnavne end i Hofbookmakeren, så de to kan ligge i samme skema.
+create table if not exists borde (
+  code text primary key,
+  name text not null,
+  delay integer not null default 0,
+  shown bigint not null default 0,
+  skaerm boolean not null default false,
+  created timestamptz not null default now()
+);
+create table if not exists gaester (
+  id bigint generated always as identity primary key,
+  token_hash text not null unique,
+  name text not null,
+  code text references borde(code),
+  picks text[] not null default '{}',
+  created timestamptz not null default now()
+);
+create unique index if not exists gaester_navn on gaester (code, lower(name)) where code is not null;
+create table if not exists stand (key text primary key, value jsonb not null);
+create table if not exists forsoeg (ip_hash text not null, at timestamptz not null default now());
+create index if not exists forsoeg_ip on forsoeg (ip_hash, at);
