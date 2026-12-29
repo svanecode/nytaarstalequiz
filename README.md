@@ -27,7 +27,7 @@ Brug Chrome på en computer, der ikke går i dvale. Studiet starter og stopper s
 
 - **Uden:** Telefonerne klarer det hele. Efter talen trykker alle Åbn resultatet, helst samtidig. Ordene tælles op ét for ét, lige længe på alle telefoner, og til sidst bliver vinderen et skilt på dem alle.
 - **Med:** Åbn `/tv` på skærmen, og tast bordkoden. Fra da af venter bordets telefoner med resultatet, til finalen har vist vinderen. Det sker kun ved et vindue på mindst 800 punkter, så en telefon på siden ikke tæller. Gæster kan altid vælge at se resultatet på telefonen, og bordet kan slå skærmen fra igen.
-- **Alene:** Vælg Spil alene mod Danmark. Under talen står ens placering i hele landet, og bagefter siger kongen den. Landet er kun tal, aldrig navne.
+- **Alene:** Vælg Spil alene mod Danmark. Når talen er afgjort, siger kongen ens placering i hele landet. Landet er kun tal, aldrig navne.
 - **Hver for sig:** Alle sidder ved samme bord via linket. Den, der ser talen et andet sted, kan stille sin egen forsinkelse.
 
 ## Regler
@@ -37,7 +37,7 @@ Brug Chrome på en computer, der ikke går i dvale. Studiet starter og stopper s
 - Flest point vinder. Står flere lige, deler de sejren.
 - Er billedet bagud, kan bordet forsinke ordene og resultatet med op til 120 sekunder.
 
-Ordene står i `public/ord.js`, ét pr. linje. Tallet yderst er odds fra bookmakerne eller et skøn og afgør kun ordets type. Ret ikke et ords navn, når folk har valgt. Sætningerne, som gæsten skriver kongens tale med, står i `public/tale.js`. Hvert ord må kun stå i ét hul, og `test/tale.test.js` kontrollerer, at det har den rigtige pris og en form, der tæller.
+Ordene står i `public/ord.js`, ét pr. linje. Tallet yderst er odds fra bookmakerne eller et skøn og afgør kun ordets type. Ret ikke et ords navn, når folk har valgt. Sætningerne, som gæsten skriver kongens tale med, står i `public/tale.js`. De to første i hvert hul får alle at se, resten er lodtrukket. Hvert ord må kun stå i ét hul, og `test/tale.test.js` kontrollerer, at det har den rigtige pris og en form, der tæller.
 
 ## Opsætning
 

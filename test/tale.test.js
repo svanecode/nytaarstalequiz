@@ -15,5 +15,6 @@ test('talen kan altid skrives igen ud fra ordene', () => {
   const l = ['krig', 'sorg']; assert.equal(linje(fordel(l).indexOf('sorg'), 'sorg').ord, 'Sorg');
 });
 test('gæsterne får forskellige bud, men altid de samme, når siden åbnes igen', () => {
+  for (let g = 1; g < 200; g++) for (const [n, h] of HUL.entries()) { const b = bud(n, g); assert.equal(new Set(b.map(o => o.id)).size, 4); for (const o of h.ord.slice(0, 2)) assert.ok(b.includes(o), 'alle får de to fælles ord'); }
   assert.deepEqual(bud(4, 7), bud(4, 7)); assert.notDeepEqual(bud(4, 7), bud(4, 8)); assert.equal(new Set([...bud(4, 7), ...bud(4, 7, 1)].map(o => o.id)).size, 8);
 });

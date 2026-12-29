@@ -126,9 +126,8 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
     },
     async 'GET status'() {
       const s = await stand(), t = now(), near = t > lock - 120000;
-      const n = await cached('tal', near ? 5000 : 30000, async () => (await q("select count(*)::int as spillere, count(distinct code)::int as borde from gaester"))[0]);
-      const land = s.final ? s.final.hist : await cached('land', near ? 5000 : 30000, () => fordeling(s.live.map(x => x.id).filter(id => BY_ID.has(id)))); // Kun tal, aldrig navne.
-      return { cache: s.final ? [10, 30] : near ? [2, 2] : [20, 30], now: t, lock, ...n, ...s, land, kontakt };
+      const n = await cached('tal', near ? 5000 : 30000, async () => (await q("select count(*)::int as spillere, count(distinct code)::int as borde from gaester where picks <> '{}'"))[0]);
+      return { cache: s.final ? [10, 30] : near ? [2, 2] : [20, 30], now: t, lock, ...n, ...s, kontakt };
     },
     async 'GET bord'({ query, ip }) {
       const c = code(query.get('b')), [t] = await q('select code,name,delay,shown,skaerm from borde where code=$1', [c]);
