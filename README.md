@@ -35,6 +35,10 @@ Ord uden odds hos bookmakerne er skøn. Ret ikke et ords navn eller fjern det, n
 
 ## Teknik
 
-Statiske sider, én funktion (`api/index.js`) og Postgres hos Neon. Kræver `DATABASE_URL` og `HOST_PIN`. `LOCK_AT` kan flytte lukketiden. Skemaet står i `server/schema.sql`.
+Statiske sider, én funktion (`api/index.js`) og Postgres i Supabase-projektet `hofbookmakeren`. Tabellerne ligger i skemaet `spil`, ejet af brugeren `hofbook`, så Supabases offentlige API ikke kan nå dem. Forbindelsen går gennem transaktionspoolen (port 6543) og er krypteret, men certifikatet kontrolleres ikke (`sslmode=no-verify`).
+
+Vercel udruller fra grenen `nytaarstalen`, ikke fra `main`.
+
+ Kræver `DATABASE_URL` og `HOST_PIN`. `LOCK_AT` kan flytte lukketiden. Skemaet står i `server/schema.sql`.
 
 `DATABASE_URL=… npm start`, `npm test` og `npm run test:browser`. Testene sletter tabellerne i den database, de får, så brug aldrig driftsdatabasen.
