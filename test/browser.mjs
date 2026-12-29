@@ -1,7 +1,7 @@
 // En hel nytårsaften i en rigtig browser, med en efterlignet lydtjeneste. Brug: DATABASE_URL=… npm run test:browser [-- mappe-til-billeder]
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import pg from 'pg';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const out = process.argv[2] ?? path.join(os.tmpdir(), 'kongens-fyrvaerkeri'); fs.mkdirSync(out, { recursive: true });
+const out = process.argv[2] ?? path.join(os.tmpdir(), 'nytaarstalequiz'); fs.mkdirSync(out, { recursive: true });
 const LOCK_FILE = path.join(out, 'lukket'); fs.rmSync(LOCK_FILE, { force: true });
 const db = new pg.Client({ connectionString: process.env.DATABASE_URL }); await db.connect(); await db.query('drop table if exists gaester, borde, stand, forsoeg'); await db.end();
 const noegle = http.createServer((q, r) => { r.setHeader('Content-Type', 'application/json'); r.end(JSON.stringify({ token: q.headers['xi-api-key'] === 'k' ? 'engang' : null })); }).listen(3114);

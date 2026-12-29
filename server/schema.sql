@@ -1,4 +1,4 @@
--- Kongens fyrværkeri. Andre tabelnavne end i Hofbookmakeren, så de to kan ligge i samme skema.
+-- Nytårstalequiz. Andre tabelnavne end i Hofbookmakeren, så de to kan ligge i samme skema.
 create table if not exists borde (
   code text primary key,
   name text not null,

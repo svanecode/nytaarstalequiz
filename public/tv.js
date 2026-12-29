@@ -70,8 +70,8 @@ async function runde() {
     const [s, b] = await Promise.all([api('status'), api('bord?b=' + code)]); stil(s.now); status = s; bord = b;
     if (s.final) { if (b.aaben && kendt !== s.final.at) { kendt = s.final.at; clearTimeout(timer); koerer = false; trin = -1; forbered(); vis(); } }
     else { kendt = null; clearTimeout(timer); koerer = false; if (nu() >= s.lock && b.aaben) live(); else { if (!qr) qr = (await api('qr?b=' + code)).svg; lobby(); } }
-  } catch (e) { if (!bord) tegn(`<div class="midte"><h1>Kongens fyrværkeri</h1><p>${esc(e.message)}</p><p>Åbn tv-siden fra din telefon, når du sidder ved et bord.</p></div>`); }
+  } catch (e) { if (!bord) tegn(`<div class="midte"><h1>Nytårstalequiz</h1><p>${esc(e.message)}</p><p>Åbn tv-siden fra din telefon, når du sidder ved et bord.</p></div>`); }
   uret = setTimeout(runde, status && nu() >= status.lock && !status.final ? 3000 : 7000);
 }
 const ur = () => { if ($('#ur')) $('#ur').textContent = countdown(status.lock - nu()); }; setInterval(ur, 500);
-if (demo) { oeve(); forbered(); vis(); } else if (code) runde(); else tegn('<div class="midte"><h1>Kongens fyrværkeri</h1><p>Åbn tv-siden fra din telefon, når du sidder ved et bord.</p></div>');
+if (demo) { oeve(); forbered(); vis(); } else if (code) runde(); else tegn('<div class="midte"><h1>Nytårstalequiz</h1><p>Åbn tv-siden fra din telefon, når du sidder ved et bord.</p></div>');

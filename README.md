@@ -1,4 +1,4 @@
-# Kongens fyrværkeri
+# Nytårstalequiz
 
 Selskabsleg til kongens nytårstale 31. december 2026 kl. 18.00. Hver gæst pakker ti ord som fyrværkeri. Siger kongen ordet, ryger det til vejrs på telefonen.
 
