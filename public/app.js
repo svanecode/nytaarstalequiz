@@ -30,11 +30,13 @@ const fod = () => `<footer><p>En selskabsleg uden forbindelse til Kongehuset. Vi
 
 /* Forsiden */
 const PRYD = TRIN.flatMap(t => Array.from({ length: TYPER[t].antal }, (_, i) => ({ id: t + i, type: t })));
+// Tre rigtige varer med pris. De forklarer point hurtigere end en regel.
+const PRISER = `<ul class="priser">${[['Grønland', 'stjerne'], ['Tasmanien', 'raket'], ['Svinemælk', 'kanon']].map(([n, t]) => `<li><i class="vare ${t}"><span>${n}</span></i><b>${TYPER[t].point}<small>point</small></b></li>`).join('')}</ul>`;
 function forside() {
   box.aabn(); box.fyld(PRYD); saet(under, fod());
   if (fase() !== 'foer') { saet(oven, `<p class="maerke">Nytårstalequiz</p><div class="forside"><h1>${status.final ? 'Røgen har lagt sig' : 'Kongen er på'}</h1><p class="stor">Kassen er lukket for i år. Har du pakket på en anden telefon, så åbn siden dér.</p></div>`); return saet(box.front, '<a class="knap" href="/tv?demo">Se en øvefinale</a>'); }
-  const inv = invited && bord, form = inv ? 'ind' : side, splat = '<p class="splat"><b>10</b>ord</p>';
-  saet(oven, `${maerke}<div class="forside">${inv ? `<p>Du er inviteret til</p><h1 class="navn">${esc(bord.name)}</h1>` : '<h1>Hvad siger kongen?</h1>'}${splat}<p class="stor">Pak ti ord som fyrværkeri inden kl. 18 nytårsaften. Siger kongen dit ord, går det af på din mobil.</p><p class="stor"><b>Flest point vinder. Flest fusere holder tale.</b> Vi har skrevet den.</p></div>`);
+  const inv = invited && bord, form = inv ? 'ind' : side;
+  saet(oven, `${maerke}<div class="forside">${inv ? `<p>Du er inviteret til</p><h1 class="navn">${esc(bord.name)}</h1>` : '<h1>Hvad siger kongen?</h1>'}<p class="stor">Pak ti ord inden kl. 18 nytårsaften. Siger kongen dit ord, går det af på din mobil.</p>${!inv && form ? '' : PRISER}<p class="stor hook"><b>Flest point vinder. Flest fusere holder tale.</b></p>${inv || form ? '' : '<p class="storskaerm">Stor skærm i stuen? <a href="/tv">Vis gaden på den</a>, eller <a href="/tv?demo">se en øvefinale</a>.</p>'}</div>`);
   const b = `<p class="fejl" role="alert">${esc(besked)}</p>`;
   saet(box.front, ['ind', 'kode', 'start', 'alene'].includes(form)
     ? `<form data-f="${form}">${form === 'kode' ? `<label>Bordkode<input name="code" class="kodefelt" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" required value="${esc(invited)}"></label>` : ''}<label>Dit navn<input name="name" maxlength="24" autocomplete="given-name" required></label>${b}<button class="knap">${form === 'start' ? 'Start selskabet' : 'Pak min kasse'}</button>${inv ? '' : '<button type="button" class="link" data-a="hjem">Tilbage</button>'}</form>`
