@@ -12,7 +12,7 @@ button, input, select, textarea { font: inherit; color: inherit; } button { curs
 header { background: var(--sky); padding: calc(14px + env(safe-area-inset-top)) 0 12px; }
 .logo { font: 900 min(15.4vw, 104px)/.82 var(--smal); letter-spacing: -.015em; margin: 0; }
 .under { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 0; font-weight: 650; }
-.lille .logo { font-size: 34px; white-space: nowrap; hyphens: none; } .lille header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .lille .under { margin: 0; }
+.lille .logo { font-size: 34px; white-space: nowrap; hyphens: none; } .lille header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .lille .under { margin: 0; white-space: nowrap; font-size: 15px; gap: 0; }
 nav { position: sticky; top: 0; z-index: 5; background: var(--ink); } nav .wrap { display: flex; padding: 0 4px; }
 nav button { flex: 1; min-height: 50px; padding: 0 4px; background: none; border: 0; border-bottom: 5px solid transparent; border-top: 5px solid transparent; color: #fff; font-weight: 650; } nav [aria-current] { border-bottom-color: var(--sky); }
 nav :focus-visible { outline-color: #fff; outline-offset: -4px; }
@@ -33,7 +33,7 @@ textarea { min-height: 220px; }
 .ord { display: grid; grid-template-columns: 1fr 92px; align-items: center; gap: 12px; width: 100%; padding: 9px 0; border: 0; background: none; text-align: left; }
 .ord b { display: block; font-size: 20px; line-height: 1.2; font-weight: 750; overflow-wrap: anywhere; } .ord small { display: block; font-size: 14.5px; line-height: 1.35; color: var(--dim); }
 .rude { position: relative; display: grid; place-items: center; height: 54px; background: var(--pale); border: 2px solid var(--ink); font: 850 29px/1 var(--smal); }
-.rude span { position: relative; z-index: 1; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; } .sat { color: var(--red); font-weight: 750; }
+.rude span { position: relative; z-index: 1; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; } .ord .sat { color: var(--red); font-weight: 750; }
 .kryds { position: absolute; inset: -9px; width: calc(100% + 18px); height: calc(100% + 18px); color: var(--red); pointer-events: none; }
 .kryds path { fill: none; stroke: currentColor; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 130; } .ny .kryds path { animation: tegn .22s both; } .ny .kryds path + path { animation-delay: .16s; } @keyframes tegn { from { stroke-dashoffset: 130; } }
 .indsats { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 14px; } .indsats button { flex: 1 0 54px; min-height: 48px; border: 2px solid var(--ink); background: #fff; font-weight: 750; } .indsats [aria-pressed=true] { background: var(--red); border-color: var(--red); color: #fff; } .indsats p { flex: 1 0 100%; margin: 0 0 4px; } .indsats button:disabled { opacity: .35; }
