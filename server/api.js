@@ -114,13 +114,16 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
     async 'POST vist'({ body }) { // Tv'et er færdigt med finalen, så telefonerne må vise resultatet.
       const s = await stand(); if (s.final) await q('update borde set shown=$1 where code=$2', [s.final.at, code(body.code)]); return { ok: true };
     },
+    async 'POST skaerm'({ body }) { // Bordet har en fælles skærm, så telefonerne venter på finalen dér.
+      await q('update borde set skaerm=$1 where code=$2', [body.paa === true, code(body.code)]); return { ok: true };
+    },
     async 'GET status'() {
       const s = await stand(), t = now(), near = t > lock - 120000;
       const n = await cached('tal', near ? 5000 : 30000, async () => (await q("select count(*)::int as spillere, count(distinct code)::int as borde from gaester"))[0]);
       return { cache: s.final ? [10, 30] : near ? [2, 2] : [20, 30], now: t, lock, ...n, ...s, kontakt };
     },
     async 'GET bord'({ query, ip }) {
-      const c = code(query.get('b')), [t] = await q('select code,name,delay,shown from borde where code=$1', [c]);
+      const c = code(query.get('b')), [t] = await q('select code,name,delay,shown,skaerm from borde where code=$1', [c]);
       if (!t) { misses(ip); throw new Fail('Bordet findes ikke. Tjek koden.', 404); }
       const show = locked(), list = await q('select id,name,picks from gaester where code=$1 order by id', [c]);
       return { cache: show ? [4, 4] : undefined, ...t, shown: Number(t.shown), aaben: show, players: list.map(p => ({ id: Number(p.id), name: p.name, n: p.picks.length, ...(show && { picks: p.picks }) })) };

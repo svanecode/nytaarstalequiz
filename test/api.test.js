@@ -45,6 +45,7 @@ test('et helt spil', async () => {
   assert.deepEqual((await studie('ord', { remove: ['fred'] })).data.live.map(x => x.id), ['krig']);
   assert.equal((await studie('afgoer', { hits: ['krig', 'mors-dreng'] })).status, 200);
   s = (await call('status')).data; assert.deepEqual(s.final.hist, [[11, 1], [1, 1]]); assert.equal((await studie('ord', { add: ['fred'] })).status, 409);
+  assert.equal((await call('bord?b=' + kode)).data.skaerm, false, 'uden skærm er udgangspunktet'); await call('skaerm', { body: { code: kode, paa: true } }); assert.equal((await call('bord?b=' + kode)).data.skaerm, true);
   await call('vist', { body: { code: kode } }); assert.equal((await call('bord?b=' + kode)).data.shown, s.final.at);
   await studie('aabn'); s = (await call('status')).data; assert.equal(s.final, null); assert.equal(s.live.length, 1);
   assert.equal((await call('slet', { token: b.token, body: {} })).status, 200); assert.equal((await call('me', { token: b.token })).status, 401);

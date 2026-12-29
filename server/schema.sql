@@ -4,6 +4,7 @@ create table if not exists borde (
   name text not null,
   delay integer not null default 0,
   shown bigint not null default 0,
+  skaerm boolean not null default false,
   created timestamptz not null default now()
 );
 create table if not exists gaester (

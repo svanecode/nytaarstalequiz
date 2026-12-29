@@ -5,7 +5,7 @@ Selskabsleg til kongens nytårstale 31. december 2026 kl. 18.00. Hver gæst pakk
 | Side | Adresse | Adgang |
 |---|---|---|
 | Spil | `/`, eller `/?b=KODE` til et bestemt bord | Alle |
-| Tv | `/tv?b=KODE` | Alle med bordkoden |
+| Fælles skærm, valgfri | `/tv`, eller `/tv?b=KODE` | Alle med bordkoden |
 | Øvefinale | `/tv?demo` | Alle, bruger talen fra 2025 |
 | Studiet | `/studie` | `HOST_PIN`, mindst 10 tegn |
 
@@ -19,14 +19,18 @@ Brug Chrome på en computer. Prøv det hele dagen før med talen fra 2025: Før 
 4. **Når han er færdig:** Tryk Kongen er færdig.
 5. **Afgør:** Indsæt den skrevne tale fra kongehuset.dk, tryk Sammenlign, gennemse, og tryk Afgør. Er teksten forsinket, gælder ordene fra lytningen. Resultatet kan trækkes tilbage.
 
-Derefter kører hvert bord sin finale på tv-siden.
+## Med og uden fælles skærm
+
+- **Uden:** Telefonerne klarer det hele. Efter talen trykker alle Åbn resultatet, helst samtidig. Kassen gøres op ord for ord, vinderens telefon bliver et skilt, og den med flest fusere får talen på sin.
+- **Med:** Åbn `/tv` på skærmen, og tast bordkoden. Fra da af venter bordets telefoner med resultatet, til finalen har vist vinderen. Det sker kun ved et vindue på mindst 800 punkter, så en telefon på siden ikke tæller. Gæster kan altid vælge at se resultatet på telefonen, og bordet kan slå skærmen fra igen.
+- **Hver for sig:** Alle sidder ved samme bord via linket. Den, der ser talen et andet sted, kan stille sin egen forsinkelse.
 
 ## Regler
 
 - 5 stjernekastere til 1 point, 3 raketter til 3 og 2 kanonslag til 10.
 - Kun hele ord i de viste former tæller. »NATO-landene« er ikke »NATO«.
 - Den med flest fusere holder talen, dog aldrig vinderen. Ved lighed: færrest point, derefter den, der kom sidst.
-- Er tv'et bagud, kan bordet forsinke sit fyrværkeri med op til 120 sekunder.
+- Er billedet bagud, kan bordet forsinke sit fyrværkeri med op til 120 sekunder.
 
 Ordene står i `public/ord.js`, ét pr. linje. Tallet yderst er odds fra bookmakerne eller et skøn og afgør kun ordets type. Ret ikke et ords navn, når folk har pakket.
 
@@ -44,6 +48,6 @@ Vercel udruller fra grenen `nytaarstalen`, ikke fra `main`. Alle navne og ord sl
 
 ## Teknik
 
-Statiske sider, én funktion og Postgres. Studiets browser sender lyden direkte til ElevenLabs med en engangsnøgle og sender kun fundne ord til serveren. Telefonerne henter status hvert tredje sekund under talen. Svaret er ens for alle og mellemlagres, og hver telefon regner selv point og landsplacering ud. Forbindelsen til databasen er krypteret, men certifikatet kontrolleres ikke (`sslmode=no-verify`).
+Statiske sider, én funktion og Postgres. Telefonen er `app.js`, `kasse.js`, `telefonhimmel.js` og `streg.js`, som er alfabetet, stjernekasteren skriver med. Den fælles skærm er `tv.js`, `gade.js`, `finale.js` og `lyd.js`. Studiets browser sender lyden direkte til ElevenLabs med en engangsnøgle og sender kun fundne ord til serveren. Telefonerne henter status hvert tredje sekund under talen. Svaret er ens for alle og mellemlagres, og hver telefon regner selv point og landsplacering ud. Forbindelsen til databasen er krypteret, men certifikatet kontrolleres ikke (`sslmode=no-verify`).
 
 `DATABASE_URL=… npm start`, `npm test` og `npm run test:browser`. Testene sletter tabellerne i den database, de får, så brug aldrig driftsdatabasen. Browsertesten efterligner lydtjenesten og siger derfor intet om, hvor godt den hører dansk.
