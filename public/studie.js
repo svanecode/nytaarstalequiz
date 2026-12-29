@@ -29,7 +29,7 @@ function tegn() {
   $('#til').textContent = { lytter: stille > 40 ? 'Ingen lyd i ti sekunder. Er fanen på lydløs?' : 'Lytter.', igen: 'Forbinder igen. Lyden gemmes imens.', stoppet: 'Stoppet.' }[tilstand] ?? '';
   $('#tekst').innerHTML = `${esc(tekst.slice(-700))} <span>${esc(del.slice(spring))}</span>`; $('#tekst').scrollTop = 1e6;
   const vist = laast() ? stand.live.map(x => x.id) : prove;
-  $('#sagt').innerHTML = vist.length ? vist.map(id => knap(id, true)).join('') : '<p>Ingen ord endnu.</p>';
+  const ord = vist.length ? vist.map(id => knap(id, true)).join('') : '<p>Ingen ord endnu.</p>', felt = $('#sagt'); if (felt.html !== ord) { felt.html = ord; felt.innerHTML = ord; } // Tegnes kun ved nye ord, ellers går et klik tabt, mens teksten løber.
   liste();
 }
 const knap = (id, paa) => `<button class="ord ${BY_ID.get(id).type}" data-id="${id}" aria-pressed="${paa}">${esc(BY_ID.get(id).name)}</button>`;
@@ -57,7 +57,7 @@ function onDel(t) { // Et ord skal stå fast i to udkast og have et ord efter si
 function onFast(t) { tekst = (tekst + ' ' + t.slice(spring)).trim(); spring = 0; del = ''; foerDel = new Set(); sess.set('tekst', tekst); fundet(find(tekst).map(x => x.id)); tegn(); }
 
 const start = async kilde => {
-  fejl(''); const cb = { onDel, onFast, onTilstand: (t, m) => { tilstand = t; if (t === 'stoppet') stop = null; if (m) fejl(m); else if (t === 'lytter') fejl(''); tegn(); }, onTop: v => { top = v; stille = v < .01 ? stille + 1 : 0; $('#top').style.width = Math.min(100, v * 140) + '%'; } };
+  fejl(''); const cb = { onDel, onFast, onTilstand: (t, m) => { if (t === 'igen') { del = ''; spring = 0; foerDel = new Set(); } tilstand = t; if (t === 'stoppet') stop = null; if (m) fejl(m); else if (t === 'lytter') fejl(''); tegn(); }, onTop: v => { top = v; stille = v < .01 ? stille + 1 : 0; $('#top').style.width = Math.min(100, v * 140) + '%'; } };
   try { stop = kilde === 'chrome' ? await lytChrome(cb) : await lyt({ kilde, nyUrl: async () => (await post('lyd')).url, ...cb }); } catch (e) { fejl(e.name === 'NotAllowedError' ? 'Du sagde nej til at dele lyden.' : e.message); } tegn();
 };
 const klik = {
