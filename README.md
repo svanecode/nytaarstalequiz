@@ -32,8 +32,8 @@ Brug Chrome på en computer, der ikke går i dvale. Studiet starter og stopper s
 
 ## Regler
 
-- Man vælger ti ord helt frit fra én lang liste. Hvert ord har en værdi fra 1 til 50 point. Jo mindre sandsynligt, jo flere point.
-- Farven følger værdien: 1 til 2 point siger han nok (`stjerne`), 3 til 8 måske (`raket`), 10 til 50 næppe (`kanon`).
+- Man vælger ti ord helt frit fra én lang liste. Hvert ord har en værdi fra 2 til 50 point. Jo mindre sandsynligt, jo flere point.
+- Farven følger værdien: 2 til 3 point siger han nok (`stjerne`), 4 til 10 måske (`raket`), 15 til 50 næppe (`kanon`).
 - Kun hele ord i de viste former tæller. »NATO-landene« er ikke »NATO«.
 - Flest point vinder. Står flere lige, deler de sejren.
 - Er billedet bagud, kan bordet forsinke ordene og resultatet med op til 120 sekunder.

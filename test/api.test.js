@@ -24,7 +24,7 @@ test('fair lodtrækning, delte pladser og hvem der fører', () => {
   const l = ORD.slice(0, 14).map(m => m.id), n = Object.fromEntries(l.map(x => [x, 0])); for (let i = 0; i < 28000; i++) for (const x of bland(l).slice(0, 2)) n[x]++;
   for (const [x, a] of Object.entries(n)) assert.ok(Math.abs(a / 28000 - 1 / 7) < .015, `${x} ${a}`); // Under syv standardafvigelser.
   const p = [{ id: 1, name: 'A', picks: ['krig'] }, { id: 2, name: 'B', picks: ['krig'] }, { id: 3, name: 'C', picks: ['mors-dreng'] }, { id: 4, name: 'D', picks: ['fred'] }], r = stilling(p, ['krig']);
-  assert.deepEqual(r.map(x => plads(r, x)), [1, 1, 3, 3]); assert.equal(foerer(r), 'A og B fører med 1'); assert.equal(foerer(r, 2), 'Du og A fører med 1');
+  assert.deepEqual(r.map(x => plads(r, x)), [1, 1, 3, 3]); assert.equal(foerer(r), 'A og B fører med 2'); assert.equal(foerer(r, 2), 'Du og A fører med 2');
   assert.equal(foerer(stilling(p, ['krig', 'mors-dreng'])), 'C fører med 50'); assert.equal(foerer(stilling(p, [])), '');
 });
 test('et helt spil', async () => {
@@ -49,7 +49,7 @@ test('et helt spil', async () => {
   let s = (await call('status')).data; assert.deepEqual(s.live.map(x => x.id).sort(), ['fred', 'krig'], 'samtidige ord overskriver ikke hinanden');
   assert.deepEqual((await studie('ord', { remove: ['fred'] })).data.live.map(x => x.id), ['krig']);
   assert.equal((await studie('afgoer', { hits: ['krig', 'mors-dreng'] })).status, 200);
-  s = (await call('status')).data; assert.deepEqual(s.final.hist, [[51, 1], [1, 1]]); assert.equal((await studie('ord', { add: ['fred'] })).status, 409);
+  s = (await call('status')).data; assert.deepEqual(s.final.hist, [[52, 1], [2, 1]]); assert.equal((await studie('ord', { add: ['fred'] })).status, 409);
   assert.equal((await call('bord?b=' + kode)).data.skaerm, false, 'uden skærm er udgangspunktet'); await call('skaerm', { body: { code: kode, paa: true } }); assert.equal((await call('bord?b=' + kode)).data.skaerm, true);
   await call('vist', { body: { code: kode } }); assert.equal((await call('bord?b=' + kode)).data.shown, s.final.at);
   assert.equal(s.sendt, null); await studie('aabn'); assert.equal((await studie('ord', { tid: 'vrøvl' })).status, 400);
