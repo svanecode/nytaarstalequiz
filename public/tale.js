@@ -15,7 +15,7 @@ const HULLER = [
   'kanon | Rigets højeste orden går i år til {}. | Det er velfortjent. | Bornholm, Svinemælk=svinemælken, Kænguru=en |kænguru, Sardiner=sardinerne, Birthe Kjær, AGF, Larven fra helvede=larven fra helvede, MobilePay, Søens folk=søens folk, Problemulv=ulven, Mors dreng=mors dreng, Randers, Kongelig undersøger=den |kongelige undersøger, Isbjørn=en |isbjørn',
   'stjerne | Man kan komme langt med {}. | Resten klarer man med en god frakke. | Glæde=glæde, Stolthed=stolthed, Håb=håb, Styrke=styrke, Taknemmelighed=taknemmelighed, Fællesskab=fællesskab, Arbejde=arbejde, Ansvar=ansvar, Tro=tro',
   'raket | Fjernbetjeningen derhjemme tilhører {}. | Det er ikke til forhandling. | Mor=min |mor, Dronning Margrethe=dronning |Margrethe, Vincent, Josephine, Tvillingerne=tvillingerne, Prins Joachim=prins |Joachim, Prinsesse Benedikte=prinsesse |Benedikte, Christian, Bror=min |bror, Statsministeren=statsministeren, Hjemmeværnet, Livgarden, Ældre=de |ældre, Børnebørn=vores |børnebørn, Regering=regeringen',
-  'stjerne | Årets bedste kage fik jeg {}. | Sig det ikke til de andre. | Grønland=i |Grønland, Færøerne=på |Færøerne, Australien=i |Australien, Europa=i |Europa, Sydslesvig=i |Sydslesvig, Arktis=i |Arktis, Østersøen=ved |Østersøen, Herhjemme=herhjemme',
+  'stjerne | Kronen ligger vist stadig {}. | Finderen må gerne ringe. | Grønland=i |Grønland, Færøerne=på |Færøerne, Australien=i |Australien, Europa=i |Europa, Sydslesvig=i |Sydslesvig, Arktis=i |Arktis, Østersøen=ved |Østersøen, Herhjemme=herhjemme',
   'raket | Næste år vil jeg bruge mindre tid på {}. | Jeg begynder i morgen. | Hverdag=hverdagen, Traditioner=traditioner, Sociale medier=sociale medier, Telefon=telefonen, Skærm=skærme, Folketinget, Bøger=bøger, Jul=julen, Kunst=kunst, Hygge=hygge, Nytårsforsæt=nytårsforsætter, Gamere=gaming, Dans=dans, OL, Kongeskibet=kongeskibet, Konfirmation=konfirmationer',
   'kanon | Nu må I have mig undskyldt. Dronningen venter med {}. | Man lader ikke en dronning vente. | Solformørkelse=en |solformørkelse, Flæskesteg=flæskesteg, Kransekage=kransekage, Champagne=champagne, GTA 6, Fyrværkeri=fyrværkeri, Pokémon, Beskyttelsesbriller=beskyttelsesbriller, Kaffe=kaffe, Fredagsøl=fredagsøl, Rensdyr=et |rensdyr, Hyrox, Skål=en |skål, Kaffemik=kaffemik, Varmerekord=en |varmerekord, TikTok',
 ];
@@ -45,6 +45,12 @@ export function linje(n, id) {
 export function bud(n, gaest, blad = 0, optaget = []) {
   let f = Number(gaest) * 97 + n * 7919 | 0; const r = () => { f = f + 0x6D2B79F5 | 0; let t = Math.imul(f ^ f >>> 15, 1 | f); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 2 ** 32; };
   const o = HUL[n].ord, b = bland(o.slice(2), r), l = [...bland([...o.slice(0, 2), ...b.slice(0, 2)], r), ...b.slice(2)].filter(o => !optaget.includes(o.id)); return Array.from({ length: Math.min(4, l.length) }, (_, i) => l[(blad * 4 + i) % l.length]);
+}
+/** Den ene sætning, gæsten skal læse højt. De vilde kommer oftest, naboer ved bordet får hver sin, og alvor bliver aldrig læst op for sjov. */
+export function hoejt(picks, gaest) {
+  const v = fordel(picks), R = [4, 9, 2, 6, 8, 7, 1, 4, 9, 5, 2, 6, 8, 0];
+  for (let i = 0; i < R.length; i++) { const n = R[(Number(gaest) + i) % R.length]; if (v[n] && !ALVOR.has(v[n])) return linje(n, v[n]); }
+  return linje(4, v[4]);
 }
 /** Kongen skriver selv resten. */
 export function resten(picks) { const ud = [...picks]; for (let n; (n = fordel(ud).indexOf(null)) >= 0;) ud.push(bland(HUL[n].ord.filter(o => !ud.includes(o.id)))[0].id); return ud; }

@@ -1,5 +1,5 @@
 import { ORD, TYPER, BY_ID } from './ord.js';
-import { HUL, START, SLUT, FULDT, fordel, linje, bud, resten } from './tale.js';
+import { HUL, START, SLUT, FULDT, fordel, linje, bud, resten, hoejt } from './tale.js';
 import { $, esc, nr, store, api, stil, nu, countdown, stilling, foerer, plads } from './common.js';
 import { papir } from './papir.js';
 import { taler, sig } from './konge.js';
@@ -39,7 +39,7 @@ function forside() {
   saet(oven, `${maerke}<div class="forside ${form ? 'udfyld' : ''}"><div class="hoved">${inv ? `<p>Du er inviteret til</p><h1 class="navn">${esc(bord.name)}</h1>` : '<h1><span>Skriv kongens tale,</span> <span>før han <em>holder den.<svg viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9C48 3 118 2 197 6C150 6 96 8 62 12"/></svg></em></span></h1>'}</div>${taler}<div class="proev" role="group" aria-label="Prøv et ord">${PROEV.map(([n, t, m], i) => `<button class="${t}" data-a="proev" data-n="${i}"><b>${n}</b><span>${m}, ${TYPER[t].point} point</span></button>`).join('')}</div><div class="tekst"><p>Udfyld ti huller med ord, du tror, han siger nytårsaften kl. 18. De tæller, uanset hvor i talen de falder.</p><p><b>Flest point vinder.</b></p>${inv || form ? '' : '<p class="storskaerm">Stor skærm i stuen? <a href="/tv">Vis spillet på den</a>, eller <a href="/tv?demo">se en øvefinale</a>.</p>'}</div></div>`);
   const b = `<p class="fejl" role="alert">${esc(besked)}</p>`;
   saet(front, ['ind', 'kode', 'start', 'alene'].includes(form)
-    ? `<form data-f="${form}">${form === 'kode' ? `<label>Bordkode<input name="code" class="kodefelt" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" required value="${esc(invited)}"></label>` : ''}<label>Dit navn<input name="name" maxlength="24" autocomplete="given-name" required></label>${b}${form === 'alene' ? '<p>Du spiller mod alle andre i landet. De kan ikke se dit navn.</p>' : ''}<button class="knap">${form === 'start' ? 'Start selskabet' : 'Skriv min tale'}</button>${inv ? '' : '<button type="button" class="link" data-a="hjem">Tilbage</button>'}</form>`
+    ? `<form data-f="${form}">${inv ? '<p class="kort">Gæt ti ord fra kongens nytårstale. Vi tæller pointene for jer.</p>' : ''}${form === 'kode' ? `<label>Bordkode<input name="code" class="kodefelt" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" required value="${esc(invited)}"></label>` : ''}<label>Dit navn<input name="name" maxlength="24" autocomplete="given-name" required></label>${b}${form === 'alene' ? '<p>Du spiller mod alle andre i landet. De kan ikke se dit navn.</p>' : ''}<button class="knap">${form === 'start' ? 'Start selskabet' : 'Skriv min tale'}</button>${inv ? '' : '<button type="button" class="link" data-a="hjem">Tilbage</button>'}</form>`
     : `${b}<div class="valg"><button class="knap" data-a="start">Start et selskab</button><button class="knap let" data-a="kode">Jeg har en kode</button></div><div class="bund"><button class="link" data-a="alene">Spil alene mod Danmark</button><span>Gratis. Ingen konto.</span></div>`);
   const f = tag(oven); if (f) sig(f, 'Grønland', 'stjerne', { bliv: true });
 }
@@ -61,7 +61,7 @@ function pak() {
   }
   const streg = `<div class="streg" aria-hidden="true">${HUL.map((h, n) => `<i class="${h.type} ${v[n] ? 'paa' : ''} ${n === hul ? 'her' : ''}"></i>`).join('')}</div>`;
   if (slut) {
-    const vilde = v.map((id, n) => n).filter(n => HUL[n].type === 'kanon'), k = vilde[me.id % vilde.length], hoej = linje(k, v[k]); // Én sætning pr. gæst. Otte hele taler gider ingen høre.
+    const hoej = hoejt(me.picks, me.id); // Én sætning pr. gæst. Otte hele taler gider ingen høre.
     saet(oven, `${maerke}${selskab()}${taler}<h1>Din tale er klar</h1><div class="hoejt ${hoej.type}"><b>Læs den her højt</b><p>${esc(hoej.foer + hoej.foran + hoej.ord + hoej.slut)} ${esc(hoej.efter)}</p></div><div class="talen"><p>${START}</p>${v.map((id, n) => `<p>${saetning(n, id, true)} ${esc(linje(n, id).efter)}</p>`).join('')}<p>${SLUT}</p></div><p class="svag">Tryk på et ord, hvis du vil bytte det.</p>`);
     return saet(front, `<p>${FULDT} point, hvis han siger det hele</p><button class="knap" data-a="luk">Jeg er klar</button>`);
   }
