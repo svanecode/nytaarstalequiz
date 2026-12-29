@@ -1,10 +1,10 @@
 // Gør talen til tekst. onDel får det, der stadig kan ændre sig, onFast det endelige.
 const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
-export async function lyt({ kilde, nyUrl, onDel, onFast, onTop, onTilstand }) {
+/** Deler en fane. Billedet bruges til underteksterne og lyden til genkendelsen. */
+export const delFane = () => navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { max: 10 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false } });
+export async function lyt({ strom, nyUrl, onDel, onFast, onTop, onTilstand }) {
   // Støjfjernelse og ekkodæmpning er til samtaler og æder stemmen fra et tv.
-  const raa = { echoCancellation: false, noiseSuppression: false, autoGainControl: kilde === 'mik' };
-  const strom = kilde === 'fane' ? await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { ...raa, suppressLocalAudioPlayback: false } }) : await navigator.mediaDevices.getUserMedia({ audio: raa });
-  if (!strom.getAudioTracks().length) { strom.getTracks().forEach(t => t.stop()); throw new Error('Der kom ingen lyd med. Vælg en fane i Chrome, og slå »Del også lyd fra fanen« til.'); }
+  strom ??= await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
   const ctx = new AudioContext({ sampleRate: 16000 }); await ctx.audioWorklet.addModule('/pcm.js'); await ctx.resume();
   const node = new AudioWorkletNode(ctx, 'pcm', { numberOfOutputs: 0 }); ctx.createMediaStreamSource(new MediaStream(strom.getAudioTracks())).connect(node);
   let ws, klar = false, stoppet = false, koe = [], hale = '', svar = Date.now(), hoert = 0, venter = 0, foerste = true;

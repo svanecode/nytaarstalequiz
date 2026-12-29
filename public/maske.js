@@ -1,0 +1,38 @@
+// Finder underteksten i et billede: hvide bogstaver på en mørk boks. Alt andet, også sidens egen tekst, bliver hvidt papir.
+const LYS = 165, MOERK = 135;
+/** px er RGBA. Giver bogstaverne som sort på hvidt og en maske, der kan sammenlignes med den næste. */
+export function maske(px, b, h) {
+  const n = b * h, lum = new Uint8Array(n), m = new Uint8Array(n);
+  for (let i = 0, j = 0; i < n; i++, j += 4) { const r = px[j], g = px[j + 1], bl = px[j + 2]; lum[i] = (r * 3 + g * 6 + bl) / 10; if (r > LYS && g > LYS && bl > LYS) m[i] = 1; }
+  const stak = new Int32Array(n), ud = new Uint8Array(n).fill(255), holdt = new Uint8Array(n), sikre = [], tvivl = [];
+  for (let s = 0; s < n; s++) {
+    if (m[s] !== 1) continue; let top = 0, antal = 0, x0 = b, x1 = 0, y0 = h, y1 = 0; stak[top++] = s; m[s] = 2;
+    while (antal < top) { // Stakken er også listen over prikkens punkter.
+      const p = stak[antal++], x = p % b, y = (p - x) / b; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= b || Y >= h) continue; const q = Y * b + X; if (m[q] === 1) { m[q] = 2; stak[top++] = q; } }
+    }
+    const bb = x1 - x0 + 1, hh = y1 - y0 + 1; if (antal < 6 || hh > 75 || bb > 160) continue;
+    let moerk = 0, kant = 0; const se = (x, y) => { if (x < 0 || y < 0 || x >= b || y >= h) return; kant++; if (lum[y * b + x] < MOERK) moerk++; };
+    for (let x = x0 - 4; x <= x1 + 4; x++) { se(x, y0 - 4); se(x, y1 + 4); } for (let y = y0 - 3; y <= y1 + 3; y++) { se(x0 - 4, y); se(x1 + 4, y); }
+    (moerk >= kant * .6 ? sikre : tvivl).push({ x0, y0, x1, y1, moerk: moerk / kant, p: stak.slice(0, antal) });
+  }
+  // Bollen over å og tætte bogstaver ser ikke mørkt hele vejen rundt. De tages med, når de sidder op ad et sikkert bogstav.
+  const store = sikre.filter(c => c.y1 - c.y0 > 10), op = (c, d) => c.x0 - d.x1 < 9 && d.x0 - c.x1 < 9 && c.y0 - d.y1 < 3 && d.y0 - c.y1 < 9;
+  const med = [...sikre, ...tvivl.filter(c => c.moerk > .25 && store.some(d => op(c, d) && (c.y1 - c.y0) < 1.6 * (d.y1 - d.y0)))], bogstaver = med.filter(c => c.y1 - c.y0 > 10).map(c => [c.x0, c.y0, c.x1, c.y1]);
+  for (const c of med) for (const i of c.p) holdt[i] = 1;
+  if (bogstaver.length < 2) return null;
+  let areal = 0; for (const c of med) areal += c.p.length;
+  for (const [x0, y0, x1, y1] of bogstaver) { // Hele feltet om bogstavet tegnes, så tynde streger som bollen over å kommer med. Aldrig højere end linjens højeste bogstav.
+    const linje = Math.min(...bogstaver.filter(d => d[1] < y1 && d[3] > y0 && Math.abs(d[0] - x0) < 400).map(d => d[1])), top = Math.max(0, linje - 2, y0 - 16);
+    for (let y = top; y <= Math.min(h - 1, y1 + 3); y++) for (let x = Math.max(0, x0 - 3); x <= Math.min(b - 1, x1 + 3); x++) { const i = y * b + x; ud[i] = 255 - Math.max(0, Math.min(255, (lum[i] - 100) * 255 / 110)); }
+  }
+  for (const c of med) for (const i of c.p) ud[i] = Math.min(ud[i], 255 - Math.max(0, Math.min(255, (lum[i] - 100) * 255 / 110)));
+  const kasse = [Math.max(0, Math.min(...bogstaver.map(c => c[0])) - 20), Math.max(0, Math.min(...bogstaver.map(c => c[1])) - 24), Math.min(b, Math.max(...bogstaver.map(c => c[2])) + 20), Math.min(h, Math.max(...bogstaver.map(c => c[3])) + 24)];
+  return { ud, holdt, areal, kasse };
+}
+/** Er det samme undertekst? Lidt støj fra billedet må ikke tælle som ny tekst. */
+export function ens(a, b) {
+  if (!a || !b || a.holdt.length !== b.holdt.length) return false; let faelles = 0;
+  for (let i = 0; i < a.holdt.length; i++) faelles += a.holdt[i] & b.holdt[i];
+  return faelles > .8 * Math.max(a.areal, b.areal);
+}

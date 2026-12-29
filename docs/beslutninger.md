@@ -17,3 +17,4 @@ Hed kort Kongens fyrværkeri. Afløser Hofbookmakeren. Andreas ønskede samme da
 | Raketter | Udvalget måles mod talerne i 2024 og 2025. 7 og 6 af 14 ramte, mod 3 og 2 før. Det er valgt med facit i hånden, så regn med lidt færre. |
 | Taleren | Flest fusere, dog aldrig en vinder eller en tom kasse. |
 | Database | Nye tabelnavne, så Hofbookmakerens tabeller ikke røres. |
+| Undertekster | Andreas valgte 29. december 2026 at læse DR's undertekster fra den fane, han selv deler, fordi han vurderede dem som bedre end lydgenkendelsen. Lyd og undertekster kører side om side. Den skrevne tale er stadig facit. |

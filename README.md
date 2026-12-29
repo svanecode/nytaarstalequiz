@@ -13,11 +13,19 @@ Selskabsleg til kongens nytårstale 31. december 2026 kl. 18.00. Hver gæst pakk
 
 Brug Chrome på en computer. Prøv det hele dagen før med talen fra 2025: Før kl. 18.00 vises fundne ord kun i studiet.
 
-1. **Kl. 17.50:** Åbn `/studie` og udsendelsen i hver sin fane. Tryk Lyt til en fane, vælg udsendelsen, og slå lyd fra fanen til. Teksten skal begynde at løbe.
+1. **Kl. 17.50:** Åbn `/studie` og udsendelsen i hver sit vindue. Slå undertekster til i udsendelsen, helst i fuld skærm. Tryk Lyt til en fane, vælg udsendelsen, og slå lyd fra fanen til. Teksten skal begynde at løbe i begge felter. Lad musen være væk fra udsendelsen, for afspillerens knapper dækker underteksterne.
 2. **Når kongen begynder:** Tryk Kongen taler nu. Alt før det tæller ikke, så værtens snak giver ingen point.
 3. **Undervejs:** Tryk på et ord for at tilføje eller fjerne det. Går lyden ned, kan hele spillet køres sådan.
 4. **Når han er færdig:** Tryk Kongen er færdig.
 5. **Afgør:** Indsæt den skrevne tale fra kongehuset.dk, tryk Sammenlign, gennemse, og tryk Afgør. Er teksten forsinket, gælder ordene fra lytningen. Resultatet kan trækkes tilbage.
+
+### Underteksterne
+
+Studiet læser også underteksterne i den fane, du deler. Det sker på din egen computer, og billedet sendes ingen steder hen. Et ord skal ses i to aflæsninger, før det tæller. Lyd og undertekster lægger ord i samme kø og virker uafhængigt af hinanden, så det ene kan falde ud, uden at det andet stopper.
+
+- **Uden ELEVENLABS_API_KEY** giver en delt fane kun underteksterne.
+- **Kommer teksten før talen,** så skriv ventetiden i sekunder i studiet. Ellers lad feltet stå på 0.
+- **Driller det,** så fjern fluebenet. Lyden kører videre.
 
 ## Med og uden fælles skærm
 
@@ -48,6 +56,6 @@ Et skub til `main` går direkte i drift på Vercel. Andre grene giver kun en for
 
 ## Teknik
 
-Statiske sider, én funktion og Postgres. Telefonen er `app.js`, `kasse.js`, `telefonhimmel.js` og `streg.js`, som er alfabetet, stjernekasteren skriver med. Den fælles skærm er `tv.js`, `gade.js`, `finale.js` og `lyd.js`. Studiets browser sender lyden direkte til ElevenLabs med en engangsnøgle og sender kun fundne ord til serveren. Telefonerne henter status hvert tredje sekund under talen. Svaret er ens for alle og mellemlagres, og hver telefon regner selv point og landsplacering ud. Forbindelsen til databasen er krypteret, men certifikatet kontrolleres ikke (`sslmode=no-verify`).
+Statiske sider, én funktion og Postgres. Telefonen er `app.js`, `kasse.js`, `telefonhimmel.js` og `streg.js`, som er alfabetet, stjernekasteren skriver med. Den fælles skærm er `tv.js`, `gade.js`, `finale.js` og `lyd.js`. Studiets browser sender lyden direkte til ElevenLabs med en engangsnøgle og sender kun fundne ord til serveren. Underteksterne findes af `maske.js` og `undertekst-worker.js` og læses af Tesseract.js 7.0.0 med dansk sprogfil. Alt ligger i `public/ocr` og er under Apache 2.0 eller MIT. Kun den mappe må køre WebAssembly efter reglerne i `vercel.json`. Telefonerne henter status hvert tredje sekund under talen. Svaret er ens for alle og mellemlagres, og hver telefon regner selv point og landsplacering ud. Forbindelsen til databasen er krypteret, men certifikatet kontrolleres ikke (`sslmode=no-verify`).
 
-`DATABASE_URL=… npm start`, `npm test` og `npm run test:browser`. Testene sletter tabellerne i den database, de får, så brug aldrig driftsdatabasen. Browsertesten efterligner lydtjenesten og siger derfor intet om, hvor godt den hører dansk.
+`DATABASE_URL=… npm start`, `npm test` og `npm run test:browser`. Testene sletter tabellerne i den database, de får, så brug aldrig driftsdatabasen. Browsertesten kræver Playwright. Den efterligner lydtjenesten og den delte fane og siger derfor intet om, hvor godt studiet hører dansk eller læser DR's rigtige undertekster.
