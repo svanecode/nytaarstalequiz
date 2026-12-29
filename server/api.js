@@ -72,6 +72,10 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
   const party = name => `Nytår hos ${name}`;
 
   const stand = () => cached('stand', 1000, async () => (await q("select value from stand where key='nu'"))[0]?.value ?? TOM);
+  // Fordelingen af point for hele landet. Højst 34 forskellige tal, så telefonen selv kan finde sin plads.
+  const fordeling = async (hits, t = db) => (await t.query(`select p::int as p, count(*)::int as n from (
+    select coalesce(sum(w.p), 0) as p from gaester g cross join lateral unnest(g.picks) k(id) left join jsonb_to_recordset($1::jsonb) as w(id text, p int) on w.id = k.id group by g.id) x group by 1 order by 1 desc`,
+  [JSON.stringify(hits.map(id => ({ id, p: TYPER[BY_ID.get(id).type].point })))])).rows.map(x => [x.p, x.n]);
   const change = async fn => {
     const v = await tx(async t => {
       await t.query("insert into stand values ('nu',$1) on conflict do nothing", [JSON.stringify(TOM)]);
@@ -121,7 +125,8 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
     async 'GET status'() {
       const s = await stand(), t = now(), near = t > lock - 120000;
       const n = await cached('tal', near ? 5000 : 30000, async () => (await q("select count(*)::int as spillere, count(distinct code)::int as borde from gaester"))[0]);
-      return { cache: s.final ? [10, 30] : near ? [2, 2] : [20, 30], now: t, lock, ...n, ...s, kontakt };
+      const land = s.final ? s.final.hist : await cached('land', near ? 5000 : 30000, () => fordeling(s.live.map(x => x.id).filter(id => BY_ID.has(id)))); // Kun tal, aldrig navne.
+      return { cache: s.final ? [10, 30] : near ? [2, 2] : [20, 30], now: t, lock, ...n, ...s, land, kontakt };
     },
     async 'GET bord'({ query, ip }) {
       const c = code(query.get('b')), [t] = await q('select code,name,delay,shown,skaerm from borde where code=$1', [c]);
@@ -165,11 +170,7 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
       await admin(body.pin, ip); afterLock();
       const hits = ids(body.hits);
       return change(async (s, t) => {
-        // Fordelingen af point for hele landet. Højst 34 forskellige tal, så telefonen selv kan finde sin plads.
-        const hist = (await t.query(`select p::int as p, count(*)::int as n from (
-          select coalesce(sum(w.p), 0) as p from gaester g cross join lateral unnest(g.picks) k(id) left join jsonb_to_recordset($1::jsonb) as w(id text, p int) on w.id = k.id group by g.id) x group by 1 order by 1 desc`,
-        [JSON.stringify(hits.map(id => ({ id, p: TYPER[BY_ID.get(id).type].point })))])).rows;
-        return { ...s, final: { hits, at: now(), hist: hist.map(x => [x.p, x.n]) } };
+        return { ...s, final: { hits, at: now(), hist: await fordeling(hits, t) } };
       });
     },
     async 'POST aabn'({ body, ip }) { await admin(body.pin, ip); return change(s => ({ ...s, final: null })); },

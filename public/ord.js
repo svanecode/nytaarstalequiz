@@ -109,7 +109,6 @@ Israel | israel | 4
 Iran | iran | 3
 USA | usa | 4.50
 Amerikanske | amerikansk, amerikanske, amerikanerne | 4
-Trump | trump | 12
 EU | eu | 3
 Tyskland | tyskland | 10
 Frankrig | frankrig | 4

@@ -43,10 +43,10 @@ test('et helt spil', async () => {
   assert.equal((await call('kasse', { token: a.token, body: { picks: [] } })).status, 409); assert.equal((await call('join', { body: { name: 'Sen' } })).status, 409);
   t = await call('bord?b=' + kode); assert.deepEqual(t.data.players[0].picks, ['krig', 'tasmanien', 'mors-dreng']); assert.equal(t.data.delay, 25);
   await Promise.all([studie('ord', { add: ['krig'] }), studie('ord', { add: ['fred'] }), studie('ord', { add: ['krig'] })]);
-  let s = (await call('status')).data; assert.deepEqual(s.live.map(x => x.id).sort(), ['fred', 'krig'], 'samtidige ord overskriver ikke hinanden');
+  let s = (await call('status')).data; assert.deepEqual(s.live.map(x => x.id).sort(), ['fred', 'krig'], 'samtidige ord overskriver ikke hinanden'); assert.deepEqual(s.land, [[1, 2]], 'landets point følger ordene');
   assert.deepEqual((await studie('ord', { remove: ['fred'] })).data.live.map(x => x.id), ['krig']);
   assert.equal((await studie('afgoer', { hits: ['krig', 'mors-dreng'] })).status, 200);
-  s = (await call('status')).data; assert.deepEqual(s.final.hist, [[11, 1], [1, 1]]); assert.equal((await studie('ord', { add: ['fred'] })).status, 409);
+  s = (await call('status')).data; assert.deepEqual(s.final.hist, [[11, 1], [1, 1]]); assert.deepEqual(s.land, s.final.hist); assert.equal((await studie('ord', { add: ['fred'] })).status, 409);
   assert.equal((await call('bord?b=' + kode)).data.skaerm, false, 'uden skærm er udgangspunktet'); await call('skaerm', { body: { code: kode, paa: true } }); assert.equal((await call('bord?b=' + kode)).data.skaerm, true);
   await call('vist', { body: { code: kode } }); assert.equal((await call('bord?b=' + kode)).data.shown, s.final.at);
   assert.equal(s.sendt, null); await studie('aabn'); assert.equal((await studie('ord', { tid: 'vrøvl' })).status, 400);
