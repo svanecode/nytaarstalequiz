@@ -51,7 +51,13 @@ function fund() {
   const s = term.toLowerCase().trim(), l = s ? ORD.filter(m => m.name.toLowerCase().includes(s) || m.forms.some(f => f.includes(s))).slice(0, 12) : ORD.filter(m => m.type === HUL[Math.max(0, hul)].type);
   return l.length ? l.map(m => `<div>${maerkat(m.type)}${vare(m)}</div>`).join('') : '<p>Det ord har vi ikke. Prøv et andet.</p>';
 }
-const saetning = (n, id, knap) => { const l = linje(n, id); return `${esc(l.foer)}${id ? `${esc(l.foran)}<${knap ? `button data-a="ret" data-n="${n}" aria-label="${esc(l.ord)}, ${prisen(l.type)}. Byt ordet"` : 'b'} class="gaet ${l.type}">${esc(l.ord)}</${knap ? 'button' : 'b'}>` : '<i class="hul" role="img" aria-label="hul"></i>'}${esc(l.slut)}`; };
+/** Tegnene lige op ad ordet følger med det ned på næste linje. Ellers kan punktummet stå alene. */
+const saetning = (n, id, knap) => {
+  const l = linje(n, id), [, foer, op] = /^(.*?)(\S*)$/.exec(l.foer), [, ned, slut] = /^(\S*)(.*)$/.exec(l.slut);
+  if (!id) return `${esc(l.foer)}<span class="sammen"><i class="hul" role="img" aria-label="hul"></i>${esc(ned)}</span>${esc(slut)}`;
+  const ord = knap ? `<button data-a="ret" data-n="${n}" aria-label="${esc(l.ord)}, ${prisen(l.type)}. Byt ordet" class="gaet ${l.type}">${esc(l.ord)}</button>` : `<b class="gaet ${l.type}">${esc(l.ord)}</b>`;
+  return `${esc(foer)}${esc(l.foran)}<span class="sammen">${esc(op)}${ord}${esc(ned)}</span>${esc(slut)}`;
+};
 const selskab = () => me.code ? `<div class="indbyd"><span>${esc(bord?.name ?? 'Jeres bord')} <b>${esc(me.code)}</b></span><button class="link" data-a="del">Inviter</button></div>` : '';
 function pak() {
   const v = fordel(me.picks); if (!byt && !svarer) hul = v.indexOf(null); const slut = hul < 0, t = slut ? '' : HUL[hul].type, d = document.body.dataset; d.trin = t; d.vis = soeger ? 'soeg' : slut ? 'faerdig' : 'skriv'; $('[name=theme-color]').content = t === 'kanon' && !soeger ? '#1023ae' : '#fbf5e5'; saet(under, '');
