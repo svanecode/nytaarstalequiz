@@ -1,6 +1,6 @@
 # Nytårstalequiz
 
-Selskabsleg til kongens nytårstale 31. december 2026 kl. 18.00. Hver gæst pakker ti ord som fyrværkeri. Siger kongen ordet, ryger det til vejrs på telefonen.
+Selskabsleg til kongens nytårstale 31. december 2026 kl. 18.00. Hver gæst vælger ti ord. Siger kongen et af dem, ruller det ud af munden på ham på telefonen, og gæsten får point. Flest point vinder.
 
 | Side | Adresse | Adgang |
 |---|---|---|
@@ -25,18 +25,18 @@ Brug Chrome på en computer, der ikke går i dvale. Studiet starter og stopper s
 
 ## Med og uden fælles skærm
 
-- **Uden:** Telefonerne klarer det hele. Efter talen trykker alle Åbn resultatet, helst samtidig. Kassen gøres op ord for ord, lige længe på alle telefoner, vinderens telefon bliver et skilt, og den med flest fusere får talen på sin.
+- **Uden:** Telefonerne klarer det hele. Efter talen trykker alle Åbn resultatet, helst samtidig. Ordene tælles op ét for ét, lige længe på alle telefoner, og til sidst bliver vinderen et skilt på dem alle.
 - **Med:** Åbn `/tv` på skærmen, og tast bordkoden. Fra da af venter bordets telefoner med resultatet, til finalen har vist vinderen. Det sker kun ved et vindue på mindst 800 punkter, så en telefon på siden ikke tæller. Gæster kan altid vælge at se resultatet på telefonen, og bordet kan slå skærmen fra igen.
 - **Hver for sig:** Alle sidder ved samme bord via linket. Den, der ser talen et andet sted, kan stille sin egen forsinkelse.
 
 ## Regler
 
-- 5 stjernekastere til 1 point, 3 raketter til 3 og 2 kanonslag til 10.
+- 5 ord, han nok siger, til 1 point. 3, han måske siger, til 3. 2, han næppe siger, til 10. I koden hedder de `stjerne`, `raket` og `kanon`.
 - Kun hele ord i de viste former tæller. »NATO-landene« er ikke »NATO«.
-- Den med flest fusere holder talen, dog aldrig vinderen. Fulde kasser går forud. Ved lighed: færrest point, derefter den, der kom sidst.
-- Er billedet bagud, kan bordet forsinke sit fyrværkeri og resultatet med op til 120 sekunder.
+- Flest point vinder. Står flere lige, deler de sejren.
+- Er billedet bagud, kan bordet forsinke ordene og resultatet med op til 120 sekunder.
 
-Ordene står i `public/ord.js`, ét pr. linje. Tallet yderst er odds fra bookmakerne eller et skøn og afgør kun ordets type. Ret ikke et ords navn, når folk har pakket.
+Ordene står i `public/ord.js`, ét pr. linje. Tallet yderst er odds fra bookmakerne eller et skøn og afgør kun ordets type. Ret ikke et ords navn, når folk har valgt.
 
 ## Opsætning
 
@@ -52,6 +52,6 @@ Et skub til `main` går direkte i drift på Vercel. Andre grene giver kun en for
 
 ## Teknik
 
-Statiske sider, én funktion og Postgres. Telefonen er `app.js`, `kasse.js`, `telefonhimmel.js` og `streg.js`, som er alfabetet, stjernekasteren skriver med. Den fælles skærm er `tv.js`, `gade.js`, `finale.js` og `lyd.js`. Studiets browser sender lyden direkte til ElevenLabs med en engangsnøgle og sender kun fundne ord og sendetiden til serveren. `sendetid.js` afgør, hvornår kongen taler, og `server/tale.js` henter den skrevne tale. Telefonerne henter status hvert tredje sekund under talen. Svaret er ens for alle og mellemlagres, og hver telefon regner selv point og landsplacering ud. Forbindelsen til databasen er krypteret, men certifikatet kontrolleres ikke (`sslmode=no-verify`).
+Statiske sider, én funktion og Postgres. Telefonen er `app.js`, `konge.js`, som tegner kongen og båndet med ordet, og `papir.js`, som er konfettien. Den fælles skærm er `tv.js`, `gade.js`, `finale.js` og `lyd.js`. Studiets browser sender lyden direkte til ElevenLabs med en engangsnøgle og sender kun fundne ord og sendetiden til serveren. `sendetid.js` afgør, hvornår kongen taler, og `server/tale.js` henter den skrevne tale. Telefonerne henter status hvert tredje sekund under talen. Svaret er ens for alle og mellemlagres, og hver telefon regner selv point og landsplacering ud. Forbindelsen til databasen er krypteret, men certifikatet kontrolleres ikke (`sslmode=no-verify`).
 
 `DATABASE_URL=… npm start`, `npm test` og `npm run test:browser`. Testene sletter tabellerne i den database, de får, så brug aldrig driftsdatabasen. Browsertesten efterligner lydtjenesten og siger derfor intet om, hvor godt den hører dansk.

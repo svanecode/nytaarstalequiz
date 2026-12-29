@@ -1,6 +1,6 @@
 // Den fælles skærm er et tilvalg. Før talen er den en invitation, under talen en gade der lyser op, og bagefter kører den finalen.
 import { ORD, TYPER, BY_ID, UDVALGT } from './ord.js';
-import { $, esc, api, stil, nu, countdown, stilling, tale } from './common.js';
+import { $, esc, api, stil, nu, countdown, stilling, foerer } from './common.js';
 import { gade, ro } from './gade.js';
 import { finale } from './finale.js';
 import { lyd } from './lyd.js';
@@ -22,8 +22,8 @@ function lobby() {
   }
 }
 function live() {
-  huse(); const hvem = id => bord.players.filter(p => p.picks?.includes(id)), syn = status.live.filter(x => x.at + bord.delay * 1000 <= nu() && BY_ID.has(x.id)), sidst = syn.filter(x => hvem(x.id).length).at(-1), ids = new Set(syn.map(x => x.id)), rang = stilling(bord.players, ids), n = nu() - bord.delay * 1000, slut = status.sendt?.slut && status.sendt.slut <= n, begyndt = syn.length || status.sendt?.start <= n;
-  tegnMain(`<div class="live"><h1>${sidst && !slut ? esc(BY_ID.get(sidst.id).name) : slut ? 'Kongen er færdig' : begyndt ? 'Kongen taler' : 'Klar til talen'}</h1><p>${slut ? 'Vi tæller op efter den skrevne tale. Om lidt kører finalen her.' : sidst ? `sagde han. ${esc(hvem(sidst.id).slice(0, 5).map(p => p.name).join(', '))} har lys i vinduet.` : 'Skift til talen. Fyrværkeriet er på telefonerne, og finalen kører her bagefter.'}</p></div>`);
+  huse(); const hvem = id => bord.players.filter(p => p.picks?.includes(id)), syn = status.live.filter(x => x.at + bord.delay * 1000 <= nu() && BY_ID.has(x.id)), sidst = syn.at(-1), har = sidst ? hvem(sidst.id) : [], antal = har.length > 4 ? `${har.slice(0, 3).map(p => p.name).join(', ')} og ${har.length - 3} til` : har.map(p => p.name).join(', ').replace(/, ([^,]*)$/, ' og $1'), ids = new Set(syn.map(x => x.id)), rang = stilling(bord.players, ids), n = nu() - bord.delay * 1000, slut = status.sendt?.slut && status.sendt.slut <= n, begyndt = syn.length || status.sendt?.start <= n;
+  tegnMain(`<div class="live"><h1>${sidst && !slut ? esc(BY_ID.get(sidst.id).name) : slut ? 'Kongen er færdig' : begyndt ? 'Kongen taler' : 'Klar til talen'}</h1><p>${slut ? 'Vi tæller op efter den skrevne tale. Om lidt kører finalen her.' : sidst ? `sagde han. ${antal ? `${TYPER[BY_ID.get(sidst.id).type].point} point til ${esc(antal)}.` : 'Det havde ingen.'}` : 'Skift til talen. Ordene kommer på telefonerne, mens kongen siger dem, og finalen kører her bagefter.'}</p>${rang[0]?.point ? `<p><b>${esc(foerer(rang))}</b></p>` : ''}</div>`);
   for (const p of rang) { const h = v.husFor(p.id); h.antal = null; h.lyst = p.ramt.map(id => BY_ID.get(id).type); h.over = h.w < 48 ? null : p.point; } v.flag = new Set(rang[0]?.point ? rang.filter(p => p.point === rang[0].point).slice(0, 4).map(p => p.id) : []);
   if (set && !ro.matches) for (const x of syn) if (!set.has(x.id)) for (const p of hvem(x.id).slice(0, 5)) { const h = v.husFor(p.id), t = BY_ID.get(x.id).type; v.raket(h.x + h.w / 2, h.spids, h.x + h.w / 2, 260, .8, t, (a, b) => { v.brist(a, b, 120, 420, [t, 'glo'], 1.6); v.blink(.3, a, b, t); }); } set = ids;
 }
@@ -35,15 +35,14 @@ function meld({ scene, tekst }) {
   $('#hoer').textContent = tekst ?? ''; html = null;
   if (scene === 'klar') { const n = slags(); braendt = false; main.innerHTML = `<div class="start"><h1>Kongen har talt</h1><p>${n ? `${n === 1 ? 'Ét stykke' : n + ' slags'} fyrværkeri gik af. Skru op for lyden.` : 'Skru op for lyden, og håb.'}</p>${demo ? '<p>Øvefinale med talen fra 2025 og ét kanonslag oveni.</p>' : ''}<button class="lunte" data-a="go">Tænd lunten</button></div>`; knapper([]); }
   else if (scene === 'lunte') koerer();
-  else if (scene === 'vinder') { vist(); knapper([['om', 'Vis igen']]); main.innerHTML = show.syndebuk ? '<div class="videre"><button class="lunte" data-a="tale">Hvem holder talen?</button></div>' : ''; }
-  else if (scene === 'tale') { main.innerHTML = `<div class="taler" style="--s:37"><h1>${esc(show.syndebuk.name)} har ordet</h1><p>${esc(tale(show.syndebuk))}</p></div>`; for (let s = 36, e = $('.taler'); s > 20 && e.offsetHeight > (v.bund - 250) * innerWidth / v.W; s--) e.style.setProperty('--s', s); knapper([['om', 'Vis igen']]); }
+  else if (scene === 'vinder') { vist(); knapper([['om', 'Vis igen']]); main.innerHTML = ''; }
   else main.innerHTML = '';
 }
 function forbered() { v.sætHuse(bord.players); for (const h of v.huse) { h.vokset = 1; h.slukket = false; } show = finale(v, bord.players, status.final.hits, meld); show.klar(); }
 function afbryd() { if (!show) return; if (show.koerer) show.pause(); show = null; v.ryd(); v.moerk = 0; v.lygte = null; v.gry = 0; v.kam = 0; v.udenTal = false; v.lunteTid = null; v.flag = new Set(); huse.n = null; huse.kendte = null; knapper([]); html = null; set = null; lyd.fortsaet(); }
-const klik = { go() { if (braendt) return; lyd.start(); braendt = true; $('.start').classList.add('brandt'); show.go(); }, pause() { show.pause(); koerer(); }, slut() { show.slut(); }, tale() { show.tale(); knapper([]); }, om() { v.gry = 0; for (const h of v.huse) h.slukket = false; show.klar(); } };
+const klik = { go() { if (braendt) return; lyd.start(); braendt = true; $('.start').classList.add('brandt'); show.go(); }, pause() { show.pause(); koerer(); }, slut() { show.slut(); }, om() { v.gry = 0; for (const h of v.huse) h.slukket = false; show.klar(); } };
 document.addEventListener('click', e => { const k = e.target.closest('[data-a]'); if (k) { klik[k.dataset.a](); k.blur(); } });
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === ' ' && !e.target.closest?.('button')) { e.preventDefault(); ($('[data-a=pause]') ?? $('[data-a=go]') ?? $('[data-a=tale]') ?? $('[data-a=om]'))?.click(); } if (e.key === 'ArrowRight' && show?.koerer) { e.preventDefault(); show.næste(); } });
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === ' ' && !e.target.closest?.('button')) { e.preventDefault(); ($('[data-a=pause]') ?? $('[data-a=go]') ?? $('[data-a=om]'))?.click(); } if (e.key === 'ArrowRight' && show?.koerer) { e.preventDefault(); show.næste(); } });
 let vent; const vaagn = () => { document.body.classList.remove('stille'); clearTimeout(vent); vent = setTimeout(() => document.body.classList.add('stille'), 3500); }; for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, vaagn); vaagn();
 
 // Lunten løber fra knappen, gennem himlen og ned bag tagene.
@@ -79,7 +78,7 @@ const ur = () => { const u = $('#ur'); if (u) { const t = countdown(status.lock 
 let sidst = 0, snit = 16, nr = 0;
 function billede(ts) {
   const ms = sidst ? ts - sidst : 16, d = Math.min(.1, ms / 1000); sidst = ts;
-  if (++nr > 60 && ms < 250) { snit = snit * .96 + ms * .04; if (snit > 34 || snit > 21 && ['kort', 'klar', 'fusere', 'tale'].includes(show?.scene ?? 'klar')) { v.ned(); snit = 16; nr = -40; } }
+  if (++nr > 60 && ms < 250) { snit = snit * .96 + ms * .04; if (snit > 34 || snit > 21 && ['kort', 'klar'].includes(show?.scene ?? 'klar')) { v.ned(); snit = 16; nr = -40; } }
   if (show) { show.skridt(d); v.tegn(o => { if (show.scene === 'klar' || show.scene === 'lunte') lunte(o); show.over(o); }); } else { v.skridt(d); v.tegn(); }
   requestAnimationFrame(billede);
 }

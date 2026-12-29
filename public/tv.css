@@ -14,9 +14,6 @@ p { margin: 0 0 .5em; } button { font: inherit; color: inherit; cursor: pointer;
 .lobby { display: flex; gap: calc(var(--u) * 44); align-items: flex-start; } .lobby h1 { font-size: calc(var(--u) * 58); } .lobby p { margin-bottom: .35em; }
 .qr { flex: none; width: calc(var(--u) * 312); padding: calc(var(--u) * 10); background: #fff; } .qr svg { display: block; width: 100%; height: auto; }
 .kode { font: 900 calc(var(--u) * 92)/1 Smal, sans-serif; letter-spacing: .06em; color: var(--gul); }
-.taler h1 { font-size: calc(var(--u) * 66); margin-bottom: .22em; } .taler p { font-size: calc(var(--u) * var(--s, 31)); line-height: 1.36; font-weight: 600; margin: 0; }
-.taler { animation: frem 1.2s 1.4s both; } @keyframes frem { from { opacity: 0; } }
-.videre { position: absolute; top: calc(var(--u) * 252); left: 0; right: 0; text-align: center; animation: frem .5s 5s both; }
 #styr { position: fixed; right: calc(var(--u) * 64); top: calc(var(--u) * 36); display: flex; gap: 8px; transition: opacity .4s; } body.stille #styr:not(:focus-within) { opacity: 0; } body.stille { cursor: none; }
 #styr button { min-height: 44px; padding: 0 16px; border: 1px solid #ffffff66; border-radius: 6px; background: var(--nat); font-size: 16px; font-weight: 700; }
 .skjult { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

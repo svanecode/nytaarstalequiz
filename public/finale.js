@@ -1,17 +1,16 @@
 // Finalen: forløbet oven på gaden. Hver scene har en varighed og regnes ud fra showets egen tid, så pause, spring og langsomme maskiner ikke kan bringe den ud af takt.
 import { TYPER, BY_ID } from './ord.js';
-import { stilling, taber, fejlskud } from './common.js';
+import { stilling } from './common.js';
 import { FARVE, blød, ud3, ro } from './gade.js';
 import { lyd } from './lyd.js';
 const klem = v => v < 0 ? 0 : v > 1 ? 1 : v;
 export const og = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' og ' + l.at(-1);
 const del = (l, n) => Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, i * n + n));
 
-/** meld({ scene, tekst }) kaldes ved hver ny scene, så siden kan vise knapper, talen og tekst til skærmlæsere. */
+/** meld({ scene, tekst }) kaldes ved hver ny scene, så siden kan vise knapper og tekst til skærmlæsere. */
 export function finale(v, players, hits, meld) {
-  const hvem = id => players.filter(p => p.picks?.includes(id)), rang = stilling(players, hits), topPoint = rang[0]?.point ?? 0, vindere = topPoint ? rang.filter(p => p.point === topPoint) : [], syndebuk = rang.length > 1 ? taber(rang) : null;
+  const hvem = id => players.filter(p => p.picks?.includes(id)), rang = stilling(players, hits), topPoint = rang[0]?.point ?? 0, vindere = topPoint ? rang.filter(p => p.point === topPoint) : [];
   const alle = [...new Set(players.flatMap(p => p.picks ?? []))], ramt = hits.filter(id => alle.includes(id)), type = id => BY_ID.get(id).type, navn = id => BY_ID.get(id).name;
-  const misset = alle.filter(id => !hits.includes(id)), O = Object.keys(TYPER), fusere = misset.sort((a, b) => O.indexOf(type(b)) - O.indexOf(type(a)) || hvem(b).length - hvem(a).length).slice(0, 6), antalFusere = players.reduce((a, p) => a + (p.picks ?? []).filter(id => !hits.includes(id)).length, 0);
   const pts = new Map(players.map(p => [p.id, 0])), midt = () => (64 + v.tårnX - 62) / 2;
   let nr = -1, t = 0, koerer = false, kø = [], S = null, urMaal = 0; const scener = [];
   const efter = (s, f) => kø.push({ ved: t + s, f }), pan = x => (x / v.W * 2 - 1) * .7;
@@ -57,23 +56,6 @@ export function finale(v, players, hits, meld) {
       }, slut() { v.moerk = 0; this.ord.forEach(v.slip); } };
   }
   function stjernegnist(g, x, y) { const n = Math.floor(t * 40); for (let i = 0; i < 9; i++) { const a = Math.sin(i * 77 + n * 3.1) * 3.14, r = 14 + (i * 11 + n * 7) % 48; g.strokeStyle = i % 2 ? '#fff3c4' : '#ffb347'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.stroke(); } }
-  const D = .85, fejl = fejlskud(players, hits), fuserScene = { id: 'fusere', sek: 1.4 + fusere.length * D + 3, tekst: `Fuserne: ${fusere.map(navn).join(', ')}. ${fejl.join(' ')}`,
-    start() { v.udenTal = true; this.kol = fusere.length > 4 ? Math.ceil(fusere.length / 2) : fusere.length; fusere.forEach((id, i) => { efter(.9 + i * D, () => lyd.fuser(i % 2 ? .4 : -.4)); efter(1.32 + i * D, () => v.puf(v.W / 2 + (this.plads(i)[0] - v.W / 2) * .35, 270, 40)); }); },
-    plads(i) { const r = i / this.kol | 0, n = Math.min(this.kol, fusere.length - r * this.kol), b = (v.W - 110) / this.kol; return [v.W / 2 + (i % this.kol - (n - 1) / 2) * b, v.H - 205 + r * 98, b - 26, [-.12, .07, -.05, .13, .06, -.1, .11, -.07][i]]; },
-    frame() { v.kam = 218 * blød(t / 1.6) * (1 - blød((t - this.sek + 1) / 1)); },
-    over(o) {
-      const ud = klem((this.sek - .5 - t) / .5), a = blød(t / .3) * ud, stil = ro.matches, g = o.g, ned0 = .95, top = 290;
-      o.tekst('Fuserne', 64, 116, 88, { op: a, midt: false, vægt: 900 }); o.tekst(fejl[0] ?? (antalFusere === 1 ? 'Ét stykke blev fugtigt.' : `${antalFusere} stykker blev fugtige.`), 64, 158, 31, { op: a, max: v.W - 128, midt: false, font: 'Tekst', vægt: 650 }); if (fejl[1]) o.tekst(fejl[1], 64, 198, 31, { op: a * blød((t - 1.4) / .3), midt: false, font: 'Tekst', vægt: 650, max: v.W - 128 });
-      fusere.forEach((id, i) => {
-        const q = t - .9 - i * D; if (q < 0) return; const [X, Y, B, R] = this.plads(i), pas = (s, b) => Math.min(s, s * b / v.bredde(navn(id), s, 'Smal', 900)), s0 = pas(84, 760), s1 = pas(50, B), ned = stil ? 1 : klem((q - ned0) / .42), x = v.W / 2 + (X - v.W / 2) * (.35 + .65 * ned); let y, r = R, s = s1;
-        if (ned >= 1) y = Y; else if (q < .42) { y = v.H + 30 + (top - v.H - 30) * ud3(q / .42); r = 0; s = s0; } else if (q < ned0) { y = top + Math.sin((q - .42) * 38) * 3 + (q - .42) ** 2 * 30; r = 0; s = s0; } else { y = top + 8 + (Y - top - 8) * ned * ned; r = R - (1 - ned) * .5 * Math.sign(R) * Math.sin(ned * 3); s = s0 + (s1 - s0) * ned; }
-        const hop = q > ned0 + .42 && q < ned0 + .62 && !stil ? -Math.sin((q - ned0 - .42) / .2 * Math.PI) * 9 : 0, kulde = klem((q - .4) / .5);
-        if (q < .62 && !stil) for (let k = 0; k < 7; k++) { g.fillStyle = k % 2 ? '#ffb347' : '#8b8f9a'; g.globalAlpha = (1 - q / .62) * ud; g.fillRect(x + Math.sin(k * 9 + t * 60) * 9, y + 14 + k * 9, 3.5, 6); }
-        g.save(); g.translate(x, y + hop); g.rotate(stil ? 0 : r); o.tekst(navn(id), 0, 0, s0, { skala: s / s0, op: ud * (stil ? klem(q / .3) : 1), farve: kulde >= 1 ? '#a3a7b1' : kulde > .5 ? '#c4b98f' : FARVE[type(id)], vægt: 900 }); g.restore();
-        if (ned >= 1) o.tekst(navne(id, B, 23), X, Y + 29, 23, { op: klem((q - 1.4) / .25) * ud, font: 'Tekst', vægt: 650, farve: '#e8eaf0', max: B + 14 });
-      });
-    }, slut() { v.kam = 0; v.udenTal = false; } };
-
   // Tolv slag. For hvert slag slukkes et hus nedefra. Den sidste med lys har vundet.
   const andre = rang.filter(p => !vindere.includes(p)).reverse(), slagtid = Array.from({ length: 12 }, (_, i) => 2 + i * .55 + (i > 8 ? (i - 8) * .2 : 0) + (i > 10 ? .4 : 0)), iSlag = andre.map((_, i) => andre.length < 11 ? 10 - Math.round((andre.length - 1 - i) * Math.min(2.5, 9 / Math.max(1, andre.length - 1))) : Math.floor(i * 11 / andre.length));
   const midnat = { id: 'midnat', sek: slagtid[11] + .02, tekst: 'Rådhusuret slår tolv. Den sidste med lys i vinduerne har vundet.',
@@ -100,15 +82,8 @@ export function finale(v, players, hits, meld) {
     frame() { if (vindere.length && t > this.næste) { this.næste = t + 3.4; const x = 120 + Math.random() * (v.W - 240); lyd.fløjt(.7, pan(x)); v.raket(x, v.bund - 150, x + 20, 90 + Math.random() * 60, .8, 'glo', (a, b) => { v.brist(a, b, 90, 420, ['stjerne', 'glo'], 1.9); v.blink(.3, a, b, 'stjerne'); lyd.brag(0, pan(a)); }); } },
     over(o) {
       const B = v.tårnX - 140; if (!vindere.length) { const a = blød(t / .3); o.tekst('Ikke ét ord gik af', midt(), 200, 118, { op: a, max: B, vægt: 900 }); o.tekst('Hele gaden er mørk. Kongen vandt.', midt(), 258, 34, { op: a, font: 'Tekst', vægt: 650 }); return; }
-      const w = this.ord.at(-1); o.tekst(vindere.length > 3 ? `${vindere.length} gæster med ${topPoint} point` : `${topPoint} point${vindere.length > 1 ? ' til hver' : ' og gadens bedste kasse'}`, midt(), w.y + w.s * .42 + 44, 40, { op: blød((t - .8) / .3), font: 'Tekst', vægt: 750, max: B });
+      const w = this.ord.at(-1); o.tekst(vindere.length > 3 ? `${vindere.length} gæster med ${topPoint} point` : `${topPoint} point${vindere.length > 1 ? ' til hver' : ' og aftenens bedste ord'}`, midt(), w.y + w.s * .42 + 44, 40, { op: blød((t - .8) / .3), font: 'Tekst', vægt: 750, max: B });
     }, slut() { this.ord?.forEach(v.slip); } };
-
-  const lygte = { id: 'lygte', sek: 6.6, tekst: syndebuk && `${syndebuk.name} har flest fusere og holder talen`,
-    start() { for (const h of v.huse) h.slukket = false; v.flag = new Set(); const h = v.husFor(syndebuk.id); this.mål = [h.x + h.w / 2, v.bund - 62]; for (let i = 0; i < 9; i++) efter(.3 + i * i * .04, lyd.tik); efter(3.55, () => { lyd.brag(.35, pan(this.mål[0])); h.hop = 1; h.hopFarve = '#fff'; }); },
-    frame() { v.moerk = .8 * blød(t / .5); const q = blød((t - .2) / 3.2), [x, y] = this.mål; v.lygte = { x: x + (ro.matches ? 0 : Math.sin(q * 9.4) * (1 - q) * v.W * .52), y: y - (1 - q) * 26, r: 84 + 14 * blød((t - 3.4) / .2) }; },
-    over(o) { const B = v.tårnX - 140, n = (syndebuk.picks ?? []).length; o.tekst('Hvem holder talen?', midt(), 214, 118, { op: blød(t / .3) * klem((3.5 - t) / .15), vægt: 900, max: B }); o.tekst(syndebuk.name, midt(), 214, 150, { op: blød((t - 3.55) / .18), vægt: 900, max: B }); o.tekst(n ? `${n - syndebuk.ramt.length} ud af ${n} var fusere` : 'mødte op med tom kasse', midt(), 276, 40, { op: blød((t - 4.1) / .3), font: 'Tekst', vægt: 750 }); },
-    slut() { v.moerk = 0; v.lygte = null; } };
-  const taleScene = { id: 'tale', sek: Infinity, start() { v.ordene = []; v.flag = new Set(); }, frame() { v.gry = blød(t / 3); v.moerk = .6 * (1 - blød(t / 2)); urMaal = 1895; v.ur = 1440 + 455 * blød(t / 3); } }; // Morgenen efter, fem minutter over halv otte.
 
   // ---------- Program ----------
   const st = k => ramt.filter(x => type(x) === k), pr = (n, a, b) => n <= a ? 1 : n <= b ? 2 : 3, budget = (n, sek, loft, gulv) => Math.max(gulv, Math.min(sek, loft / Math.max(1, n)));
@@ -117,23 +92,22 @@ export function finale(v, players, hits, meld) {
   { const s = st('stjerne'), l = del(s, pr(s.length, 4, 8)); if (l.length) scener.push(kort('Først stjernekasterne', '1 point stykket. Kan holdes i hånden.'), ...l.map(x => salve(x, budget(l.length, x.length > 1 ? 2.8 : 2.4, 10, 2.2)))); }
   { const s = st('raket'), l = del(s, pr(s.length, 3, 6)); if (l.length) scener.push(kort('Så raketterne', () => `3 point stykket. ${fører()}`), ...l.map(x => salve(x, budget(l.length, x.length > 1 ? 4 : 3.7, 12, 3.3)))); }
   { const k = st('kanon'), n = Math.max(0, k.length - 3); if (k.length) scener.push(kort(k.length === 1 ? 'Så er der ét kanonslag' : 'Så er det kanonslagene', `10 point${k.length > 1 ? ' stykket' : ''}. Tag hunden ind.`, 2.5), ...del(k.slice(0, n), 3).map(x => salve(x, 4.4)), ...k.slice(n).map((x, i, a) => kanon(x, a.length > 1 && i < a.length - 1 ? 5 : 6.8))); else if (ramt.length) scener.push(kort('Ingen kanonslag gik af', 'Hunden siger tak.', 2.2)); }
-  if (fusere.length) scener.push(fuserScene); if (vindere.length && players.length > 1) scener.push(midnat); scener.push(vinder); if (syndebuk) scener.push(lygte, taleScene);
+  if (vindere.length && players.length > 1) scener.push(midnat); scener.push(vinder);
   const iv = scener.indexOf(vinder), skud = scener.filter(s => s.ids).length, rækkefølge = scener.flatMap(s => s.ids ?? []); let brugt = 0;
 
   function skift(til) {
-    S?.slut?.(); kø = []; nr = til; S = scener[nr]; t = 0; if (S.ids) urMaal = 1380 + 55 * ++brugt / skud; if (S.id === 'fusere') urMaal = 1439; if (S.id === 'midnat') urMaal = 1440; S.start?.(); meld?.({ scene: S.id, tekst: S.tekst });
+    S?.slut?.(); kø = []; nr = til; S = scener[nr]; t = 0; if (S.ids) urMaal = 1380 + 55 * ++brugt / skud; if (S.id === 'midnat') urMaal = 1440; S.start?.(); meld?.({ scene: S.id, tekst: S.tekst });
   }
   // Springes en scene over, før gnisterne nåede ned, tælles dens point med alligevel.
   const facit = (p, id) => rækkefølge.slice(0, rækkefølge.indexOf(id) + 1).filter(x => p.picks?.includes(x)).length;
   const gør = () => S?.ids?.forEach(id => { const p = hvem(id)[0]; if (v.husFor(p.id).lyst.length < facit(p, id)) gem(id, false); });
   const api = {
-    get scene() { return S?.id ?? 'klar'; }, get tid() { return t; }, get koerer() { return koerer; }, scener, syndebuk, vindere, længde: scener.slice(0, iv).reduce((a, s) => a + s.sek, 0),
+    get scene() { return S?.id ?? 'klar'; }, get tid() { return t; }, get koerer() { return koerer; }, scener, vindere, længde: scener.slice(0, iv).reduce((a, s) => a + s.sek, 0),
     klar() { S = null; nr = -1; kø = []; brugt = 0; koerer = false; v.ryd(); v.flag = new Set(); for (const p of players) { pts.set(p.id, 0); Object.assign(v.husFor(p.id), { lyst: [], over: null, hop: 0 }); } const d = new Date(); urMaal = v.ur = (d.getHours() * 60 + d.getMinutes()) % 1380; meld?.({ scene: 'klar', tekst: '' }); },
     go() { koerer = true; urMaal = 1380; for (const p of players) v.husFor(p.id).over = 0; skift(0); },
     pause() { koerer = !koerer; koerer ? lyd.fortsaet() : lyd.pause(); },
     næste() { if (S && S.sek !== Infinity) { gør(); skift(nr + 1); } },
     slut() { if (!S || nr >= iv) return; if (!koerer) api.pause(); gør(); S.slut?.(); while (++nr < iv) { S = scener[nr]; gør(); } S = null; v.ryd(); v.lunteTid = null; for (const p of andre) v.husFor(p.id).slukket = true; skift(iv); },
-    tale() { v.ryd(); skift(iv + 1); },
     skridt(d) { if (koerer) { t += d; const nu = kø.filter(k => k.ved <= t); kø = kø.filter(k => k.ved > t); nu.forEach(k => k.f()); S.frame?.(d); if (t >= S.sek) skift(nr + 1); v.ur += (urMaal - v.ur) * (1 - Math.exp(-d * 1.6)); v.skridt(d); } else if (!S) v.skridt(d); },
     over(o) {
       S?.over?.(o); if (v.navne || !S || !['kort', 'ord', 'kanon'].includes(S.id)) return; // Er husene for smalle til navne, står de tre forreste på gaden.

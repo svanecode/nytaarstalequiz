@@ -11,14 +11,14 @@ Hed kort Kongens fyrværkeri. Afløser Hofbookmakeren. Andreas ønskede samme da
 | Facit | Live-point er foreløbige. Den skrevne tale afgør. |
 | Fælles skærm | Tilvalg. Spillet skal virke både med og uden. Uden skærm kører finalen på telefonerne. Med skærm holder de resultatet tilbage, til finalen er kørt. |
 | Forsinkelse | Fælles for bordet, men en gæst, der ser talen et andet sted, kan have sin egen. |
-| Udtryk | Telefonen er én papkasse, der pakkes, lukkes, åbnes og tømmes. Den fælles skærm er en gade, hvor hvert hus er en gæst. |
+| Udtryk | Papkassen er afløst af én geometrisk konge i kobolt, rød og gul. Når han siger et ord, ruller det ud af munden på ham. Andreas valgte retningen 29. december 2026 blandt ni forslag og pakken »Bordet«. Den fælles skærm er endnu den gamle gade. |
+| Tale til taberen | Droppet af Andreas 29. december 2026. Der skal være mere fokus på, at nogen vinder, og på ordene, mens de bliver sagt. Derfor viser telefonen hvert hørt ord og hvem der fører, og finalen slutter med vinderen. |
 | Navn og adresse | Nytårstalequiz på nytaarstalequiz.dk, købt 29. december 2026. |
 | Landet | Kun placering. Ingen navne eller titler. |
 | Raketter | Udvalget måles mod talerne i 2024 og 2025. 7 og 6 af 14 ramte, mod 3 og 2 før. Det er valgt med facit i hånden, så regn med lidt færre. |
-| Taleren | Flest fusere, dog aldrig en vinder eller en tom kasse. Fulde kasser går forud, så talen har noget at tale om. |
 | Start og stop | Studiet starter og stopper selv. Andreas bad om det 29. december 2026. Selve reglerne er Claudes valg: pause før start, »Gud bevare Danmark« som slut. Alt kan rettes bagefter uden tab. |
 | Afgørelsen | Forbliver ét tryk af et menneske, fordi den gælder alle borde. |
 | Kanonslag | Syv tænkelige og syv til grin. Ingen af de 14 ramte i 2024 og 2025. Forslag fra generalprøven, ændret før nogen havde pakket. |
-| Finalen | Cirka 50 sekunder før vinderen på den fælles skærm mod 88 før. På telefonen lige lang for alle, så ingen kasse røber vinderen. |
+| Finalen | Cirka 45 sekunder før vinderen på den fælles skærm mod 88 først. Scenen med fuserne er ude. På telefonen lige lang for alle, så ingen kasse røber vinderen. |
 | Gemt | Telefonen siger først gemt, når serveren har kvitteret. Indtil da ligger kassen på telefonen. |
 | Database | Nye tabelnavne, så Hofbookmakerens tabeller ikke røres. |

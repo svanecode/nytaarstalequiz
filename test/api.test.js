@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import pg from 'pg';
-import { createApi } from '../server/api.js'; import { hentTale, udTale } from '../server/tale.js'; import { find } from '../public/match.js'; import { ORD, BY_ID, TYPER, UDVALGT } from '../public/ord.js'; import { stilling, taber, tale, plads, bland, fejlskud } from '../public/common.js';
+import { createApi } from '../server/api.js'; import { hentTale, udTale } from '../server/tale.js'; import { find } from '../public/match.js'; import { ORD, BY_ID, TYPER, UDVALGT } from '../public/ord.js'; import { stilling, foerer, plads, bland } from '../public/common.js';
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL }), PIN = 'en-lang-studiekode';
 let shift = 0, server, base; const start = new Date('2026-12-30').getTime();
 const raw = (path, { token, body, ip } = {}) => fetch(base + path, { method: body ? 'POST' : 'GET', headers: { ...(token && { Authorization: 'Bearer ' + token }), ...(ip && { 'x-real-ip': ip }) }, body: body && JSON.stringify(body) });
@@ -20,20 +20,12 @@ test('kun hele ord i de viste former tæller, i den rækkefølge de bliver sagt'
   for (const id of ['nato', 'mor', 'krig']) assert.ok(!r.includes(id), id);
   assert.deepEqual(g('Fred og krig'), ['fred', 'krig']); assert.deepEqual(g(''), []);
 });
-test('taberen er den med flest fusere, men aldrig vinderen', () => {
-  const p = [{ id: 1, name: 'A', picks: ['mors-dreng', 'told'] }, { id: 2, name: 'B', picks: ['krig', 'fred'] }, { id: 3, name: 'C', picks: ['krig', 'aura', 'nato'] }];
-  const r = stilling(p, ['mors-dreng', 'krig', 'fred']); assert.deepEqual(r.map(x => [x.name, x.point]), [['A', 10], ['B', 2], ['C', 1]]); assert.equal(taber(r).name, 'C'); assert.match(tale(r[2]), /»Aura«/);
-  assert.equal(taber(stilling(p, [])), null, 'ingen taber, når alle står lige');
-  const tom = { id: 9, name: 'Tom', picks: [] }, halv = { id: 8, name: 'Halv', picks: ['told'] };
-  assert.equal(taber(stilling([...p, tom, halv], ['mors-dreng', 'krig', 'fred'])).name, 'C', 'en halv kasse har færre fusere end en fuld');
-  assert.equal(taber(stilling([p[0], tom], ['mors-dreng'])), null, 'en tom kasse holder ikke tale');
-});
-test('fair lodtrækning, delte pladser, fulde kasser holder tale, og fejlskud kommer fra bordet', () => {
+test('fair lodtrækning, delte pladser og hvem der fører', () => {
   const n = Object.fromEntries(UDVALGT.kanon.map(x => [x, 0])); for (let i = 0; i < 28000; i++) for (const x of bland(UDVALGT.kanon).slice(0, 2)) n[x]++;
   for (const [x, a] of Object.entries(n)) assert.ok(Math.abs(a / 28000 - 1 / 7) < .015, `${x} ${a}`); // Under syv standardafvigelser.
-  const fuld = Object.entries(UDVALGT).flatMap(([t, l]) => l.slice(-TYPER[t].antal)), r = stilling([{ id: 1, name: 'A', picks: ['krig'] }, { id: 2, name: 'B', picks: ['krig'] }, { id: 3, name: 'C', picks: fuld }, { id: 4, name: 'D', picks: ['fred'] }], ['krig']);
-  assert.deepEqual(r.map(p => plads(r, p)), [1, 1, 3, 3]); assert.equal(taber(r).name, 'C');
-  assert.deepEqual(fejlskud([{ name: 'A', picks: ['kransekage', 'agf'] }, { name: 'B', picks: ['kransekage'] }], []), ['To ventede på Kransekage. Det gjorde kongen ikke.', 'Kun A troede på AGF.']); assert.deepEqual(fejlskud([{ name: 'A', picks: ['krig'] }], ['krig']), []);
+  const p = [{ id: 1, name: 'A', picks: ['krig'] }, { id: 2, name: 'B', picks: ['krig'] }, { id: 3, name: 'C', picks: ['mors-dreng'] }, { id: 4, name: 'D', picks: ['fred'] }], r = stilling(p, ['krig']);
+  assert.deepEqual(r.map(x => plads(r, x)), [1, 1, 3, 3]); assert.equal(foerer(r), 'A og B fører med 1'); assert.equal(foerer(r, 2), 'Du og A fører med 1');
+  assert.equal(foerer(stilling(p, ['krig', 'mors-dreng'])), 'C fører med 10'); assert.equal(foerer(stilling(p, [])), '');
 });
 test('et helt spil', async () => {
   const a = (await call('join', { body: { name: 'Andreas', party: true } })).data, kode = a.me.code; assert.match(kode, /^[A-Z]{5}$/);
