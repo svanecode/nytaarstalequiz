@@ -25,7 +25,7 @@ const SIDER = ['forside', 'invitation', 'spiller', 'skaerm', 'kontakt'], REGION 
 const KILDER = [['Reddit', /reddit|redd\.it/], ['Facebook og Messenger', /facebook|messenger|(^|\.)fb\./], ['Instagram', /instagram/], ['LinkedIn', /linkedin|lnkd/], ['Google', /google/], ['Bing, DuckDuckGo og Ecosia', /bing|duckduckgo|ecosia/], ['Bluesky og Mastodon', /bsky|bluesky|mastodon/], ['X', /^(t\.co|x\.com|(www\.)?twitter\.com)$/], ['TV 2', /tv2/], ['DR', /(^|\.)dr\.dk$/], ['Avisen.dk', /(^|\.)avisen\.dk$/]];
 const kilde = s => { const v = String(s ?? '').toLowerCase().slice(0, 200); return v ? KILDER.find(([, r]) => r.test(v))?.[0] ?? 'Andre sider' : 'Direkte eller ukendt'; };
 const enhed = ua => /ipad|tablet|android(?!.*mobile)/i.test(ua) ? 'Tablet' : /mobi|iphone|android/i.test(ua) ? 'Telefon' : 'Computer';
-const by = s => { try { return decodeURIComponent(s ?? '').slice(0, 60); } catch { return ''; } };
+const by = s => { try { const b = decodeURIComponent(s ?? '').slice(0, 60); return b === 'Copenhagen' ? 'København' : b; } catch { return ''; } };
 
 export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.now(), stt = {}, skrevet = hentTale }) {
   const q = async (text, params) => (await db.query(text, params)).rows;
