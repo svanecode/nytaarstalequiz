@@ -39,9 +39,9 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
     return value;
   };
   const tx = async fn => {
-    const c = await db.connect();
+    const c = await db.connect(); let doed; // Kan den ikke rulle tilbage, er forbindelsen død og skal ikke bruges igen.
     try { await c.query('begin'); const r = await fn(c); await c.query('commit'); return r; }
-    catch (e) { await c.query('rollback').catch(() => {}); throw e; } finally { c.release(); }
+    catch (e) { await c.query('rollback').catch(x => { doed = x; }); throw e; } finally { c.release(doed); }
   };
   const player = async token => {
     const [p] = token ? await q('select * from gaester where token_hash=$1', [hash(token)]) : [];
