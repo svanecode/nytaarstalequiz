@@ -21,3 +21,8 @@ test('tryk i hånden, og en forbindelse der falder', () => {
   s.afbrudt(L + 3000); s.fast('Kære alle. Vi var i Nuuk.', L + 14000); assert.equal(s.talt(), 'Kære alle. Vi var i Nuuk.', 'intet klippes af den nye tekst'); s.slut(); s.fast('Værten igen.', L + 15000); assert.equal(s.talt(), 'Kære alle. Vi var i Nuuk.');
 });
 test('stilhed slutter kun, når forbindelsen er god, og kun langt inde', () => { const s = sendetid(); s.fast('Kære alle.', L); s.tik(L + 60000, L, true); assert.equal(s.fase, 'paa'); s.fast('Mere.', L + 350000); s.tik(L + 395000, L, false); assert.equal(s.fase, 'paa'); s.tik(L + 395000, L, true); assert.equal(s.fase, 'slut'); s.fast('Vi er her endnu. Gud bevare Danmark.', L + 400000); assert.match(s.talt(), /Mere\. Vi er her endnu\. Gud bevare Danmark$/); });
+test('forbindelsen må gerne falde under musikken, men et udfald er ikke selv en pause', () => {
+  let s = sendetid();
+  s.fast('Værten siger noget.', L); s.fortryd(L); s.afbrudt(L + 15000, false); s.afbrudt(L + 17000, true); s.fast('Godaften.', L + 20000); assert.equal(s.fase, 'paa', 'musikken var pausen');
+  s = sendetid(); s.fast('Værten siger noget.', L); s.fortryd(L); s.afbrudt(L + 1000, false); s.afbrudt(L + 9000, false); s.afbrudt(L + 21000, true); s.fast('Værten igen.', L + 23000); assert.equal(s.fase, 'venter', 'nettet var væk, og værten talte');
+});

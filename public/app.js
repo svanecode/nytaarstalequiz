@@ -7,7 +7,8 @@ const ro = matchMedia('(prefers-reduced-motion: reduce)'), sov = ms => new Promi
 const oven = $('#top'), under = $('#under'), front = $('#front'), blaes = papir($('#papir'));
 const invited = new URLSearchParams(location.search).get('b')?.toUpperCase().slice(0, 5) ?? '';
 const moved = /^#t=([0-9a-f]{48})$/.exec(location.hash);
-if (moved) { store.set('fyr', moved[1]); history.replaceState(null, '', location.pathname); }
+// Har telefonen allerede en gæst, spørger vi. Ellers kunne et fremmed link tage ens ord.
+if (moved) { const har = store.get('fyr'); if (!har || har === moved[1] || confirm('Linket skifter telefonen til en anden gæst, og så kan du ikke længere se dine egne ord her. Vil du det?')) store.set('fyr', moved[1]); history.replaceState(null, '', location.pathname); }
 talt(store.get('fyr') ? 'spiller' : invited ? 'invitation' : 'forside');
 let me = null, status = null, bord = null, side = '', term = '', qr = '', set = null, visFinale = false, besked = '', tilbud = null, tabt = false;
 

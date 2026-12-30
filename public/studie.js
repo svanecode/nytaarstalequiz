@@ -83,7 +83,7 @@ function onDel(t) { // Et ord skal stå fast i to udkast og have et ord efter si
 function onFast(t) { const f = start0(); tid.fast(t, Date.now(), mindst()); foerDel = new Set(); fundet(find(tid.talt()).map(x => x.id)); fulgt(f !== start0()); }
 
 const start = async kilde => {
-  fejl(''); if (!laast()) { tid = sendetid(); prove = []; afvist.clear(); sess.set('afvist', []); sendtFase = null; } const cb = { onDel, onFast, onTilstand: (t, m) => { if (t === 'igen' || t === 'lytter') { tid.afbrudt(Date.now()); foerDel = new Set(); } tilstand = t; if (t === 'stoppet') { stop = null; sov(false); } if (m) fejl(m); else if (t === 'lytter') fejl(''); tegn(); }, onTop: v => { stille = v < .01 ? stille + 1 : 0; $('#top').style.width = Math.min(100, v * 140) + '%'; } };
+  fejl(''); if (!laast()) { tid = sendetid(); prove = []; afvist.clear(); sess.set('afvist', []); sendtFase = null; } const cb = { onDel, onFast, onTilstand: (t, m) => { if (t === 'igen' || t === 'lytter') { tid.afbrudt(Date.now(), t === 'lytter'); foerDel = new Set(); } tilstand = t; if (t === 'stoppet') { stop = null; sov(false); } if (m) fejl(m); else if (t === 'lytter') fejl(''); tegn(); }, onTop: v => { stille = v < .01 ? stille + 1 : 0; $('#top').style.width = Math.min(100, v * 140) + '%'; } };
   try { stop = kilde === 'chrome' ? await lytChrome(cb) : await lyt({ kilde, nyUrl: async () => (await post('lyd')).url, ...cb }); } catch (e) { fejl(e.name === 'NotAllowedError' ? 'Du sagde nej til at dele lyden.' : e.message); } if (stop) sov(true); tegn();
 };
 let laas = null; async function sov(paa) { try { if (paa) laas = await navigator.wakeLock?.request('screen'); else { await laas?.release(); laas = null; } } catch { /* ikke muligt */ } } // Computeren må ikke gå i dvale, mens den lytter.
@@ -92,7 +92,7 @@ const klik = {
   fane: () => start('fane'), mik: () => start('mik'), chrome: () => start('chrome'), stop() { stop?.(); stop = null; tegn(); },
   luft() { if (tid.fase === 'venter') tid.start(Date.now()); else tid.slut(); foerDel = new Set(); fulgt(true); },
   fortryd() { if (tid.fase === 'slut') tid.fortsaet(); else tid.fortryd(Date.now()); foerDel = new Set(); fulgt(true); },
-  async hent() { hentet = 'Henter …'; tegn(); try { const { tekst } = await post('skrevet', { aar: aar() }); if (!tekst) hentet = `Talen fra ${aar()} er ikke på kongehuset.dk endnu.`; else { $('#facit').value = tekst; hentet = `Hentet. ${nr(tekst.split(/\s+/).length)} ord.`; klik.sammenlign(); } } catch (e) { hentet = e.message; } tegn(); },
+  async hent() { hentet = 'Henter …'; tegn(); try { const { tekst } = await post('skrevet', { aar: aar() }); if (!tekst) hentet = `Talen fra ${aar()} er ikke på kongehuset.dk endnu. Kan du selv se den dér, så kopiér den ind i feltet.`; else { $('#facit').value = tekst; hentet = `Hentet. ${nr(tekst.split(/\s+/).length)} ord.`; klik.sammenlign(); } } catch (e) { hentet = e.message; } tegn(); },
   sammenlign() {
     const skrevet = $('#facit').value.trim(), h = new Set(hoert()), f = skrevet ? find(skrevet) : [...h].map(id => ({ id })), facit = new Set(f.map(x => x.id)), ramt = f.filter(x => h.has(x.id)).length;
     const nye = f.filter(x => !h.has(x.id)), vaek = [...h].filter(id => !facit.has(id)); diffAf = noegle();

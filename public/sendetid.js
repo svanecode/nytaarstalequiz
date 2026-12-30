@@ -7,7 +7,7 @@ const rens = t => String(t ?? '').replace(/[[(][^\])]*(?:[\])]|$)/g, ' ').replac
 const ny = () => ({ fase: 'venter', linjer: [], fra: null, til: null, hvordan: '', vedPaa: 0, sidst: 0, bliv: false });
 
 export function sendetid(gemt) {
-  let s = { ...ny(), ...gemt }, del = '', delT = 0, delP = 0;
+  let s = { ...ny(), ...gemt }, del = '', delT = 0, delP = 0, faldt = 0;
   const klip = t => { const m = !s.bliv && SLUT.exec(t); return m ? t.slice(0, m.index + m[0].length) : t; };
   const begynd = (nu, hvordan, i, c = 0) => { s.fase = 'paa'; s.hvordan = hvordan; s.fra = { i, c }; s.til = null; s.vedPaa = nu; s.bliv = false; };
   const afslut = (hvordan, til) => { s.fase = 'slut'; s.hvordan = hvordan; s.til = til; };
@@ -26,8 +26,8 @@ export function sendetid(gemt) {
       t = rens(t); if (t && t !== del) { if (!del) hoert(t, nu); else s.sidst = nu; } if (t) { slutord(t, nu, mindst); s.linjer.push({ t: delT, p: delP, s: t }); } else if (s.fra?.i === s.linjer.length) s.fra.c = 0;
       del = '';
     },
-    /** Forbindelsen faldt: udkastet er væk, og stilheden var ikke en pause. */
-    afbrudt(nu) { del = ''; if (s.fra?.i === s.linjer.length) s.fra.c = 0; if (s.sidst) s.sidst = nu; },
+    /** Forbindelsen faldt: udkastet er væk, og stilheden var ikke en pause. Var pausen der allerede, før den faldt, gælder den stadig, for musikken før talen giver ingen ord. Tiden uden forbindelse tæller ikke med. klar: vi er på igen. */
+    afbrudt(nu, klar = true) { del = ''; if (s.fra?.i === s.linjer.length) s.fra.c = 0; if (s.sidst) s.sidst = faldt ? s.sidst + nu - faldt : s.fase !== 'venter' || nu - s.sidst < PAUSE ? nu : s.sidst; faldt = klar ? 0 : nu; },
     /** Kaldes hvert sekund. laas er lukketiden, eller null i prøvetiden. */
     tik(nu, laas, forbundet) {
       if (s.fase === 'venter' && laas && nu - laas >= SENEST && nu - s.sidst < 5000) { // Der kom aldrig en tydelig pause. Den længste efter kl. 18 er det bedste bud.

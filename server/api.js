@@ -65,9 +65,10 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
   const admin = async (given, ip) => {
     if (!pin || String(pin).length < 10) throw new Fail('HOST_PIN skal være mindst 10 tegn. Ret den i Vercel, og udrul igen.', 503);
     const who = hash('ip' + ip), [n] = await q("select count(*)::int as n from forsoeg where ip_hash=$1 and at > now() - interval '15 minutes'", [who]);
-    if (n.n >= 10) throw new Fail('For mange forkerte koder. Vent et kvarter.', 429);
-    if (timingSafeEqual(Buffer.from(hash(given)), Buffer.from(hash(pin)))) return;
+    if (n.n >= 200) throw new Fail('For mange forkerte koder. Vent et kvarter.', 429);
+    if (timingSafeEqual(Buffer.from(hash(given)), Buffer.from(hash(pin)))) return; // Den rigtige kode virker, selv om en gæst på samme net har gættet forkert.
     await q('insert into forsoeg (ip_hash) values ($1)', [who]);
+    if (n.n >= 10) throw new Fail('For mange forkerte koder. Vent et kvarter.', 429);
     throw new Fail('Forkert kode.', 403);
   };
 

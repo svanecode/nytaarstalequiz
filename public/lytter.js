@@ -26,7 +26,7 @@ export async function lyt({ kilde, nyUrl, onDel, onFast, onTop, onTilstand }) {
   node.port.onmessage = ({ data }) => {
     onTop(data.top); if (data.top > .02) hoert++;
     if (klar && ws?.readyState === 1) send(data.lyd); else { koe.push(data.lyd); if (koe.length > 120) koe.shift(); } // Højst 30 sekunder i kø.
-    if (klar && hoert > 60 && Date.now() - svar > 15000) igen('Tjenesten svarer ikke'); // 15 sekunder med lyd og intet svar.
+    if (ws && hoert > 60 && Date.now() - svar > 15000) igen('Tjenesten svarer ikke'); // 15 sekunder med lyd og intet svar, også hvis forbindelsen aldrig blev klar.
   };
   const stop = () => { if (stoppet) return; stoppet = true; clearTimeout(venter); ws?.close(); strom.getTracks().forEach(t => t.stop()); ctx.close(); onTilstand('stoppet'); };
   strom.getAudioTracks()[0].onended = stop; await forbind(); return stop;

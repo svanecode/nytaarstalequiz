@@ -68,7 +68,7 @@ test('den skrevne tale klippes ud af siden', async () => {
 test('studiekoden kan ikke gættes', async () => {
   shift = 0; const f = i => call('studie', { ip: '9.9.9.9', body: { pin: 'gæt' + i } });
   for (let i = 0; i < 10; i++) assert.equal((await f(i)).status, 403); assert.equal((await f(11)).status, 429);
-  await boot(); assert.equal((await call('studie', { ip: '9.9.9.9', body: { pin: PIN } })).status, 429, 'spærringen overlever en ny instans'); assert.equal((await studie('studie')).status, 200, 'andre er ikke spærret');
+  await boot(); assert.equal((await call('studie', { ip: '9.9.9.9', body: { pin: PIN } })).status, 200, 'den rigtige kode virker, selv om nettet har gættet forkert'); assert.equal((await f(12)).status, 429, 'spærringen overlever en ny instans'); await db.query("insert into forsoeg (ip_hash) select ip_hash from forsoeg, generate_series(1,20)"); assert.equal((await call('studie', { ip: '9.9.9.9', body: { pin: PIN } })).status, 429, 'over 200 gæt lukker helt'); assert.equal((await studie('studie')).status, 200, 'andre er ikke spærret');
   await boot('kort'); assert.equal((await call('studie', { body: { pin: 'kort' } })).status, 503); await boot();
 });
 test('bordet kan ikke sprænges af samtidige tilmeldinger', async () => {
