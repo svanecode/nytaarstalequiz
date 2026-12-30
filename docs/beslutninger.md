@@ -30,3 +30,4 @@ Hed kort Kongens fyrværkeri. Afløser Hofbookmakeren. Andreas ønskede samme da
 | Database | Nye tabelnavne, så Hofbookmakerens tabeller ikke røres. |
 | Hvad der tæller | Strammet 30. december 2026 efter ChatGPT's gennemgang. »67 år« gav 50 point for Six seven, og »en øl« gav 30 for Fredagsøl. Nu tæller ordet selv, bøjninger, stavemåder og andre navne for præcis det samme. Værdierne er uændrede. |
 | Delt sejr | Finalen viser alle vindere med deres bedste ord i stedet for én kupon. |
+| Kongens udseende | 30. december 2026 fik figuren kort gråt skæg, blå øjne og smilerynker, så den minder mere om kong Frederik. Han er stadig en flad tegning med legetøjskrone. Ingen fotos, AI-portrætter, stemme, monogram eller våben, og figuren bruges ikke til salg. |
