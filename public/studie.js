@@ -4,7 +4,7 @@ import { $, esc, nr, api, stil, nu, countdown } from './common.js';
 import { lyt, lytChrome } from './lytter.js';
 import { sendetid } from './sendetid.js';
 const main = $('#main'), sess = { get: k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* fuld */ } } };
-let pin = sess.get('pin') ?? '', stand = null, stop = null, foerDel = new Set(), afvist = new Set(sess.get('afvist') ?? []), auto = new Set(sess.get('auto') ?? []), prove = [], stille = 0, tilstand = '', term = '', tid = sendetid(), laastFoer = null, diffAf = null, hentes = 0, hentet = '', uden = false;
+let pin = sess.get('pin') ?? '', stand = null, stop = null, foerDel = new Set(), afvist = new Set(sess.get('afvist') ?? []), auto = new Set(sess.get('auto') ?? []), prove = [], stille = 0, tilstand = '', term = '', tid = sendetid(), laastFoer = null, diffAf = null, hentet = '', uden = false;
 const post = (path, body = {}) => api(path, { pin, ...body }), fejl = m => { $('#fejl').textContent = m ?? ''; };
 const laast = () => stand && nu() >= stand.lock, sagt = () => new Set(stand.live.map(x => x.id)), mindst = () => laast() ? undefined : 0;
 const hoert = () => laast() ? stand.live.map(x => x.id) : prove;
@@ -19,12 +19,12 @@ function ramme() {
   const g = sess.get('tid'); laastFoer = laast(); if (g?.laas === laastFoer) tid = sendetid(g.s);
   else if (laast() && stand.sendt && !stand.final) { tid.start(Date.now()); if (stand.sendt.slut) tid.slut(); } // Studiet er åbnet på en ny computer, mens talen er i gang.
   main.innerHTML = `<div class="styr"><h1 id="fase"></h1><p id="naeste"></p>
-    <div class="knapper">${stand.stt ? '<button class="knap" data-a="fane">Lyt til en fane</button><button class="link" data-a="mik">Brug mikrofonen i stedet</button>' : '<button class="knap" data-a="chrome">Lyt med Chromes genkendelse</button>'}<button class="knap" data-a="luft" hidden></button><button class="knap let" data-a="igen" hidden>Øv igen</button><button class="link" data-a="fortryd" hidden></button><button class="link" data-a="stop" hidden>Stop lytningen</button></div>
+    <div class="knapper">${stand.stt ? '<button class="knap" data-a="fane">Lyt til en fane</button><button class="link" data-a="mik">Brug mikrofonen i stedet</button>' : '<button class="knap" data-a="chrome">Lyt med Chromes genkendelse</button>'}<button class="knap" data-a="luft" hidden></button><button class="knap" data-a="afgoernu" hidden>Afgør nu</button><button class="knap let" data-a="igen" hidden>Øv igen</button><button class="link" data-a="fortryd" hidden></button><button class="link" data-a="stop" hidden>Stop lytningen</button></div>
     <div class="lyd"><div class="maaler"><i id="top"></i></div><p id="til" role="status"></p></div><p class="fejl" id="fejl" role="alert"></p>${stand.stt ? '' : '<p class="svag">ELEVENLABS_API_KEY mangler, så kun Chromes gratis genkendelse med mikrofon er mulig. Den er mindre sikker.</p>'}</div>
-  <div class="felt"><section id="trin"><h2>Sådan kører aftenen</h2><ol class="trin"><li>Åbn udsendelsen i sit eget Chrome-vindue senest kl. 17.50. Tryk Lyt til en fane, vælg den, og slå lyd fra fanen til.</li><li>Tryk Kongen taler nu, når kongen begynder. Studiet stopper selv ved »Gud bevare Danmark«.</li><li>Studiet henter den skrevne tale. Kig ordene igennem, og tryk Afgør.</li></ol></section>
-  <section id="afslut" hidden><h2 id="afslutnavn">Afgør</h2><p id="hentStatus" role="status"></p><div id="diff"></div><details id="haand"><summary>Kommer den skrevne tale ikke?</summary><p>Hent den igen, eller kopiér den ind her. Er den forsinket, så lad feltet stå tomt. Så gælder de ord, studiet hørte.</p><button class="knap let" data-a="hent">Hent den skrevne tale</button><label>Den skrevne tale<textarea id="facit"></textarea></label><button class="knap let" data-a="sammenlign"></button></details></section>
+  <div class="felt"><section id="trin"><h2>Sådan kører aftenen</h2><ol class="trin"><li>Åbn udsendelsen i sit eget Chrome-vindue senest kl. 17.50. Tryk Lyt til en fane, vælg den, og slå lyd fra fanen til.</li><li>Tryk Kongen taler nu, når kongen begynder. Studiet stopper selv ved »Gud bevare Danmark«.</li><li>Kig ordene igennem, og tryk Afgør nu. Så har alle resultatet inden for et minut.</li></ol></section>
   <section id="ordfelt"><h2>Ordene <span id="antal"></span></h2><div class="ordene" id="sagt"></div><p class="svag" id="tagaf">Nyeste først. Tryk på et ord for at tage det af.</p><label>Mangler et ord?<input type="search" id="q" autocomplete="off" placeholder="Søg, og tryk på det"></label><div class="ordene" id="ord"></div></section>
   <section id="hoertfelt"><h2>Det, vi hører</h2><div class="tekst" id="tekst"></div><p class="svag" id="hvor"></p><details id="ret"><summary>Begyndte kongen et andet sted?</summary><p>Tryk på den linje, hvor kongen begyndte. Alt før den tages af igen, og alt efter den tælles med.</p><div id="linjer"></div></details></section>
+  <section id="afslut" hidden><h2 id="resultat">Resultatet</h2><div id="diff"></div><details id="haand"><summary>Virkede lytningen ikke? Brug den skrevne tale</summary><p>Hent den fra kongehuset.dk, eller kopiér den ind. Den kan være længe om at komme.</p><button class="knap let" data-a="hent">Hent den skrevne tale</button><p id="hentStatus" role="status"></p><label>Den skrevne tale<textarea id="facit"></textarea></label><button class="knap let" data-a="sammenlign">Sammenlign med teksten</button></details></section>
   <button class="link" data-a="uden" hidden>Afgør uden at lytte</button></div>`;
   if (!laast()) genberegn(); tegn();
 }
@@ -34,7 +34,7 @@ const NAESTE = {
   klar: l => l ? 'Tryk her, vælg fanen med udsendelsen, og slå lyd fra fanen til.' : 'Øv med en hvilken som helst video med dansk tale. Intet bliver sendt ud før kl. 18.',
   venter: l => l ? 'Tryk, når kongen siger sin første sætning. Intet tæller før det.' : 'Tryk for at øve starten. Kl. 18 begynder studiet forfra, så tryk igen, når kongen begynder.',
   paa: l => l ? 'Ordene bliver sendt ud, når han siger dem. Studiet stopper selv ved »Gud bevare Danmark«.' : 'Ordene kommer frem her på siden. Tryk Kongen er færdig, når du vil stoppe øvelsen.',
-  slut: (l, n) => l ? diffAf === null ? 'Vent lidt. Studiet leder efter den skrevne tale.' : 'Kig ordene igennem, og tryk Afgør.' : `Øvelsen er slut. Studiet hørte ${n === 1 ? 'ét af spillets ord' : `${n || 'ingen'} af spillets ord`}, og intet blev sendt ud.`,
+  slut: (l, n) => l ? `Kig de ${n} ord igennem, ret, hvis et er forkert, og tryk Afgør nu.` : `Øvelsen er slut. Studiet hørte ${n === 1 ? 'ét af spillets ord' : `${n || 'ingen'} af spillets ord`}, og intet blev sendt ud.`,
   final: () => 'Bordene kan køre finalen.',
 };
 const HVOR = { ord: 'Stoppet af sig selv ved »Gud bevare Danmark«.', stille: 'Stoppet af sig selv efter 40 sekunder uden ord.' };
@@ -44,7 +44,7 @@ function tegn() {
   document.body.dataset.fase = vis; $('#fase').textContent = navn; $('#naeste').textContent = NAESTE[vis](l, v.length); $('#ur').textContent = l ? '' : `Øvelse. Kl. 18 om ${countdown(stand.lock - nu())}`;
   const kanLytte = !stop && !stand.final && !(l && f === 'slut'); for (const a of ['fane', 'mik', 'chrome']) skjul(a, !kanLytte);
   skjul('stop', !stop); skjul('igen', l || f !== 'slut' || !stop); skjul('luft', !knapTekst || !l && !stop); $('[data-a=luft]').textContent = knapTekst; skjul('fortryd', !om || !l && !stop); $('[data-a=fortryd]').textContent = om;
-  const afslut = !!stand.final || l && (f === 'slut' || uden); $('#afslut').hidden = !afslut; skjul('uden', !l || f !== 'venter' || afslut); $('#haand').hidden = !!stand.final; $('#afslutnavn').textContent = stand.final ? 'Resultatet' : 'Afgør';
+  const afslut = !!stand.final || l && (f === 'slut' || uden); $('#afslut').hidden = !afslut; skjul('uden', !l || f !== 'venter' || afslut); $('#haand').hidden = !!stand.final; $('#resultat').hidden = !stand.final; skjul('afgoernu', !l || f !== 'slut' || !!stand.final); $('[data-a=afgoernu]').disabled = venter > 0;
   $('#trin').hidden = vis !== 'klar' || afslut; $('#ordfelt').hidden = $('#hoertfelt').hidden = vis === 'final' || vis === 'klar' && !tid.linjer.length && !v.length && !afslut; $('.lyd').hidden = !stop && tilstand !== 'stoppet';
   const lyd = { lytter: stille > 40 ? 'Ingen lyd i ti sekunder. Er fanen på lydløs?' : 'Lytter.', igen: 'Forbinder igen. Lyden gemmes imens.', stoppet: 'Lytningen er stoppet.' }[tilstand] ?? 'Lytter ikke endnu.';
   $('#til').textContent = `${lyd}${!l ? '' : venter ? ` ${venter} venter på at blive sendt.` : ' Alt er sendt.'}`;
@@ -52,7 +52,7 @@ function tegn() {
   $('#hvor').textContent = f === 'venter' ? 'Dæmpet tekst tæller ikke, før du trykker Kongen taler nu.' : HVOR[tid.hvordan] ?? '';
   html('#linjer', tid.linjer.map((x, i) => ({ ...x, i })).slice(0, 60).map(x => `<button class="linjeknap" data-linje="${x.i}" aria-pressed="${x.i === tid.fra}">${esc(x.s.slice(0, 90))}</button>`).join('') || '<p>Ingen linjer endnu.</p>');
   $('#tagaf').hidden = !v.length; $('#antal').textContent = v.length || ''; html('#sagt', v.length ? [...v].reverse().map(id => knap(id, true)).join('') : '<p>Ingen ord endnu.</p>');
-  $('#hentStatus').textContent = stand.final ? '' : hentet; const s = $('[data-a=sammenlign]'); s.disabled = l && venter > 0; s.textContent = $('#facit').value.trim() ? 'Sammenlign med teksten' : 'Brug de ord, studiet hørte';
+  $('#hentStatus').textContent = stand.final ? '' : hentet; const s = $('[data-a=sammenlign]'); s.disabled = l && venter > 0 || !$('#facit').value.trim();
   if (diffAf !== null && diffAf !== noegle() && !stand.final) { diffAf = null; $('#diff').innerHTML = '<p>Teksten eller ordene er ændret. Tryk Sammenlign igen.</p>'; }
   liste();
 }
@@ -82,7 +82,7 @@ function genberegn() {
 }
 let sendtFase = null;
 function fulgt(flyttet) { // Efter alt, der kan ændre, om kongen taler.
-  if (tid.fase !== sendtFase) { if (sendtFase !== null || tid.fase !== 'venter') { if (laast() && !stand.final) koe.tid = tid.fase; if (tid.fase === 'slut') hentes = Date.now(); } sendtFase = tid.fase; }
+  if (tid.fase !== sendtFase) { if (sendtFase !== null || tid.fase !== 'venter') { if (laast() && !stand.final) koe.tid = tid.fase; } sendtFase = tid.fase; }
   gemTid(); if (flyttet) genberegn(); else send(); tegn();
 }
 const start0 = () => tid.stand.fra && `${tid.stand.fra.i}`;
@@ -98,19 +98,20 @@ const start = async kilde => {
 };
 let laas = null; async function sov(paa) { try { if (paa) laas = await navigator.wakeLock?.request('screen'); else { await laas?.release(); laas = null; } } catch { /* ikke muligt */ } } // Computeren må ikke gå i dvale, mens den lytter.
 addEventListener('visibilitychange', () => { if (!document.hidden && stop) sov(true); });
+async function afgoer(hits) { if (!confirm(hits.length ? `Afgør med ${hits.length} ord? Bordene kan køre finalen med det samme.` : 'Afgør med NUL ord? Så får ingen i landet point. Tryk kun OK, hvis det er rigtigt.')) return; try { stand = { ...stand, ...await post('afgoer', { hits }) }; diffAf = null; $('#diff').innerHTML = '<p><b>Spillet er afgjort.</b> Bordene kan køre finalen.</p><button class="knap let" data-a="aabn">Træk resultatet tilbage</button>'; tegn(); } catch (e) { fejl(e.message); scrollTo(0, 0); } }
 const klik = {
   fane: () => start('fane'), mik: () => start('mik'), chrome: () => start('chrome'), stop() { stop?.(); stop = null; tegn(); },
   luft() { if (tid.fase === 'venter') tid.start(Date.now()); else tid.slut(); foerDel = new Set(); fulgt(true); },
   fortryd() { if (tid.fase === 'slut') tid.fortsaet(); else tid.fortryd(Date.now()); foerDel = new Set(); fulgt(true); },
   igen() { tid.nulstil(); prove = []; afvist.clear(); sess.set('afvist', []); foerDel = new Set(); fulgt(true); }, // Kun i øvelsen. Lytningen fortsætter.
-  uden() { uden = true; $('#haand').open = true; tegn(); if (!$('#facit').value) klik.hent(); },
-  async hent() { hentet = 'Henter …'; tegn(); try { const { tekst } = await post('skrevet', { aar: 2026 }); if (!tekst) hentet = 'Talen er ikke på kongehuset.dk endnu. Studiet prøver igen hvert halve minut.'; else { $('#facit').value = tekst; hentet = `Hentet. ${nr(tekst.split(/\s+/).length)} ord.`; klik.sammenlign(); } } catch (e) { hentet = e.message; } tegn(); },
+  uden() { uden = true; $('#haand').open = true; tegn(); },
+  async hent() { hentet = 'Henter …'; tegn(); try { const { tekst } = await post('skrevet', { aar: 2026 }); if (!tekst) hentet = 'Talen er ikke på kongehuset.dk endnu. Prøv igen om lidt.'; else { $('#facit').value = tekst; hentet = `Hentet. ${nr(tekst.split(/\s+/).length)} ord.`; klik.sammenlign(); } } catch (e) { hentet = e.message; } tegn(); },
   sammenlign() {
     const skrevet = $('#facit').value.trim(), h = new Set(hoert()), f = skrevet ? find(skrevet) : [...h].map(id => ({ id })), facit = new Set(f.map(x => x.id));
     const nye = f.filter(x => !h.has(x.id)), vaek = [...h].filter(id => !facit.has(id)); diffAf = noegle();
     $('#diff').innerHTML = `<p><b>${nr(facit.size)} ord tæller.</b> ${skrevet ? 'Kig dem igennem, og fjern krydset, hvis et er talt forkert.' : 'Det er ordene fra lytningen.'}</p>${vaek.length ? `<p>Hørt, men ikke skrevet: ${esc(vaek.map(id => BY_ID.get(id).name).join(', '))}.</p>` : ''}${nye.length ? `<p>Skrevet, men ikke hørt: ${esc(nye.map(x => BY_ID.get(x.id).name).join(', '))}.</p>` : ''}<div>${f.map(x => `<label class="kryds"><input type="checkbox" value="${x.id}" checked><span><b>${esc(BY_ID.get(x.id).name)}</b>${x.ctx ? `<small>… ${esc(x.ctx)} …</small>` : ''}</span></label>`).join('')}</div><button class="knap" data-a="afgoer">Afgør for alle borde</button>`;
   },
-  async afgoer() { const hits = [...document.querySelectorAll('.kryds input:checked')].map(x => x.value); if (!confirm(hits.length ? `Afgør med ${hits.length} ord? Bordene kan køre finalen med det samme.` : 'Afgør med NUL ord? Så får ingen i landet point. Tryk kun OK, hvis det er rigtigt.')) return; try { stand = { ...stand, ...await post('afgoer', { hits }) }; diffAf = null; $('#diff').innerHTML = '<p><b>Spillet er afgjort.</b> Bordene kan køre finalen.</p><button class="knap let" data-a="aabn">Træk resultatet tilbage</button>'; tegn(); } catch (e) { fejl(e.message); scrollTo(0, 0); } },
+  afgoer: () => afgoer([...document.querySelectorAll('.kryds input:checked')].map(x => x.value)), afgoernu: () => afgoer(hoert()),
   async aabn() { if (!confirm('Træk resultatet tilbage for alle?')) return; try { stand = { ...stand, ...await post('aabn') }; $('#diff').innerHTML = '<p>Resultatet er trukket tilbage.</p>'; tegn(); } catch (e) { fejl(e.message); scrollTo(0, 0); } },
 };
 document.body.addEventListener('click', e => {
@@ -125,7 +126,6 @@ setInterval(() => {
   if (!stand || !$('#fase')) return;
   if (laastFoer !== laast()) { laastFoer = laast(); uden = false; tid.nulstil(); prove = []; auto = new Set(); afvist = new Set(); sess.set('afvist', []); $('#facit').value = ''; $('#diff').innerHTML = ''; hentet = ''; diffAf = null; sendtFase = null; foerDel = new Set(); gemTid(); } // Kl. 18 er prøven slut, og alt begynder forfra.
   const f = tid.fase; tid.tik(Date.now(), tilstand === 'lytter' && !!stop && stille < 40); if (f !== tid.fase) fulgt(true);
-  if (laast() && (tid.fase === 'slut' || uden) && !stand.final && !$('#facit').value && Date.now() >= hentes) { hentes = Date.now() + 30000; klik.hent(); } // Leder hvert halve minut, til den skrevne tale er ude.
   tegn(); if (stand.final && !$('#diff').innerHTML) $('#diff').innerHTML = '<p><b>Spillet er afgjort.</b></p><button class="knap let" data-a="aabn">Træk resultatet tilbage</button>';
 }, 1000);
 if (pin) hent().then(ramme).catch(e => login(e.message)); else login();

@@ -8,7 +8,7 @@ Hed kort Kongens fyrværkeri. Afløser Hofbookmakeren. Andreas ønskede samme da
 |---|---|
 | Daler og odds | Ude af spillet. De gamle odds afgør kun, om et ord er stjernekaster (op til 1,70), raket eller kanonslag (10 og op). |
 | Live | Én computer lytter for alle. Det ændrer beslutningen tidligere samme dag om ingen live-registrering og ingen AI. AI bruges kun til at høre ord. |
-| Facit | Live-point er foreløbige. Den skrevne tale afgør. |
+| Facit | Resultatet skal ud inden for et minut efter talen, for ellers er folk gået videre. Andreas besluttede det 30. december 2026. Derfor afgør det, computeren hører, og som værten kigger igennem. Den skrevne tale er kun reserve, hvis lytningen svigter. Det afløser reglen om, at den skrevne tale afgør. |
 | Fælles skærm | Tilvalg. Spillet skal virke både med og uden. Uden skærm kører finalen på telefonerne. Med skærm holder de resultatet tilbage, til finalen er kørt. |
 | Forsinkelse | Fælles for bordet, men en gæst, der ser talen et andet sted, kan have sin egen. |
 | Udtryk | Papkassen er afløst af én geometrisk konge i kobolt, rød og gul. Når han siger et ord, ruller det ud af munden på ham. Andreas valgte retningen 29. december 2026 blandt ni forslag og pakken »Bordet«. Den fælles skærm fik samme konge den 30. december 2026. Gaden med fyrværkeriet er slettet. |

@@ -46,7 +46,7 @@ function live() {
   const n = nu() - bord.delay * 1000, hvem = id => bord.players.filter(p => p.picks?.includes(id)), syn = status.live.filter(x => x.at <= n && BY_ID.has(x.id)), ids = new Set(syn.map(x => x.id)), slut = status.sendt?.slut && status.sendt.slut <= n, begyndt = syn.length || status.sendt?.start <= n;
   if (!begyndt) { tegn('<div class="midt stor"><h1>Klar til talen</h1><p>Skift nu til den kanal, hvor I ser kongen. Ordene kommer på telefonerne, mens han siger dem. Skift tilbage hertil efter talen, så kører finalen her.</p></div>'); siger('Godaften'); set = ids; return; }
   const rang = stilling(bord.players, ids), sidst = syn.at(-1), har = sidst ? hvem(sidst.id).map(p => p.name) : [];
-  ramme(slut ? 'Talen er slut' : 'Kongen taler', slut ? 'Vi tjekker ordene mod den skrevne tale. Finalen kører her om lidt.' : foerer(rang) || (sidst && !har.length ? `Han sagde »${af(sidst.id).name}«. Det havde ingen.` : 'Hør efter.'), [...syn].reverse().slice(0, 14).map(x => `<i class="${hvem(x.id).length ? `gaet ${af(x.id).type}` : ''}">${esc(af(x.id).name)}</i>`).join('')); tavle(rang);
+  ramme(slut ? 'Talen er slut' : 'Kongen taler', slut ? 'Finalen kører her om et øjeblik.' : foerer(rang) || (sidst && !har.length ? `Han sagde »${af(sidst.id).name}«. Det havde ingen.` : 'Hør efter.'), [...syn].reverse().slice(0, 14).map(x => `<i class="${hvem(x.id).length ? `gaet ${af(x.id).type}` : ''}">${esc(af(x.id).name)}</i>`).join('')); tavle(rang);
   if (set) for (const x of syn) if (!set.has(x.id) && hvem(x.id).length) koe.push(x.id); set = ids; if (koe.length && !gang) afvikl();
 }
 
