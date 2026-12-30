@@ -1,10 +1,14 @@
 // Gør talen til tekst. onDel får det, der stadig kan ændre sig, onFast det endelige.
 const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
-export async function lyt({ kilde, nyUrl, onDel, onFast, onTop, onTilstand }) {
-  // Støjfjernelse og ekkodæmpning er til samtaler og æder stemmen fra et tv.
-  const raa = { echoCancellation: false, noiseSuppression: false, autoGainControl: kilde === 'mik' };
-  const strom = kilde === 'fane' ? await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { ...raa, suppressLocalAudioPlayback: false } }) : await navigator.mediaDevices.getUserMedia({ audio: raa });
+/** Beder om lyden fra en fane. */
+export async function delFane() {
+  const strom = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false } });
   if (!strom.getAudioTracks().length) { strom.getTracks().forEach(t => t.stop()); throw new Error('Der kom ingen lyd med. Vælg en fane i Chrome, og slå »Del også lyd fra fanen« til.'); }
+  return strom;
+}
+export async function lyt({ kilde, nyUrl, onDel, onFast, onTop, onTilstand, strom: givet }) {
+  // Støjfjernelse og ekkodæmpning er til samtaler og æder stemmen fra et tv.
+  const strom = givet ?? (kilde === 'fane' ? await delFane() : await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } }));
   const ctx = new AudioContext({ sampleRate: 16000 }); await ctx.audioWorklet.addModule('/pcm.js'); await ctx.resume();
   const node = new AudioWorkletNode(ctx, 'pcm', { numberOfOutputs: 0 }); ctx.createMediaStreamSource(new MediaStream(strom.getAudioTracks())).connect(node);
   let ws, klar = false, stoppet = false, koe = [], hale = '', svar = Date.now(), hoert = 0, venter = 0, foerste = true;
@@ -31,13 +35,14 @@ export async function lyt({ kilde, nyUrl, onDel, onFast, onTop, onTilstand }) {
   const stop = () => { if (stoppet) return; stoppet = true; clearTimeout(venter); ws?.close(); strom.getTracks().forEach(t => t.stop()); ctx.close(); onTilstand('stoppet'); };
   strom.getAudioTracks()[0].onended = stop; await forbind(); return stop;
 }
-/** Nødløsning uden nøgle: Chromes egen genkendelse. Kun mikrofon, og den stopper selv, så den startes igen. */
-export async function lytChrome({ onDel, onFast, onTilstand }) {
+/** Reserven: Chromes egen genkendelse. Den er gratis og uafhængig af lydtjenesten. Med strom hører den fanen, ellers mikrofonen. Den stopper selv, så den startes igen. */
+export async function lytChrome({ onDel, onFast, onTilstand, strom }) {
   const R = window.SpeechRecognition ?? window.webkitSpeechRecognition; if (!R) throw new Error('Denne browser kan ikke genkende tale. Brug Chrome.');
-  let stoppet = false; const r = new R(); r.lang = 'da-DK'; r.continuous = true; r.interimResults = true;
+  let stoppet = false; const spor = strom?.getAudioTracks()[0], r = new R(), koer = () => spor ? r.start(spor) : r.start(); r.lang = 'da-DK'; r.continuous = true; r.interimResults = true;
   r.onstart = () => onTilstand('lytter');
   r.onresult = e => { let del = ''; for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) onFast(e.results[i][0].transcript); else del += e.results[i][0].transcript; onDel(del); };
-  r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'language-not-supported') { stoppet = true; onTilstand('stoppet', e.error); } };
-  r.onend = () => { if (!stoppet) setTimeout(() => { try { r.start(); } catch { /* kører */ } }, 150); };
-  r.start(); return () => { stoppet = true; r.stop(); onTilstand('stoppet'); };
+  r.onerror = e => { if (e.error === 'network' && !stoppet) onTilstand('igen', 'Chromes genkendelse har ingen forbindelse.'); if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'language-not-supported') { stoppet = true; onTilstand('stoppet', e.error); } };
+  r.onend = () => { if (!stoppet) setTimeout(() => { if (!stoppet) try { koer(); } catch { /* kører */ } }, 150); };
+  const stop = () => { if (stoppet) return; stoppet = true; r.stop(); strom?.getTracks().forEach(t => t.stop()); onTilstand('stoppet'); };
+  if (spor) spor.addEventListener('ended', stop); koer(); return stop;
 }
