@@ -11,15 +11,15 @@ Selskabsleg til kongens nytårstale 31. december 2026 kl. 18.00. Hver gæst væl
 
 ## Nytårsaften i studiet
 
-Brug Chrome på en computer, der ikke går i dvale. Studiet starter og stopper selv, men to ting kræver en hånd: at dele fanen og at trykke Afgør.
+Brug Chrome på en computer, der ikke går i dvale. Tre ting kræver en hånd: at dele fanen, at trykke Kongen taler nu, når han begynder, og at trykke Afgør.
 
 1. **Kl. 17.50:** Åbn `/studie` og udsendelsen i hvert sit vindue ved siden af hinanden. Tryk Lyt til en fane, vælg udsendelsen, og slå lyd fra fanen til. Teksten skal begynde at løbe. Før kl. 18.00 bliver intet sendt ud.
-2. **Kongen begynder:** Studiet går i gang ved de første ord efter mindst otte sekunders pause, altså efter musikken. Kommer der ingen pause, gætter det kl. 18.02 på den længste. Knappen Kongen taler nu virker altid.
-3. **Undervejs:** Tryk på et ord for at tage det af. Søg for at tilføje et. Startede studiet for tidligt, så tryk Det var ikke kongen endnu, eller vælg den rigtige linje under Begyndte kongen et andet sted. Ord, der kun blev sagt før, tages af igen.
-4. **Kongen slutter:** Studiet stopper ved »Gud bevare Danmark«, dog tidligst tre minutter inde. Nationalsangen og værten tæller ikke med. Siger han det ikke, stopper det efter 40 sekunder uden ord. Tog det fejl, så tryk Han taler stadig. Intet er tabt.
+2. **Kongen begynder:** Tryk Kongen taler nu. Studiet starter aldrig selv, og intet tæller, før du trykker. Tryk først efter kl. 18.00, for dér begynder studiet forfra. Trykkede du for sent, så vælg den rigtige linje under Begyndte kongen et andet sted.
+3. **Undervejs:** Tryk på et ord for at tage det af. Søg for at tilføje et. Trykkede du for tidligt, så tryk Det var ikke kongen endnu, eller vælg den rigtige linje under Begyndte kongen et andet sted. Ord, der kun blev sagt før, tages af igen.
+4. **Kongen slutter:** Studiet stopper selv ved »Gud bevare Danmark«, dog tidligst tre minutter efter starten, og du kan altid trykke Kongen er færdig. Nationalsangen og værten tæller ikke med. Siger han det ikke, stopper det efter 40 sekunder uden ord. Tog det fejl, så tryk Han taler stadig. Intet er tabt.
 5. **Afgør:** Studiet leder hvert halve minut efter den skrevne tale på kongehuset.dk og sammenligner selv. Gennemse ordene, og tryk Afgør. Kan den ikke hentes, så indsæt den i hånden. Er den forsinket, gælder ordene fra lytningen. Resultatet kan trækkes tilbage.
 
-**Prøve før kl. 18:** Del en fane med talen fra 2025, og lad den køre. Hele forløbet er det samme, men intet sendes ud. Bagefter siger Hent talen fra 2025, hvor mange af ordene der blev hørt rigtigt.
+**Prøve før kl. 18:** Del en fane med talen fra 2025 eller 2024, og lad den køre. Hele forløbet er det samme, men intet sendes ud. Bagefter siger Hent talen fra 2025 eller 2024, hvor mange af ordene der blev hørt rigtigt.
 
 **Går computeren ned:** Åbn `/studie` på en anden. Den fortsætter midt i talen.
 
@@ -66,6 +66,6 @@ Se tallene på `/tal` med studiekoden: åbninger, kilder, landsdele, byer, enhed
 
 ## Teknik
 
-Statiske sider, én funktion og Postgres. Telefonen er `app.js`, `konge.js`, som tegner kongen og båndet med ordet, og `papir.js`, som er konfettien. Den fælles skærm er `tv.js`, `finale.js` og `lyd.js` og bruger samme konge. Studiets browser sender lyden direkte til ElevenLabs med en engangsnøgle og sender kun fundne ord og sendetiden til serveren. `sendetid.js` afgør, hvornår kongen taler, og `server/tale.js` henter den skrevne tale. Telefonerne henter status hvert tredje sekund under talen. Svaret er ens for alle og mellemlagres, og hver telefon regner selv point og landsplacering ud. Forbindelsen til databasen er krypteret, men certifikatet kontrolleres ikke (`sslmode=no-verify`).
+Statiske sider, én funktion og Postgres. Telefonen er `app.js`, `konge.js`, som tegner kongen og båndet med ordet, og `papir.js`, som er konfettien. Den fælles skærm er `tv.js`, `finale.js` og `lyd.js` og bruger samme konge. Studiets browser sender lyden direkte til ElevenLabs med en engangsnøgle og sender kun fundne ord og sendetiden til serveren. `sendetid.js` holder styr på, hvornår kongen taler, og `server/tale.js` henter den skrevne tale. Telefonerne henter status hvert tredje sekund under talen. Svaret er ens for alle og mellemlagres, og hver telefon regner selv point og landsplacering ud. Forbindelsen til databasen er krypteret, men certifikatet kontrolleres ikke (`sslmode=no-verify`).
 
 `DATABASE_URL=… npm start`, `npm test`, `npm run test:browser` og `npm run test:engelsk`. Testene sletter tabellerne i den database, de får, så brug aldrig driftsdatabasen. Browsertesten efterligner lydtjenesten og siger derfor intet om, hvor godt den hører dansk.
