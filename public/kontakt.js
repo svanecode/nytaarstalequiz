@@ -1,7 +1,9 @@
 import { $, esc, api, store, talt } from './common.js';
+import { skift } from './sprog.js';
 // Kontakt uden mail. Afsenderen får en kode og henter selv svaret. Ejeren svarer på /kontakt#svar med studiekoden.
 const el = $('#indhold'), dato = d => new Date(d).toLocaleString('da-DK', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Copenhagen' });
 const send = (form, fn) => { form.onsubmit = async e => { e.preventDefault(); const k = $('button.knap', form), f = $('.fejl', form); f.textContent = ''; k.disabled = true; try { await fn(new FormData(form)); } catch (x) { f.textContent = x.message; } finally { k.disabled = false; } }; };
+$('.maerke').insertAdjacentHTML('beforeend', skift);
 const fejl = '<p class="fejl" role="alert"></p>';
 
 function forside() {

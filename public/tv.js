@@ -5,6 +5,7 @@ import { taler, sig } from './konge.js';
 import { papir } from './papir.js';
 import { finale, forloeb } from './finale.js';
 import { lyd } from './lyd.js';
+import { skift } from './sprog.js';
 const side = $('#side'), styr = $('#styr'), query = new URLSearchParams(location.search), demo = query.has('demo'), blaes = papir($('#papir')), af = id => BY_ID.get(id); if (!demo) talt('skaerm');
 let code = query.get('b')?.toUpperCase(), bord, status, qr = '', show = null, kendt = null, meldt = false, set = null, klare = null, html = '', sagt = '';
 const tegn = h => { if (h !== html) { html = h; side.innerHTML = h; ur(); } };
@@ -14,6 +15,7 @@ const adresse = () => esc(location.host.replace(/^www\./, ''));
 
 /* Før talen */
 function lobby() {
+  if (!styr.innerHTML) styr.innerHTML = skift;
   const ps = bord.players, k = ps.length <= 8 ? 2 : ps.length <= 18 ? 3 : 4;
   tegn(`<h1>${esc(bord.name)}</h1><p>Vælg ti ord, du tror, kongen siger. Han går på om <b id="ur"></b></p><div class="ind"><div class="qr">${qr}</div><div><p>Scan, eller åbn</p><b class="adresse">${adresse()}</b><p>og tast koden</p><b class="kode">${esc(bord.code)}</b></div></div><ul class="gaester" style="--k:${k}">${ps.map(p => `<li><span>${esc(p.name)}</span>${p.n === 10 ? '<b>Klar</b>' : `<i>${p.n ? `${p.n} af 10` : 'vælger'}</i>`}</li>`).join('')}</ul>`);
   const nye = ps.filter(p => p.n === 10 && klare && !klare.has(p.id)); klare = new Set(ps.filter(p => p.n === 10).map(p => p.id));
@@ -23,7 +25,7 @@ function lobby() {
 let tur = 0;
 function satser() {
   const navn = new Map(bord.players.map(p => [p.id, p.name])), l = bord.satser, n = l.length, nu = tur++ % n, mangler = bord.players.filter(p => p.n < 10).length;
-  tegn(`<h1>Bordet satser på</h1><p>De andre ord er hemmelige, til kongen går på om <b id="ur"></b></p><ol class="satser ${n > 18 ? 'tre' : n > 8 ? 'to' : ''}">${l.map((s, i) => `<li class="${i === nu ? 'nu' : ''}"><span>${esc(navn.get(s.gaest))}</span><b class="gaet ${af(s.id).type}">${esc(af(s.id).name)}</b><i>${af(s.id).point}</i></li>`).join('')}</ol><div class="med"><div class="qr">${qr}</div><p><b>Du kan nå at være med.</b> Scan, eller åbn ${adresse()} og tast <b class="kode">${esc(bord.code)}</b>${mangler ? `<br>${mangler === 1 ? 'Én mangler' : `${mangler} mangler`} stadig ord.` : ''}<br>Skift selv til kongen kl. 18, og kom tilbage efter talen. Finalen kører her.</p></div>`);
+  tegn(`<h1>Bordet satser på</h1><p>De andre ord er hemmelige, til kongen går på om <b id="ur"></b></p><ol class="satser ${n > 18 ? 'tre' : n > 8 ? 'to' : ''}">${l.map((s, i) => `<li class="${i === nu ? 'nu' : ''}"><span>${esc(navn.get(s.gaest))}</span><b class="gaet ${af(s.id).type}">${esc(af(s.id).name)}${af(s.id).en ? `<small class="en">${esc(af(s.id).en)}</small>` : ''}</b><i>${af(s.id).point}</i></li>`).join('')}</ol><div class="med"><div class="qr">${qr}</div><p><b>Du kan nå at være med.</b> Scan, eller åbn ${adresse()} og tast <b class="kode">${esc(bord.code)}</b>${mangler ? `<br>${mangler === 1 ? 'Én mangler' : `${mangler} mangler`} stadig ord.` : ''}<br>Skift selv til kongen kl. 18, og kom tilbage efter talen. Finalen kører her.</p></div>`);
   pas($('.satser'), n > 18 ? 1.6 : n > 8 ? 1.9 : 2.7); siger(af(l[nu].id).name, af(l[nu].id).type);
 }
 /** Gør skriften mindre, til det hele kan være der. */
@@ -51,7 +53,7 @@ function live() {
 /* Finalen */
 const vist = () => { if (demo) return; const s = () => api('vist', { code }); s().catch(() => setTimeout(() => s().catch(() => {}), 3000)); };
 const og = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} og ${l.at(-1)}`;
-function klar() { knapper([]); html = null; tegn(`<div class="midt stor"><h1>Kongen har talt</h1><p>Saml alle foran skærmen, og skru op for lyden.</p>${demo ? '<p class="svag">Øvefinale med talen fra 2025 og opdigtede gæster.</p>' : ''}<button class="knap" data-a="go">Kør finalen</button></div>`); siger('Er I klar?'); }
+function klar() { styr.innerHTML = demo ? skift : ''; html = null; tegn(`<div class="midt stor"><h1>Kongen har talt</h1><p>Saml alle foran skærmen, og skru op for lyden.</p>${demo ? '<p class="svag">Øvefinale med talen fra 2025 og opdigtede gæster.</p>' : ''}<button class="knap" data-a="go">Kør finalen</button></div>`); siger('Er I klar?'); }
 const TRIN = {
   ord(t) { ramme('Bordet tælles op', t.hvem); tavle(t.rang); lyd.ord(t.point); siger(t.ord, t.type, { tempo: t.tempo }); },
   delt(t) { html = null; const tre = p => [...p.ramt].map(af).sort((a, b) => b.point - a.point).slice(0, 3).map(m => `<b class="gaet ${m.type}">${esc(m.name)}</b>`).join(' '); side.innerHTML = `<div class="sum"><h1>Delt sejr</h1><b>${t.top}</b></div><ol class="delt">${t.vindere.slice(0, 5).map(p => `<li><span>${esc(p.name)}</span><p>${tre(p)}</p></li>`).join('')}</ol>${t.vindere.length > 5 ? `<p class="bundlinje">Og ${t.vindere.length - 5} til.</p>` : ''}`; pas($('.delt'), 2.7); lyd.ord(30); siger(t.vindere.length > 3 ? `${t.vindere.length} vindere` : og(t.vindere.map(p => p.name))); },
@@ -80,7 +82,7 @@ function oeve() { // Øvefinale: tilfældige ord mod talen fra 2025. Onkel Kaj f
   bord = { code: 'OEVER', delay: 0, players }; const k = players[2].picks.find(id => af(id).type === 'kanon');
   status = { live: [], final: { hits: [...ORD.filter(m => m.said.includes('2025')).map(m => m.id), k], at: 1, hist: [] } }; forbered();
 }
-function kodefelt(besked = '') { code = null; tegn(`<div class="midt"><h1>Vis spillet på den store skærm</h1><p>Tast jeres bordkode. Så kører finalen her, når kongen har talt.</p><form><label>Bordkode<input name="code" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" required></label><button class="knap">Vis selskabet</button></form><p class="fejl" role="alert">${esc(besked)}</p></div>`); siger('Godaften'); }
+function kodefelt(besked = '') { code = null; styr.innerHTML = skift; tegn(`<div class="midt"><h1>Vis spillet på den store skærm</h1><p>Tast jeres bordkode. Så kører finalen her, når kongen har talt.</p><form><label>Bordkode<input name="code" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" required></label><button class="knap">Vis selskabet</button></form><p class="fejl" role="alert">${esc(besked)}</p></div>`); siger('Godaften'); }
 side.addEventListener('submit', e => { e.preventDefault(); code = e.target.code.value.toUpperCase().trim(); history.replaceState(null, '', '/tv?b=' + encodeURIComponent(code)); runde(); });
 async function runde() {
   if (!code) return;

@@ -1,5 +1,6 @@
 // Kongen og serpentinen. Siger han et ord, ruller det ud af munden på ham, vender ved kanten og lægger sig tværs over skærmen.
 // Båndet er en bane i plan, skåret i smalle striber. Ét lærred, ingen filtre, og der tegnes kun, når noget bevæger sig.
+import { t as sprog } from './sprog.js';
 const ro = matchMedia('(prefers-reduced-motion: reduce)');
 export const konge = `<svg class="konge" viewBox="118 8 366 458" aria-hidden="true"><path class="kb" d="M126 466A158 159 0 0 1 442 466Z"/><circle fill="#ff532b" cx="331" cy="254" r="151"/><path fill="#f6f1de" d="M214 350H312V466L206 396Z"/><path fill="#4a5378" d="M181 121H374Q390 140 390 170V291H300V152H181Z"/><path fill="#ffb628" d="M181 130L144 21L225 74L277 10L327 74L409 21L374 130Z"/><path fill="#ff532b" d="M181 150H308V300H181V240H134Q121 236 130 222L181 170Z"/><path fill="#4a5378" d="M194 163L226 152L264 159V171L226 164L194 175Z"/><path fill="#f6f1de" d="M202 187Q230 154 261 187Q230 216 202 187"/><circle class="pupil" cx="224" cy="186" r="13" fill="#2467d8"/><path fill="none" stroke="#c93a10" stroke-width="5" stroke-linecap="round" d="M272 175l17-8M275 187h19M272 199l17 8"/><circle cx="321" cy="226" r="30" fill="#ffb628"/><circle class="kb" cx="321" cy="226" r="13"/><path fill="#b4bacd" d="M312 256V306Q312 398 236 398Q172 398 172 346V300Q174 268 214 268H262Q296 268 312 256Z"/><path fill="#7f88a8" d="M172 309Q176 279 212 278H242Q264 281 276 309Z"/><path class="mund" fill="#c22a0c" d="M168 322H239A36 36 0 0 1 168 322"/><path fill="#ffb628" d="M332 354L442 465H332Z"/><path class="kb" d="M332 379L416 465H332Z"/></svg>`;
 /** Kongen med plads til et bånd. */
@@ -39,7 +40,7 @@ function baand(el, ord, type) {
 let gang = 0, staar = null;
 /** Lader kongen sige ordet. bliv: båndet bliver hængende. Ellers løber det videre ud af billedet, og løftet løser. */
 export async function sig(el, ord, type, { bliv = false, tempo = 1, hold = 1900 } = {}) {
-  const nr = ++gang; staar = null; await document.fonts.load('900 40px Smal').catch(() => {}); if (nr !== gang || !el?.isConnected) return; const fast = () => { staar = () => el.isConnected && baand(el, ord, type).tegn(0); }; if (document.hidden) return bliv && fast();
+  ord = sprog(ord); const nr = ++gang; staar = null; await document.fonts.load('900 40px Smal').catch(() => {}); if (nr !== gang || !el?.isConnected) return; const fast = () => { staar = () => el.isConnected && baand(el, ord, type).tegn(0); }; if (document.hidden) return bliv && fast();
   const b = baand(el, ord, type), sov = ms => new Promise(r => setTimeout(r, ms)), rul = (ms, f) => new Promise(r => { let s = 0; requestAnimationFrame(function t(ts) { if (nr !== gang || !el.isConnected) return r(); s ||= ts; const u = (ts - s) / ms; f(klem(u)); u < 1 ? requestAnimationFrame(t) : r(); }); });
   el.classList.add('siger');
   if (ro.matches) b.tegn(0, b.L); else await rul(950 / tempo, u => b.tegn(0, b.L * ud(u)));

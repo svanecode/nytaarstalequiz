@@ -60,10 +60,12 @@ Et skub til `main` går direkte i drift på Vercel. Andre grene giver kun en for
 
 Folk skriver til os på `/kontakt` og får en kode, som de henter svaret med. Læs og besvar beskeder på `/kontakt#svar` med studiekoden. Der kommer ingen mail, så kig selv efter. Beskeder slettes 1. marts 2027.
 
+Gæsternes sider findes på dansk og engelsk. Knappen »English« øverst skifter, og `/?lang=en` åbner siden på engelsk. Dansk er siden selv, og engelsk er et lag ovenpå i `engelsk.js`, hvor hver dansk tekst har en linje. Retter du en dansk tekst, så ret linjen dér, og kør `npm run test:engelsk`, som finder det, der er glemt. `/studie` og `/tal` er kun på dansk.
+
 Se tallene på `/tal` med studiekoden: åbninger, kilder, landsdele, byer, enheder, gæster, borde og ord. Tabellen `maal` rummer kun tællere. Del et link som `/?fra=reddit`, hvis du vil kende kilden, selv om appen skjuler den. Tallene slettes 1. februar 2027.
 
 ## Teknik
 
 Statiske sider, én funktion og Postgres. Telefonen er `app.js`, `konge.js`, som tegner kongen og båndet med ordet, og `papir.js`, som er konfettien. Den fælles skærm er `tv.js`, `finale.js` og `lyd.js` og bruger samme konge. Studiets browser sender lyden direkte til ElevenLabs med en engangsnøgle og sender kun fundne ord og sendetiden til serveren. `sendetid.js` afgør, hvornår kongen taler, og `server/tale.js` henter den skrevne tale. Telefonerne henter status hvert tredje sekund under talen. Svaret er ens for alle og mellemlagres, og hver telefon regner selv point og landsplacering ud. Forbindelsen til databasen er krypteret, men certifikatet kontrolleres ikke (`sslmode=no-verify`).
 
-`DATABASE_URL=… npm start`, `npm test` og `npm run test:browser`. Testene sletter tabellerne i den database, de får, så brug aldrig driftsdatabasen. Browsertesten efterligner lydtjenesten og siger derfor intet om, hvor godt den hører dansk.
+`DATABASE_URL=… npm start`, `npm test`, `npm run test:browser` og `npm run test:engelsk`. Testene sletter tabellerne i den database, de får, så brug aldrig driftsdatabasen. Browsertesten efterligner lydtjenesten og siger derfor intet om, hvor godt den hører dansk.

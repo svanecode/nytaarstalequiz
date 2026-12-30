@@ -3,12 +3,13 @@ import { resten, satser } from './kupon.js';
 import { $, esc, nr, store, api, talt, stil, nu, countdown, stilling, foerer, plads } from './common.js';
 import { papir } from './papir.js';
 import { taler, sig } from './konge.js';
+import { t, skift, engelsk } from './sprog.js';
 const ro = matchMedia('(prefers-reduced-motion: reduce)'), sov = ms => new Promise(r => setTimeout(r, ro.matches ? 0 : ms));
 const oven = $('#top'), under = $('#under'), front = $('#front'), blaes = papir($('#papir'));
 const invited = new URLSearchParams(location.search).get('b')?.toUpperCase().slice(0, 5) ?? '';
 const moved = /^#t=([0-9a-f]{48})$/.exec(location.hash);
 // Har telefonen allerede en gæst, spørger vi. Ellers kunne et fremmed link tage ens ord.
-if (moved) { const har = store.get('fyr'); if (!har || har === moved[1] || confirm('Linket skifter telefonen til en anden gæst, og så kan du ikke længere se dine egne ord her. Vil du det?')) store.set('fyr', moved[1]); history.replaceState(null, '', location.pathname); }
+if (moved) { const har = store.get('fyr'); if (!har || har === moved[1] || confirm(t('Linket skifter telefonen til en anden gæst, og så kan du ikke længere se dine egne ord her. Vil du det?'))) store.set('fyr', moved[1]); history.replaceState(null, '', location.pathname); }
 talt(store.get('fyr') ? 'spiller' : invited ? 'invitation' : 'forside');
 let me = null, status = null, bord = null, side = '', term = '', qr = '', set = null, visFinale = false, besked = '', tilbud = null, tabt = false;
 
@@ -26,7 +27,7 @@ const fejl = m => { const f = $('.fejl'); if (f) f.textContent = m; };
 let egen = store.get('forsink'); const delay = () => egen ?? (me?.code ? bord?.delay ?? 0 : 0);
 const saet = (el, html) => { if (el.html !== html) { el.html = html; el.innerHTML = html; } }; // Rører kun siden, når noget er nyt, så animationer og fokus får lov at leve.
 const maerkat = m => `<i class="pris ${m.type}">${m.point}</i>`;
-const maerke = '<p class="maerke">Nytårstalequiz<span id="ur"></span></p>';
+const maerke = `<p class="maerke">Nytårstalequiz${skift}<span id="ur"></span></p>`;
 const fod = () => `<footer><p>Et gratis hobbyprojekt. Kongehuset har ikke noget med det at gøre.</p>${fase() === 'foer' ? `<details><summary>Sådan tæller vi point</summary><p>Et ord giver kun point én gang, også selv om kongen siger det ti gange. I må gerne vælge det samme ord.</p><p>Bøjninger tæller med. Det gør ord, der bare minder om det, ikke. Er du i tvivl, så søg på ordet i listen. Der står, hvad der tæller.</p><p>Du kan bytte ord helt frem til kl. 18. Når du ikke at vælge ti, spiller du bare med dem, du har.</p><p>En computer lytter til talen, og den kan godt høre forkert. Derfor er det den skrevne tale på kongehuset.dk, der afgør det til sidst. Har flere lige mange point, deler de sejren.</p></details><br>` : ''}<details><summary>Dine oplysninger</summary><p>Jeg gemmer dit kaldenavn, dine ord og dit bord, for ellers kan spillet ikke køre. Loven kalder det legitim interesse. De andre ved bordet kan se dit navn. Fra kl. 17.50 ser de også det ord, du satser på, og fra kl. 18 resten. Alle andre i landet ser kun tal.</p><p>Jeg tæller også, hvor mange der åbner siden, hvornår de gør det, hvilken side de kommer fra, cirka hvilken by de er i, og om de sidder med en telefon eller en computer. Det er kun tællere uden navn og IP-adresse, så jeg kan ikke se, om to besøg er fra dig. Din telefon husker dig, så du kan finde tilbage til dine ord. Der er ingen cookies, og jeg følger dig ikke andre steder.</p><p>Taster nogen en forkert studiekode, gemmes en kodet udgave af IP-adressen. Data ligger hos Supabase i Frankfurt, og siden kører hos Vercel. De kan behandle tekniske data uden for EU.</p><p>Det hele bliver slettet 1. februar 2027. Vil du slettes før, så tryk på »Slet mig«.</p><p>Jeg hedder Andreas Svane. Jeg har lavet spillet og er ansvarlig for dine data. <a href="/kontakt">Skriv til mig</a>, hvis du vil se eller have rettet noget, eller hvis du ikke vil have, at jeg bruger det. Du kan også klage til Datatilsynet.</p></details><p><a class="link" href="/kontakt">Kontakt</a></p>${me ? '<p><button class="link" data-a="flyt">Skift til en anden telefon</button> <button class="link" data-a="slet">Slet mig</button></p>' : ''}</footer>`;
 
 /* Forsiden */
@@ -46,11 +47,11 @@ function forside() {
 }
 
 /* Ordvalget: én lang liste, frit valg af ti. Kongen siger ordet, og linjen under ham siger, hvad det giver */
-let byt = null, sidstValgt = null;
-const stykke = (m, former, minde) => `<button class="stykke ${m.type}" data-id="${m.id}" aria-pressed="${me.picks.includes(m.id)}" aria-label="${esc(m.name)}, ${m.point} point"><b>${delt(m.name)}</b>${minde ? `<i>${m.point}</i><small>${minde}</small>` : former ? `<i>${m.point}</i><small>Tæller som ${esc(m.forms.join(', '))}</small>` : m.said.length ? `<small>Sagt i ${m.said.length > 1 ? '24 og 25' : m.said[0]}</small>` : ''}</button>`;
+let byt = null, sidstValgt = null; const gloss = m => m.en ? `<small class="en">${esc(m.en)}</small>` : ''; // Kun i den engelske udgave.
+const stykke = (m, former, minde) => `<button class="stykke ${m.type}" data-id="${m.id}" aria-pressed="${me.picks.includes(m.id)}" aria-label="${esc(m.name)}, ${m.point} point"><b>${delt(m.name)}</b>${gloss(m)}${minde ? `<i>${m.point}</i><small>${minde}</small>` : former ? `<i>${m.point}</i><small>Tæller som ${esc(m.forms.join(', '))}</small>` : m.said.length ? `<small>Sagt i ${m.said.length > 1 ? '24 og 25' : m.said[0]}</small>` : ''}</button>`;
 function fund() {
   const s = term.toLowerCase().trim(); if (!s) return `<section class="aaret"><h2><b>Året 2026</b><span>Skub til siden</span></h2><div class="hylde">${AARET.map(([id, minde]) => stykke(af(id), false, minde)).join('')}</div></section>` + LISTE.map(({ point, type, ord }) => `<section data-point="${point}"><h2 class="${type}"><b>${point} point</b><span>${TYPER[type]}</span></h2><div class="ordene">${ord.map(m => stykke(m)).join('')}</div></section>`).join('');
-  const l = LISTE.flatMap(x => x.ord).filter(m => m.name.toLowerCase().includes(s) || m.forms.some(f => f.includes(s))).sort((a, b) => b.name.toLowerCase().startsWith(s) - a.name.toLowerCase().startsWith(s)).slice(0, 20); return l.length ? `<div class="ordene fundet">${l.map(m => stykke(m, true)).join('')}</div>` : '<p class="tomt">Det ord har vi ikke. Prøv et andet.</p>';
+  const l = LISTE.flatMap(x => x.ord).filter(m => m.name.toLowerCase().includes(s) || m.forms.some(f => f.includes(s)) || m.en?.toLowerCase().includes(s)).sort((a, b) => b.name.toLowerCase().startsWith(s) - a.name.toLowerCase().startsWith(s)).slice(0, 20); return l.length ? `<div class="ordene fundet">${l.map(m => stykke(m, true)).join('')}</div>` : '<p class="tomt">Det ord har vi ikke. Prøv et andet.</p>';
 }
 const selskab = () => me.code ? `<div class="indbyd"><span>${esc(bord?.name ?? 'Jeres bord')} <b>${esc(me.code)}</b></span><button class="link" data-a="del">Inviter</button></div>` : '', mulige = () => me.picks.reduce((a, id) => a + af(id).point, 0);
 function pak() {
@@ -78,12 +79,12 @@ const aaben = () => { pak(); tik(); oven.scrollTop = 0; };
 
 /** De sidste ti minutter før kongen: det ene ord, hver gæst satser på. De andre ni er hemmelige til kl. 18. */
 const satsning = () => { const l = me.code && bord?.satser; return l?.length > 1 ? l : null; };
-const satsliste = l => { const navn = new Map(bord.players.map(p => [p.id, p.name])); return `<ul class="satser">${l.map(s => `<li class="${s.gaest === me.id ? 'min' : ''}"><span>${s.gaest === me.id ? 'Dig' : esc(navn.get(s.gaest))}</span><b class="gaet ${af(s.id).type}">${esc(af(s.id).name)}</b><i>${af(s.id).point}</i></li>`).join('')}</ul>`; };
+const satsliste = l => { const navn = new Map(bord.players.map(p => [p.id, p.name])); return `<ul class="satser">${l.map(s => `<li class="${s.gaest === me.id ? 'min' : ''}"><span>${s.gaest === me.id ? 'Dig' : esc(navn.get(s.gaest))}</span><b class="gaet ${af(s.id).type}">${esc(af(s.id).name)}${gloss(af(s.id))}</b><i>${af(s.id).point}</i></li>`).join('')}</ul>`; };
 
 /* Ventetid */
 /** Lange ord deles, hvor en dansker ville dele dem. */
 const delt = n => esc(n).replace(/(?<=.{3})(skabet|patruljen|jylland|stændighed|rådet|lighed|foldighed|valg|ministeren|plejersker|semitisme|skabt|dygtighed|formørkelse|klokkerne|briller|slæde|maskine|hæfte|dannelse|strømsbroen)$/, '&shy;$1');
-const liste = (h = new Set(), slut = false, ret = false) => `<ul class="liste">${ting().map(({ id, type, point }) => `<li data-ord="${id}" class="${type} ${id === senest ? 'ny ' : ''}${h.has(id) ? 'af' : slut ? 'fuser' : ''}">${ret ? `<button data-a="ret" data-id="${id}" aria-label="${esc(af(id).name)}, ${point} point. Byt ordet">` : ''}${maerkat({ type, point })}<span>${delt(af(id).name)}</span>${ret ? '</button>' : ''}</li>`).join('')}</ul>`;
+const liste = (h = new Set(), slut = false, ret = false) => `<ul class="liste">${ting().map(({ id, type, point }) => `<li data-ord="${id}" class="${type} ${id === senest ? 'ny ' : ''}${h.has(id) ? 'af' : slut ? 'fuser' : ''}">${ret ? `<button data-a="ret" data-id="${id}" aria-label="${esc(af(id).name)}, ${point} point. Byt ordet">` : ''}${maerkat({ type, point })}<span>${delt(af(id).name)}${gloss(af(id))}</span>${ret ? '</button>' : ''}</li>`).join('')}</ul>`;
 const etiket = (indhold, h2, r) => `<div class="etiket">${h2 ? `<header><h2>${h2}</h2><span>${r}</span></header>` : ''}${indhold}</div>`;
 const tvhjaelp = () => !me.code ? '' : `<section class="tv"><h2>Vis spillet på tv’et</h2>${bord?.skaerm ? '<p><b>Skærmen er koblet på.</b> Skift til kongen kl. 18, og skift tilbage til spillet efter talen. Finalen kører dér, og bagefter kommer resultatet her.</p>' : `<p>Åbn <b class="adr">${esc(location.host.replace(/^www\./, ''))}/tv</b> på en computer, der er koblet til tv’et, eller i tv’ets egen browser. Tast koden <b>${esc(me.code)}</b>.</p>`}<dl><dt>Før talen</dt><dd>Koden, og hvem der er klar</dd><dt>Kl. 17.50</dt><dd>Det ord, hver af jer satser på</dd><dt>Under talen</dt><dd>I ser kongen. Har I en ekstra skærm, viser den stillingen</dd><dt>Efter talen</dt><dd>Finalen med vinderen</dd></dl>${bord?.skaerm ? '<button class="link" data-a="udenskaerm">Vi bruger den ikke alligevel</button>' : '<p class="svag">Intet tv? Telefonerne klarer det hele selv.</p>'}</section>`;
 function klar() {
@@ -156,7 +157,7 @@ async function fyr(id, hvem, tempo) {
 const skaal = (m, mit, navne) => skilt(['SK', 'ÅL'], `Kongen sagde »${m.name}«`, mit ? `${navne ? `Du og ${navne}` : 'Du'} får ${m.point} point. Op at stå, og hold telefonen i vejret. Sofaen er tilladt.` : `${navne} får ${m.point} point. Du skal op at stå alligevel.`, { sek: koe.length ? 2.5 : 4 });
 /** Hele telefonen som ét skilt. Hver linje fylder bredden, og højden strækkes, så linjerne fylder resten, som bogtryk på en plakat. */
 function skilt(linjer, h2, p, { x = innerWidth / 2, y = innerHeight * .7, sek = 0, stil = '', papir = true } = {}) {
-  const s = $('#skaal'), b = $('.bogstaver', s), W = innerWidth, k = $('.besked', s); s.className = stil; b.setAttribute('aria-label', linjer.join(' '));
+  const s = $('#skaal'), b = $('.bogstaver', s), W = innerWidth, k = $('.besked', s); linjer = linjer.map(t); s.className = stil; b.setAttribute('aria-label', linjer.join(' '));
   k.innerHTML = `<h2>${esc(h2)}</h2><p>${esc(p)}</p>${sek ? '' : '<button class="knap videreknap">Videre</button>'}`; s.hidden = false;
   const g = document.createElement('canvas').getContext('2d'); g.font = '950 200px Smal'; g.fontKerning = 'none'; const n = linjer.length, H = innerHeight - k.offsetHeight - 24 - 12 * (n - 1), R = linjer.map(l => { const q = g.measureText(l); return { l, x: q.actualBoundingBoxLeft, w: q.actualBoundingBoxLeft + q.actualBoundingBoxRight, a: q.actualBoundingBoxAscent, d: Math.max(0, q.actualBoundingBoxDescent) }; }).map(q => ({ ...q, sx: Math.min((W - 24) / q.w, 3.4) }));
   const fuld = R.reduce((a, q) => a + (q.a + q.d) * q.sx * 1.45, 0), f = Math.min(1, H / fuld); let oy = 12 + Math.max(0, H - fuld * f) / 2, nr = 0;
@@ -243,7 +244,7 @@ function net() {
 }
 addEventListener('offline', net); addEventListener('online', () => { net(); if (status) runde(); });
 addEventListener('pagehide', () => { if (!sikret() && me) fetch('/api/kasse', { method: 'POST', keepalive: true, headers: { Authorization: 'Bearer ' + store.get('fyr'), 'Content-Type': 'application/json' }, body: JSON.stringify({ picks: me.picks }) }).catch(() => {}); });
-async function kopier(u, el, ok) { try { await navigator.clipboard.writeText(u); el.textContent = ok; } catch { prompt('Kopiér linket', u); } }
+async function kopier(u, el, ok) { try { await navigator.clipboard.writeText(u); el.textContent = ok; } catch { prompt(t('Kopiér linket'), u); } }
 async function forsink(d) {
   const s = Math.min(120, Math.max(0, delay() + d)); if (egen !== null || !me.code) { store.set('forsink', egen = s); return live(); }
   const foer = bord.delay; bord.delay = s; live(); try { await api('forsink', { sek: s }); } catch (e) { bord.delay = foer; live(); fejl(e.message); }
@@ -258,10 +259,10 @@ const klik = {
   async skiftbord(el) { el.disabled = true; try { me = { ...await api('bord', { code: tilbud.code }), picks: me.picks }; tilbud = null; bord = null; qr = ''; await hentBord(); vis(true); } catch (e) { fejl(e.message); el.disabled = false; } }, bliv() { tilbud = null; vis(true); },
   tilf() { me.picks = resten(me.picks); gem(); klik.luk(); },
   luk() { side = 'klar'; vis(true); navigator.vibrate?.(25); hentBord().then(() => side === 'klar' && klar()).catch(() => {}); },
-  async del(el) { const u = `${location.origin}/?b=${me.code}`; if (navigator.share) try { return await navigator.share({ title: 'Nytårstalequiz', text: `Hvad tror du, kongen siger i nytårstalen? Vælg ti ord inden kl. 18 nytårsaften, så ser vi, hvem der kender ham bedst. Vi sidder ved bord ${me.code}.`, url: u }); } catch (e) { if (e.name === 'AbortError') return; } await kopier(u, el, 'Linket er kopieret'); },
+  async del(el) { const u = `${location.origin}/?b=${me.code}${engelsk ? '&lang=en' : ''}`; if (navigator.share) try { return await navigator.share({ title: t('Nytårstalequiz'), text: t(`Hvad tror du, kongen siger i nytårstalen? Vælg ti ord inden kl. 18 nytårsaften, så ser vi, hvem der kender ham bedst. Vi sidder ved bord ${me.code}.`), url: u }); } catch (e) { if (e.name === 'AbortError') return; } await kopier(u, el, 'Linket er kopieret'); },
   async nytbord() { try { me = { ...await api('bord', { ny: true }), picks: me.picks }; await hentBord(); vis(); } catch (e) { fejl(e.message); } },
   flyt(el) { return kopier(`${location.origin}/#t=${store.get('fyr')}`, el, 'Kopieret. Åbn linket på den nye telefon, og del det ikke'); },
-  async slet() { if (!confirm('Slet dit navn og dine ord?')) return; try { await api('slet', {}); glem(); bord = null; qr = ''; tilbud = null; besked = 'Du er slettet.'; vis(true); } catch (e) { alert(e.message); } },
+  async slet() { if (!confirm(t('Slet dit navn og dine ord?'))) return; try { await api('slet', {}); glem(); bord = null; qr = ''; tilbud = null; besked = 'Du er slettet.'; vis(true); } catch (e) { alert(t(e.message)); } },
   minus() { return forsink(-5); }, plus() { return forsink(5); }, spring() { visFinale = true; vis(true); }, aabn() { return gennemgang(); },
   tv() { $('.tv').scrollIntoView({ behavior: ro.matches ? 'auto' : 'smooth' }); },
   egen() { store.set('forsink', egen = egen === null ? delay() : null); live(); },
