@@ -1,5 +1,5 @@
-// Den skrevne tale fra kongehuset.dk. Kongens adresse har haft samme form i 2024 og 2025. Ændrer den sig, indsættes teksten i hånden. Dronningens taler bruges kun på /test.
-export const taleUrl = aar => `https://www.kongehuset.dk/nyheder/laes-${aar < 2021 ? 'hm' : 'h-m'}-${aar < 2024 ? 'dronningens' : 'kongens'}-nytaarstale-${aar}`;
+// Den skrevne tale fra kongehuset.dk. Adressen har haft samme form i 2024 og 2025. Ændrer den sig, indsættes teksten i hånden.
+export const taleUrl = aar => `https://www.kongehuset.dk/nyheder/laes-h-m-kongens-nytaarstale-${aar}`;
 const NAVNE = { nbsp: ' ', amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', aring: 'å', aelig: 'æ', oslash: 'ø', Aring: 'Å', AElig: 'Æ', Oslash: 'Ø', eacute: 'é', ndash: '–', mdash: '—', rdquo: '”', ldquo: '“', bdquo: '„', rsquo: '’', lsquo: '‘', raquo: '»', laquo: '«', hellip: '…', shy: '' };
 const tekst = h => h.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<\/(p|div|h\d|li)>|<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&(?:#x([0-9a-f]+)|#(\d+)|(\w+));/gi, (m, x, d, n) => x ? String.fromCodePoint(parseInt(x, 16)) : d ? String.fromCodePoint(+d) : NAVNE[n] ?? m).replace(/[^\S\n]+/g, ' ').replace(/ *\n\s*/g, '\n').trim();
 /** Selve talen til og med »Gud bevare Danmark«, uden overskrift, billedtekst og sidefod. null, hvis siden ikke ligner en tale. */

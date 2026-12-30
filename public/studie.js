@@ -1,7 +1,7 @@
 import { ORD, BY_ID } from './ord.js';
 import { find } from './match.js';
 import { $, esc, nr, api, stil, nu, countdown } from './common.js';
-import { lyt, lytChrome, delFane } from './lytter.js';
+import { lyt, lytChrome } from './lytter.js';
 import { sendetid } from './sendetid.js';
 const main = $('#main'), sess = { get: k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* fuld */ } } };
 let pin = sess.get('pin') ?? '', stand = null, stop = null, foerDel = new Set(), afvist = new Set(sess.get('afvist') ?? []), auto = new Set(sess.get('auto') ?? []), prove = [], stille = 0, tilstand = '', term = '', tid = sendetid(), laastFoer = null, diffAf = null, hentet = '', uden = false;
@@ -19,8 +19,8 @@ function ramme() {
   const g = sess.get('tid'); laastFoer = laast(); if (g?.laas === laastFoer) tid = sendetid(g.s);
   else if (laast() && stand.sendt && !stand.final) { tid.start(Date.now()); if (stand.sendt.slut) tid.slut(); } // Studiet er åbnet på en ny computer, mens talen er i gang.
   main.innerHTML = `<div class="styr"><h1 id="fase"></h1><p id="naeste"></p>
-    <div class="knapper">${stand.stt ? '<button class="knap" data-a="fane">Lyt til en fane</button><button class="link" data-a="chrome">Reserve: lyt med Chrome</button><button class="link" data-a="mik">Brug mikrofonen</button>' : '<button class="knap" data-a="chrome">Lyt med Chromes genkendelse</button>'}<button class="knap" data-a="luft" hidden></button><button class="knap" data-a="afgoernu" hidden>Afgør nu</button><button class="knap let" data-a="igen" hidden>Øv igen</button><button class="link" data-a="fortryd" hidden></button><button class="link" data-a="stop" hidden>Stop lytningen</button></div>
-    <div class="lyd"><div class="maaler"><i id="top"></i></div><p id="til" role="status"></p></div><p class="fejl" id="fejl" role="alert"></p>${stand.stt ? '' : '<p class="svag">ELEVENLABS_API_KEY mangler, så kun Chromes gratis genkendelse er mulig. Den er mindre sikker.</p>'}</div>
+    <div class="knapper">${stand.stt ? '<button class="knap" data-a="fane">Lyt til en fane</button><button class="link" data-a="mik">Brug mikrofonen i stedet</button>' : '<button class="knap" data-a="chrome">Lyt med Chromes genkendelse</button>'}<button class="knap" data-a="luft" hidden></button><button class="knap" data-a="afgoernu" hidden>Afgør nu</button><button class="knap let" data-a="igen" hidden>Øv igen</button><button class="link" data-a="fortryd" hidden></button><button class="link" data-a="stop" hidden>Stop lytningen</button></div>
+    <div class="lyd"><div class="maaler"><i id="top"></i></div><p id="til" role="status"></p></div><p class="fejl" id="fejl" role="alert"></p>${stand.stt ? '' : '<p class="svag">ELEVENLABS_API_KEY mangler, så kun Chromes gratis genkendelse med mikrofon er mulig. Den er mindre sikker.</p>'}</div>
   <div class="felt"><section id="trin"><h2>Sådan kører aftenen</h2><ol class="trin"><li>Åbn udsendelsen i sit eget Chrome-vindue senest kl. 17.50. Tryk Lyt til en fane, vælg den, og slå lyd fra fanen til.</li><li>Tryk Kongen taler nu, når kongen begynder. Studiet stopper selv ved »Gud bevare Danmark«.</li><li>Kig ordene igennem, og tryk Afgør nu. Så har alle resultatet inden for et minut.</li></ol></section>
   <section id="ordfelt"><h2>Ordene <span id="antal"></span></h2><div class="ordene" id="sagt"></div><p class="svag" id="tagaf">Nyeste først. Tryk på et ord for at tage det af.</p><label>Mangler et ord?<input type="search" id="q" autocomplete="off" placeholder="Søg, og tryk på det"></label><div class="ordene" id="ord"></div></section>
   <section id="hoertfelt"><h2>Det, vi hører</h2><div class="tekst" id="tekst"></div><p class="svag" id="hvor"></p><details id="ret"><summary>Begyndte kongen et andet sted?</summary><p>Tryk på den linje, hvor kongen begyndte. Alt før den tages af igen, og alt efter den tælles med.</p><div id="linjer"></div></details></section>
@@ -94,7 +94,7 @@ function onFast(t) { const f = start0(); tid.fast(t, Date.now(), mindst()); foer
 
 const start = async kilde => {
   fejl(''); if (!laast()) { tid = sendetid(); prove = []; afvist.clear(); sess.set('afvist', []); sendtFase = null; } const cb = { onDel, onFast, onTilstand: (t, m) => { if (t === 'igen' || t === 'lytter') { tid.afbrudt(Date.now()); foerDel = new Set(); } tilstand = t; if (t === 'stoppet') { stop = null; sov(false); } if (m) fejl(m); else if (t === 'lytter') fejl(''); tegn(); }, onTop: v => { stille = v < .01 ? stille + 1 : 0; $('#top').style.width = Math.min(100, v * 140) + '%'; } };
-  try { stop = kilde === 'chrome' ? await lytChrome({ ...cb, strom: await delFane() }) : await lyt({ kilde, nyUrl: async () => (await post('lyd')).url, ...cb }); } catch (e) { fejl(e.name === 'NotAllowedError' ? 'Du sagde nej til at dele lyden.' : e.message); } if (stop) sov(true); tegn();
+  try { stop = kilde === 'chrome' ? await lytChrome(cb) : await lyt({ kilde, nyUrl: async () => (await post('lyd')).url, ...cb }); } catch (e) { fejl(e.name === 'NotAllowedError' ? 'Du sagde nej til at dele lyden.' : e.message); } if (stop) sov(true); tegn();
 };
 let laas = null; async function sov(paa) { try { if (paa) laas = await navigator.wakeLock?.request('screen'); else { await laas?.release(); laas = null; } } catch { /* ikke muligt */ } } // Computeren må ikke gå i dvale, mens den lytter.
 addEventListener('visibilitychange', () => { if (!document.hidden && stop) sov(true); });

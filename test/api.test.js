@@ -63,7 +63,6 @@ test('et helt spil', async () => {
 test('den skrevne tale klippes ud af siden', async () => {
   const side = `<h1>Læs talen</h1><p>Billedtekst om Labubu</p><div class="rich-text__container__content"><p>K&#xE6;re alle.&nbsp;Vi b&oslash;r</p>${'<p>holde sammen i verden.</p>'.repeat(100)}<p style="x"><br>GUD BEVARE DANMARK</p></div><p>Se også Trump</p>`;
   const t = udTale(side); assert.match(t, /^Kære alle\. Vi bør\nholde/); assert.match(t, /GUD BEVARE DANMARK$/); assert.equal(udTale('<h1>Vedligeholdelse</h1>'), null); assert.equal(udTale(side.replace('BEVARE', '')), null, 'en halv tale er ingen tale');
-  for (const [aar, u] of [[2020, 'laes-hm-dronningens-nytaarstale-2020'], [2023, 'laes-h-m-dronningens-nytaarstale-2023'], [2026, 'laes-h-m-kongens-nytaarstale-2026']]) await hentTale(aar, async x => { assert.ok(x.endsWith(u), x); return { status: 404 }; });
   assert.equal(await hentTale(2026, async () => ({ status: 404 })), null); await assert.rejects(hentTale(2026, async () => ({ status: 500 })));
 });
 test('studiekoden kan ikke gættes', async () => {

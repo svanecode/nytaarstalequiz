@@ -8,7 +8,6 @@ Selskabsleg til kongens nytårstale 31. december 2026 kl. 18.00. Hver gæst væl
 | Fælles skærm, valgfri | `/tv`, eller `/tv?b=KODE` | Alle med bordkoden |
 | Øvefinale | `/tv?demo` | Alle, bruger talen fra 2025 |
 | Studiet | `/studie` | `HOST_PIN`, mindst 10 tegn |
-| Test af genkendelsen | `/test` | Samme kode som studiet |
 
 ## Nytårsaften i studiet
 
@@ -21,10 +20,6 @@ Brug Chrome på en computer, der ikke går i dvale. Tre ting kræver en hånd: a
 5. **Afgør:** Kig ordene igennem, og tryk Afgør nu. Resultatet skal ud inden for et minut. Den skrevne tale er kun reserve, hvis lytningen svigtede: Åbn Virkede lytningen ikke, og hent den, eller kopiér den ind. Resultatet kan trækkes tilbage.
 
 **Øvelse før kl. 18:** Del en fane med en hvilken som helst dansk tale. Start, ord og stop virker som på aftenen, men intet sendes ud, og intet kan afgøres. Tryk Øv igen for at begynde forfra. Kl. 18 nulstiller studiet sig selv.
-
-**Svigter lydtjenesten:** Tryk Stop lytningen og så Reserve: lyt med Chrome, og del den samme fane. Studiet fortsætter midt i talen, og ordene bliver stående. Chromes genkendelse er gratis og bruger ikke kvoten hos ElevenLabs.
-
-**Prøv genkendelsen:** `/test` har samme kode som studiet. Vælg en nytårstale fra 2018 til 2025, og afspil den i en fane. Siden sammenligner ElevenLabs og Chrome med den skrevne tale på samme lyd. Den kan ikke sende noget ud.
 
 **Virker lytningen slet ikke:** Tryk Afgør uden at lytte efter kl. 18. Hent så den skrevne tale, eller kopiér den ind.
 

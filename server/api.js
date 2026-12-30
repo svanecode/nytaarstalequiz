@@ -203,7 +203,7 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
       return { url: u.href };
     },
     async 'POST skrevet'({ body, ip }) { // Den skrevne tale hentes, så ingen skal kopiere den i hånden.
-      await admin(body.pin, ip); if (!Number.isInteger(body.aar) || body.aar < 2018 || body.aar > 2026) throw new Fail('Vælg et år fra 2018 til 2026.');
+      await admin(body.pin, ip); if (![2024, 2025, 2026].includes(body.aar)) throw new Fail('Vælg 2024, 2025 eller 2026.');
       try { return { tekst: await skrevet(body.aar) }; } catch (e) { console.error('skrevet', e.message); throw new Fail('Kunne ikke hente talen fra kongehuset.dk. Indsæt den i hånden.', 502); }
     },
     async 'POST ord'({ body, ip }) { // Tilføj og fjern ord, mens kongen taler.
