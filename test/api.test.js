@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import pg from 'pg';
-import { createApi } from '../server/api.js'; import { hentTale, udTale } from '../server/tale.js'; import { find } from '../public/match.js'; import { ORD, BY_ID, TYPER, LISTE, VAERDIER } from '../public/ord.js'; import { stilling, foerer, plads, bland } from '../public/common.js';
+import { createApi } from '../server/api.js'; import { hentTale, udTale } from '../server/tale.js'; import { find } from '../public/match.js'; import { ORD, BY_ID, TYPER, LISTE, VAERDIER } from '../public/ord.js'; import { stilling, foerer, plads, bland, tilbage, snart } from '../public/common.js';
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL }), PIN = 'en-lang-studiekode';
 let shift = 0, server, base; const start = new Date('2026-12-30').getTime();
 const raw = (path, { token, body, ip, h } = {}) => fetch(base + path, { method: body ? 'POST' : 'GET', headers: { ...(token && { Authorization: 'Bearer ' + token }), ...(ip && { 'x-real-ip': ip }), ...h }, body: body && JSON.stringify(body) });
@@ -19,6 +19,10 @@ test('kun hele ord i de viste former tæller, i den rækkefølge de bliver sagt'
   for (const id of ['stolthed', 'kongeriget-danmark', 'groenland', 'folket', 'h-c-andersen']) assert.ok(r.includes(id), id);
   for (const id of ['nato', 'mor', 'krig']) assert.ok(!r.includes(id), id);
   assert.deepEqual(g('Fred og krig'), ['fred', 'krig']); assert.deepEqual(g(''), []);
+});
+test('uret tæller et minut ned og går aldrig under nul', () => {
+  assert.equal(tilbage(1000, 1000), 60); assert.equal(tilbage(1000, 0), 60, 'uret må ikke vise over et minut'); assert.equal(tilbage(0, 59001), 1); assert.equal(tilbage(0, 60000), 0); assert.equal(tilbage(0, 1e9), 0);
+  assert.equal(snart(0, 15000), 'om 45 sekunder'); assert.equal(snart(0, 59500), 'om 1 sekund'); assert.equal(snart(0, 60000), 'hvert øjeblik');
 });
 test('fair lodtrækning, delte pladser og hvem der fører', () => {
   const l = ORD.slice(0, 14).map(m => m.id), n = Object.fromEntries(l.map(x => [x, 0])); for (let i = 0; i < 28000; i++) for (const x of bland(l).slice(0, 2)) n[x]++;

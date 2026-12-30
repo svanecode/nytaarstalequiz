@@ -17,9 +17,9 @@ Brug Chrome på en computer, der ikke går i dvale. Tre ting kræver en hånd: a
 2. **Kongen begynder:** Tryk Kongen taler nu. Studiet starter aldrig selv, og intet tæller, før du trykker. Tryk først efter kl. 18.00, for dér begynder studiet forfra. Trykkede du for sent, så vælg den rigtige linje under Begyndte kongen et andet sted.
 3. **Undervejs:** Tryk på et ord for at tage det af. Søg for at tilføje et. Trykkede du for tidligt, så tryk Det var ikke kongen endnu, eller vælg den rigtige linje under Begyndte kongen et andet sted. Ord, der kun blev sagt før, tages af igen.
 4. **Kongen slutter:** Studiet stopper selv ved »Gud bevare Danmark«, dog tidligst tre minutter efter starten, og du kan altid trykke Kongen er færdig. Nationalsangen og værten tæller ikke med. Siger han det ikke, stopper det efter 40 sekunder uden ord. Tog det fejl, så tryk Han taler stadig. Intet er tabt.
-5. **Afgør:** Kig ordene igennem, og tryk Afgør nu. Resultatet skal ud inden for et minut. Den skrevne tale er kun reserve, hvis lytningen svigtede: Åbn Virkede lytningen ikke, og hent den, eller kopiér den ind. Resultatet kan trækkes tilbage.
+5. **Afgør:** Kig ordene igennem, og tryk Afgør nu. Resultatet skal ud inden for et minut. Fra »Gud bevare Danmark« tæller et ur ét minut ned i studiet, på telefonerne og på fællesskærmen. Når den skrevne tale at komme, så åbn Er den skrevne tale kommet, og sammenlign. Resultatet kan trækkes tilbage.
 
-**Øvelse før kl. 18:** Del en fane med en hvilken som helst dansk tale. Start, ord og stop virker som på aftenen, men intet sendes ud, og intet kan afgøres. Tryk Øv igen for at begynde forfra. Kl. 18 nulstiller studiet sig selv.
+**Generalprøve før kl. 18:** Del en fane med en gammel nytårstale, og kør det hele igennem: start, ord, stop, nedtælling og Afgør nu. Intet sendes ud, og resultatet bliver på computeren. Tryk Kør generalprøven igen for at begynde forfra. Kl. 18 nulstiller studiet sig selv, og efter det er alt rigtigt.
 
 **Virker lytningen slet ikke:** Tryk Afgør uden at lytte efter kl. 18. Hent så den skrevne tale, eller kopiér den ind.
 

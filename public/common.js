@@ -27,6 +27,9 @@ export const talt = side => {
 let skew = -Infinity;
 export const stil = serverNow => { skew = Math.max(skew, serverNow - Date.now()); };
 export const nu = () => Date.now() + (Number.isFinite(skew) ? skew : 0);
+/** Resultatet er lovet et minut efter kongens sidste ord. Sekunder tilbage, aldrig under nul. */
+export const MINUT = 60000, tilbage = (slut, n) => Math.max(0, Math.min(60, Math.ceil((slut + MINUT - n) / 1000)));
+export const snart = (slut, n) => { const s = tilbage(slut, n); return s ? `om ${s} ${s === 1 ? 'sekund' : 'sekunder'}` : 'hvert øjeblik'; };
 export const countdown = ms => {
   const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60, p = x => String(x).padStart(2, '0');
   return d ? `${d} d. ${h} t.` : `${h ? h + ':' : ''}${p(m)}:${p(s % 60)}`;

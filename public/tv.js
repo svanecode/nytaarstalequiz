@@ -1,6 +1,6 @@
 // Den fælles skærm er et tilvalg. Før talen er den en invitation, de sidste ti minutter viser den, hvad hver gæst satser på, under talen siger kongen ordene, og bagefter kører den finalen.
 import { ORD, BY_ID } from './ord.js';
-import { $, esc, api, talt, stil, nu, countdown, stilling, foerer } from './common.js';
+import { $, esc, api, talt, stil, nu, countdown, snart, stilling, foerer } from './common.js';
 import { taler, sig } from './konge.js';
 import { papir } from './papir.js';
 import { finale, forloeb } from './finale.js';
@@ -42,11 +42,12 @@ const ramme = (h1, p, efter = '') => { if (!$('.tavle') || $('.tavle').dataset.h
 /* Under talen */
 const koe = []; let gang = false;
 async function afvikl() { gang = true; while (koe.length && !show) { const id = koe.shift(); if (set.has(id)) { siger(af(id).name, af(id).type); await new Promise(r => setTimeout(r, koe.length > 1 ? 1400 : 2600)); } } gang = false; }
+const finalen = () => `Finalen er klar her ${snart(status.sendt.slut, nu() - bord.delay * 1000)}.`;
 function live() {
   const n = nu() - bord.delay * 1000, hvem = id => bord.players.filter(p => p.picks?.includes(id)), syn = status.live.filter(x => x.at <= n && BY_ID.has(x.id)), ids = new Set(syn.map(x => x.id)), slut = status.sendt?.slut && status.sendt.slut <= n, begyndt = syn.length || status.sendt?.start <= n;
   if (!begyndt) { tegn('<div class="midt stor"><h1>Klar til talen</h1><p>Skift nu til den kanal, hvor I ser kongen. Ordene kommer på telefonerne, mens han siger dem. Skift tilbage hertil efter talen, så kører finalen her.</p></div>'); siger('Godaften'); set = ids; return; }
   const rang = stilling(bord.players, ids), sidst = syn.at(-1), har = sidst ? hvem(sidst.id).map(p => p.name) : [];
-  ramme(slut ? 'Talen er slut' : 'Kongen taler', slut ? 'Finalen kører her om et øjeblik.' : foerer(rang) || (sidst && !har.length ? `Han sagde »${af(sidst.id).name}«. Det havde ingen.` : 'Hør efter.'), [...syn].reverse().slice(0, 14).map(x => `<i class="${hvem(x.id).length ? `gaet ${af(x.id).type}` : ''}">${esc(af(x.id).name)}</i>`).join('')); tavle(rang);
+  ramme(slut ? 'Talen er slut' : 'Kongen taler', slut ? finalen() : foerer(rang) || (sidst && !har.length ? `Han sagde »${af(sidst.id).name}«. Det havde ingen.` : 'Hør efter.'), [...syn].reverse().slice(0, 14).map(x => `<i class="${hvem(x.id).length ? `gaet ${af(x.id).type}` : ''}">${esc(af(x.id).name)}</i>`).join('')); tavle(rang);
   if (set) for (const x of syn) if (!set.has(x.id) && hvem(x.id).length) koe.push(x.id); set = ids; if (koe.length && !gang) afvikl();
 }
 
@@ -94,7 +95,7 @@ async function runde() {
   } catch (e) { if (!bord) { if (e.status === 400 || e.status === 404) return kodefelt(e.message); tegn(`<div class="midt"><h1>Nytårstalequiz</h1><p>${esc(e.message)}</p></div>`); } }
   setTimeout(runde, status && nu() >= status.lock && !show ? 3000 : 7000);
 }
-function ur() { const u = $('#ur'); if (u && status) { const t = countdown(status.lock - nu()); if (u.textContent !== t) u.textContent = t; } } setInterval(ur, 500);
+function ur() { if (!show && status?.sendt?.slut && bord && $('.tavle')?.dataset.h === 'Talen er slut') { const r = finalen(); if ($('.hvem').textContent !== r) $('.hvem').textContent = r; } const u = $('#ur'); if (u && status) { const t = countdown(status.lock - nu()); if (u.textContent !== t) u.textContent = t; } } setInterval(ur, 500);
 
 $('#kongen').innerHTML = taler.replace('class="taler"', 'class="taler" data-stor="1"'); vaagen();
 if (demo) oeve(); else if (code) runde(); else kodefelt();

@@ -1,6 +1,6 @@
 import { LISTE, AARET, TYPER, BY_ID, ANTAL, OPLAES } from './ord.js';
 import { resten, satser } from './kupon.js';
-import { $, esc, nr, store, api, talt, stil, nu, countdown, stilling, foerer, plads } from './common.js';
+import { $, esc, nr, store, api, talt, stil, nu, countdown, snart, stilling, foerer, plads } from './common.js';
 import { papir } from './papir.js';
 import { taler, sig } from './konge.js';
 import { t, skift, engelsk } from './sprog.js';
@@ -18,7 +18,7 @@ const fase = () => status.final && (nu() >= status.final.at + delay() * 1000 || 
 const af = id => BY_ID.get(id), ting = () => me.picks.map(af).sort((a, b) => a.point - b.point);
 /** Hvor langt er talen, set fra denne telefon? Studiet fortæller, hvornår kongen begyndte og sluttede. */
 const talen = () => { const t = status.sendt, n = nu() - delay() * 1000; return t?.slut && t.slut <= n ? 'slut' : t && t.start <= n || synlige().length ? 'taler' : nu() - status.lock > 360000 ? 'stille' : 'venter'; };
-const TALEN = { venter: ['Klar til talen', 'Vi venter på, at kongen begynder.'], taler: ['Kongen taler', 'Hør efter.'], slut: ['Talen er slut', 'Resultatet kommer om et øjeblik. Hold telefonen i nærheden.'], stille: ['Kongen taler', 'Vi kan ikke høre talen lige nu. Dine ord bliver talt op bagefter.'] };
+const TALEN = { venter: ['Klar til talen', 'Vi venter på, at kongen begynder.'], taler: ['Kongen taler', 'Hør efter.'], slut: ['Talen er slut'], stille: ['Kongen taler', 'Vi kan ikke høre talen lige nu. Dine ord bliver talt op bagefter.'] };
 const fuld = () => me.picks.length === ANTAL, ej = n => n + (/[sxz]$/i.test(n) ? '’' : 's');
 const mig = () => ({ id: me.id, name: me.name, picks: me.picks });
 const gaester = () => bord?.aaben ? bord.players : [mig()];
@@ -110,10 +110,12 @@ const vist = new Set(), koe = []; let senest = null, gang = false, sidst = '', l
 const point = () => stilling([mig()], vist)[0].point;
 /** Hele landet, først når talen er afgjort. Serveren sender kun, hvor mange der har hvor mange point. */
 const landet = l => l.reduce((a, [, n]) => a + n, 0), overMig = (p, l) => l.reduce((a, [q, n]) => a + (q > p ? n : 0), 0);
+/** Uret efter »Gud bevare Danmark«. Det følger telefonens forsinkelse ligesom ordene. */
+const resultatet = () => `Resultatet kommer ${snart(status.sendt.slut, nu() - delay() * 1000)}.`;
 function live() {
   saet(oven, `<div class="stand"><p><span id="talen"></span><small id="foerer"></small></p><div><b id="pt"></b><span>point</span></div></div>${taler}<p class="sidst" id="sidst"></p><p class="sagt" id="sagt"></p>`);
   saet(front, etiket(me.picks.length ? liste(vist) : '<p>Du nåede ikke at vælge ord. Hold øje med de andres.</p>'));
-  const hvor = talen(); $('#talen').textContent = TALEN[hvor][0]; const r = hvor === 'venter' && !sidst ? rygter() : []; $('#sidst').textContent = hvor === 'slut' ? TALEN.slut[1] : sidst || (r.length ? r[Math.floor(nu() / 7000) % r.length] : TALEN[hvor][1]); $('#pt').textContent = point(); $('#foerer').textContent = gaester().length > 1 ? foerer(stilling(gaester(), vist), me.id) || (r.length ? TALEN.venter[1] : '') : status.spillere > 1 ? `Du mod ${nr(status.spillere - 1)} ${status.spillere > 2 ? 'andre' : 'anden'}` : '';
+  const hvor = talen(); $('#talen').textContent = TALEN[hvor][0]; const r = hvor === 'venter' && !sidst ? rygter() : []; $('#sidst').textContent = hvor === 'slut' ? resultatet() : sidst || (r.length ? r[Math.floor(nu() / 7000) % r.length] : TALEN[hvor][1]); $('#pt').textContent = point(); $('#foerer').textContent = gaester().length > 1 ? foerer(stilling(gaester(), vist), me.id) || (r.length ? TALEN.venter[1] : '') : status.spillere > 1 ? `Du mod ${nr(status.spillere - 1)} ${status.spillere > 2 ? 'andre' : 'anden'}` : '';
   const h = new Set(gaester().flatMap(p => p.picks ?? [])), s = synlige().filter(x => vist.has(x.id)).reverse().slice(0, 12); saet($('#sagt'), s.length ? `<span>Sagt</span>${s.map(({ id }) => `<i class="${me.picks.includes(id) ? af(id).type : h.has(id) ? 'andre' : ''}">${esc(af(id).name)}</i>`).join('')}` : ''); bordet();
 }
 /** Noget at tale om, mens kongen lader vente på sig: hvem har satset på hvad? De dyreste ord først. */
@@ -304,7 +306,7 @@ async function runde() {
 let laas; async function vaagen() { try { if (me && fase() === 'live' && !document.hidden && (!laas || laas.released)) laas = await navigator.wakeLock?.request('screen'); } catch { /* ikke muligt */ } }
 addEventListener('visibilitychange', () => { if (!document.hidden && status) { runde(); vaagen(); } });
 addEventListener('pointerdown', vaagen);
-function tik() { const u = $('#ur'); if (!u) return; const t = countdown(status.lock - nu()); if (u.textContent !== t) u.textContent = t; }
+function tik() { if (side === 'live' && !gang && talen() === 'slut') { const e = $('#sidst'), r = resultatet(); if (e && e.textContent !== r) e.textContent = r; } const u = $('#ur'); if (!u) return; const t = countdown(status.lock - nu()); if (u.textContent !== t) u.textContent = t; }
 setInterval(() => {
   if (!status) return; const f = fase(); tik();
   if (sidsteFase === 'foer' && f === 'live') { sidsteFase = f; vaagen(); vis(true); clearTimeout(timer); timer = setTimeout(runde, Math.random() * 4000); } // Spredt, så alle ikke spørger i samme sekund.

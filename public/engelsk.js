@@ -419,7 +419,7 @@ Vi venter på, at kongen begynder. = Waiting for the King to begin.
 Kongen taler = The King is speaking
 Hør efter. = Listen closely.
 Talen er slut = The speech is over
-Resultatet kommer om et øjeblik. Hold telefonen i nærheden. = The result is coming in a moment. Keep your phone close.
+Resultatet kommer hvert øjeblik. = The result is coming any moment now.
 Vi kan ikke høre talen lige nu. Dine ord bliver talt op bagefter. = We can’t hear the speech right now. Your words will be counted afterwards.
 Du nåede ikke at vælge ord. Hold øje med de andres. = You didn’t get to pick any words. Keep an eye on the others’.
 Du nåede ikke at vælge ord. = You didn’t get to pick any words.
@@ -529,7 +529,7 @@ De andre ord er hemmelige, til kongen går på om = The other words are secret u
 Du kan nå at være med. = There is still time to join.
 Skift selv til kongen kl. 18, og kom tilbage efter talen. Finalen kører her. = Switch to the King yourselves at 6 pm, and come back after the speech. The final runs here.
 Skift nu til den kanal, hvor I ser kongen. Ordene kommer på telefonerne, mens han siger dem. Skift tilbage hertil efter talen, så kører finalen her. = Now switch to the channel where you watch the King. The words appear on your phones as he says them. Switch back here after the speech, and the final runs here.
-Finalen kører her om et øjeblik. = The final runs here in a moment.
+Finalen er klar her hvert øjeblik. = The final will be ready here any moment now.
 Det havde ingen. = Nobody had it.
 Saml alle foran skærmen, og skru op for lyden. = Gather everyone in front of the screen, and turn up the sound.
 Øvefinale med talen fra 2025 og opdigtede gæster. = Practice final with the 2025 speech and made-up guests.
@@ -602,6 +602,7 @@ const MOENSTRE = [
   [/^(\d+) (?:deler|delte) sejren$/, (_, n) => `${n} share the win`], [/^(\d+) vindere$/, (_, n) => `${n} winners`], [/^(.+) vandt(\.?)$/, (_, n, s) => `${navne(n)} won${s}`], [/^(.+) fik (\d+) point$/, (_, n, p) => `${navne(n)} got ${p} points`],
   [/^(\d+) point, side om side$/, (_, p) => `${p} points, side by side`], [/^(\d+) point\. Flest i hele landet$/, (_, p) => `${p} points. The most in the whole country`], [/^(\d+) point\. ([\d.]+) var med i hele landet$/, (_, p, n) => `${p} points. ${tal(n)} took part`],
   [/^Du deler sejren med ([\d.]+)\.$/, (_, n) => `You share the win with ${tal(n)}.`], [/^Du klarede dig bedre end (\d+) % af landet\.$/, (_, n) => `You did better than ${n}% of the country.`], [/^Du slog ([\d.]+) (?:anden|andre)\.$/, (_, n) => `You beat ${tal(n)} ${n === '1' ? 'other' : 'others'}.`],
+  [/^Resultatet kommer om (\d+) sekund(?:er)?\.$/, (_, n) => `The result is coming in ${n} ${n === '1' ? 'second' : 'seconds'}.`], [/^Finalen er klar her om (\d+) sekund(?:er)?\.$/, (_, n) => `The final will be ready here in ${n} ${n === '1' ? 'second' : 'seconds'}.`],
   [/^(\d+) er klar$/, (_, n) => `${n} are ready`], [/^(.+) er klar$/, (_, n) => `${n} is ready`], [/^(\d+) ord på én gang$/, (_, n) => `${n} words at once`], [/^Og (\d+) til\.$/, (_, n) => `And ${n} more.`], [/^(\S+) kuponer deler førstepladsen\.$/, (_, n) => `${TAL[n] ?? n} slips share first place.`],
   [/^(?:Én mangler|(\d+) mangler) stadig ord\.$/, (_, n) => n ? `${n} still need words.` : 'One still needs words.'], [/^Scan, eller åbn (\S+) og tast$/, (_, a) => `Scan, or open ${a} and enter`],
   [/^(Du skrev|Svar) (\d+)\. (\p{L}+) kl\. (\d+)\.(\d+)$/u, (_, h, d, m, t, i) => `${h === 'Svar' ? 'Reply' : 'You wrote'} ${d} ${MDR[m] ?? m} at ${t}:${i}`],
