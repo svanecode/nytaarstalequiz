@@ -13,13 +13,13 @@ Selskabsleg til kongens nytårstale 31. december 2026 kl. 18.00. Hver gæst væl
 
 Brug Chrome på en computer, der ikke går i dvale. Tre ting kræver en hånd: at dele fanen, at trykke Kongen taler nu, når han begynder, og at trykke Afgør.
 
-1. **Kl. 17.50:** Åbn `/studie` og udsendelsen i hvert sit vindue ved siden af hinanden. Tryk Lyt til en fane, vælg udsendelsen, og slå lyd fra fanen til. Teksten skal begynde at løbe. Før kl. 18.00 bliver intet sendt ud.
-2. **Kongen begynder:** Tryk Kongen taler nu. Studiet starter aldrig selv, og intet tæller, før du trykker. Tryk først efter kl. 18.00, for dér begynder studiet forfra. Trykkede du for sent, så vælg den rigtige linje under Begyndte kongen et andet sted.
+1. **Kl. 17.50:** Åbn `/studie` og udsendelsen i hvert sit vindue ved siden af hinanden. Tryk Lyt til en fane, vælg udsendelsen, og slå lyd fra fanen til. Teksten skal begynde at løbe. Øverst skal der stå Nu gælder det.
+2. **Kongen begynder:** Tryk Kongen taler nu. Studiet starter aldrig selv, og intet tæller, før du trykker. Knappen åbner kl. 17.59, og begynder han lidt før tid, bliver ordene sendt kl. 18. Trykkede du for sent, så vælg den rigtige linje under Begyndte kongen et andet sted.
 3. **Undervejs:** Tryk på et ord for at tage det af. Søg for at tilføje et. Trykkede du for tidligt, så tryk Det var ikke kongen endnu, eller vælg den rigtige linje under Begyndte kongen et andet sted. Ord, der kun blev sagt før, tages af igen.
 4. **Kongen slutter:** Studiet stopper selv ved »Gud bevare Danmark«, dog tidligst tre minutter efter starten, og du kan altid trykke Kongen er færdig. Nationalsangen og værten tæller ikke med. Siger han det ikke, stopper det efter 40 sekunder uden ord. Tog det fejl, så tryk Han taler stadig. Intet er tabt.
 5. **Afgør:** Kig ordene igennem, og tryk Afgør nu. Resultatet skal ud inden for et minut. Fra »Gud bevare Danmark« tæller et ur ét minut ned i studiet, på telefonerne og på fællesskærmen. Når den skrevne tale at komme, så åbn Er den skrevne tale kommet, og sammenlign. Resultatet kan trækkes tilbage.
 
-**Generalprøve før kl. 18:** Del en fane med en gammel nytårstale, og kør det hele igennem: start, ord, stop, nedtælling og Afgør nu. Intet sendes ud, og resultatet bliver på computeren. Tryk Kør generalprøven igen for at begynde forfra. Kl. 18 nulstiller studiet sig selv, og efter det er alt rigtigt.
+**Generalprøve før kl. 17.45:** Del en fane med en gammel nytårstale, og kør det hele igennem: start, ord, stop, nedtælling og Afgør nu. Intet sendes ud, og resultatet bliver på computeren. Tryk Kør generalprøven igen for at begynde forfra. Kl. 17.45 nulstiller studiet sig selv, og efter det er alt rigtigt. Lytter det stadig til den gamle tale, så tryk Stop lytningen, og del aftenens udsendelse.
 
 **Virker lytningen slet ikke:** Tryk Afgør uden at lytte efter kl. 18. Hent så den skrevne tale, eller kopiér den ind.
 
@@ -72,4 +72,4 @@ Se tallene på `/tal` med studiekoden: åbninger, kilder, landsdele, byer, enhed
 
 Statiske sider, én funktion og Postgres. Telefonen er `app.js`, `konge.js`, som tegner kongen og båndet med ordet, og `papir.js`, som er konfettien. Den fælles skærm er `tv.js`, `finale.js` og `lyd.js` og bruger samme konge. Studiets browser sender lyden direkte til ElevenLabs med en engangsnøgle og sender kun fundne ord og sendetiden til serveren. `sendetid.js` holder styr på, hvornår kongen taler, og `server/tale.js` henter den skrevne tale. Telefonerne henter status hvert tredje sekund under talen. Svaret er ens for alle og mellemlagres, og hver telefon regner selv point og landsplacering ud. Forbindelsen til databasen er krypteret, men certifikatet kontrolleres ikke (`sslmode=no-verify`).
 
-`DATABASE_URL=… npm start`, `npm test`, `npm run test:browser` og `npm run test:engelsk`. Testene sletter tabellerne i den database, de får, så brug aldrig driftsdatabasen. Browsertesten efterligner lydtjenesten og siger derfor intet om, hvor godt den hører dansk.
+`DATABASE_URL=… npm start`, `npm test`, `npm run test:browser`, `npm run test:skift` og `npm run test:engelsk`. Testene sletter tabellerne i den database, de får, så brug aldrig driftsdatabasen. Browsertesten efterligner lydtjenesten og siger derfor intet om, hvor godt den hører dansk.
