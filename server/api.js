@@ -46,14 +46,14 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
   const me = p => ({ id: Number(p.id), name: p.name, code: p.code, picks: gyldige(p.picks) });
   const open = () => { if (locked()) throw new Fail('Kassen er lukket. Kongen er på.', 409); };
 
-  // Bremser pr. serverinstans. Nok til at stoppe et script, ikke en familie på samme wifi.
+  // Bremser pr. serverinstans. Nok til at stoppe et script, men ikke et helt mobilselskab, hvor mange kunder deler adresse.
   const brake = (max, msg) => { const seen = new Map(); return ip => {
     const t = Date.now(), list = (seen.get(ip) ?? []).filter(x => t - x < 600000);
     if (list.length >= max) throw new Fail(msg, 429);
     if (seen.size > 5000) seen.clear();
     seen.set(ip, [...list, t]);
   }; };
-  const joins = brake(60, 'For mange tilmeldinger herfra. Vent ti minutter.'), misses = brake(40, 'For mange forkerte koder. Vent ti minutter.'), breve = brake(5, 'For mange beskeder herfra. Vent ti minutter.');
+  const joins = brake(400, 'For mange tilmeldinger herfra. Vent ti minutter.'), misses = brake(100, 'For mange forkerte koder. Vent ti minutter.'), breve = brake(10, 'For mange beskeder herfra. Vent ti minutter.');
   // Studiekoden styrer spillet for alle, så forkerte forsøg tælles i databasen på tværs af instanser.
   const admin = async (given, ip) => {
     if (!pin || String(pin).length < 10) throw new Fail('HOST_PIN skal være mindst 10 tegn. Ret den i Vercel, og udrul igen.', 503);

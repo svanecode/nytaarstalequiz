@@ -82,11 +82,11 @@ test('kontakt uden mail', async () => {
   let s = (await call('sag', { body: { kode: k.toLowerCase().replaceAll('-', ' ') } })).data; assert.equal(s.besked, 'Slet mig\n<b>Kaj</b>'); assert.equal(s.svar, null); assert.equal((await call('sag', { body: { kode: 'AAAA' } })).status, 404);
   assert.equal((await call('indbakke', { ip: '3.3.3.3', body: { pin: 'nej' } })).status, 403); assert.equal((await call('svar', { ip: '3.3.3.3', body: { pin: 'nej', id: 1, svar: 'hej' } })).status, 403);
   const [b] = (await studie('indbakke')).data.beskeder; assert.equal((await studie('svar', { id: b.id, svar: 'Det er gjort.' })).status, 200); s = (await call('sag', { body: { kode: k } })).data; assert.equal(s.svar, 'Det er gjort.'); assert.ok(s.svaret);
-  for (let i = 0; i < 4; i++) assert.equal((await call('kontakt', { ip: '2.2.2.2', body: { besked: 'nr. ' + i } })).status, 200); assert.equal((await call('kontakt', { ip: '2.2.2.2', body: { besked: 'for meget' } })).status, 429);
+  for (let i = 0; i < 9; i++) assert.equal((await call('kontakt', { ip: '2.2.2.2', body: { besked: 'nr. ' + i } })).status, 200); assert.equal((await call('kontakt', { ip: '2.2.2.2', body: { besked: 'for meget' } })).status, 429);
   assert.equal((await studie('svar', { id: b.id, slet: true })).status, 200); assert.equal((await call('sag', { body: { kode: k } })).status, 404); assert.equal((await studie('svar', { id: b.id, svar: 'hej' })).status, 404);
 });
 test('oprydningen venter til fristen', async () => {
   assert.equal((await call('oprydning')).data.slettet, false); shift = 40 * 864e5; assert.equal((await call('oprydning')).data.slettet, true);
   assert.equal((await db.query('select count(*)::int n from gaester')).rows[0].n, 0); const breve = async () => (await db.query('select count(*)::int n from henvendelser')).rows[0].n;
-  assert.equal(await breve(), 4, 'beskeder bliver en måned længere'); shift = 70 * 864e5; await call('oprydning'); assert.equal(await breve(), 0);
+  assert.equal(await breve(), 9, 'beskeder bliver en måned længere'); shift = 70 * 864e5; await call('oprydning'); assert.equal(await breve(), 0);
 });
