@@ -2,11 +2,11 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import fs
 import { createApi } from '../server/api.js'; import { hentTale, udTale } from '../server/tale.js'; import { find } from '../public/match.js'; import { ORD, BY_ID, TYPER, LISTE, VAERDIER } from '../public/ord.js'; import { stilling, foerer, plads, bland } from '../public/common.js';
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL }), PIN = 'en-lang-studiekode';
 let shift = 0, server, base; const start = new Date('2026-12-30').getTime();
-const raw = (path, { token, body, ip } = {}) => fetch(base + path, { method: body ? 'POST' : 'GET', headers: { ...(token && { Authorization: 'Bearer ' + token }), ...(ip && { 'x-real-ip': ip }) }, body: body && JSON.stringify(body) });
+const raw = (path, { token, body, ip, h } = {}) => fetch(base + path, { method: body ? 'POST' : 'GET', headers: { ...(token && { Authorization: 'Bearer ' + token }), ...(ip && { 'x-real-ip': ip }), ...h }, body: body && JSON.stringify(body) });
 const call = async (path, o) => { const r = await raw(path, o); return { status: r.status, cache: r.headers.get('cache-control'), data: await r.json() }; };
 const boot = (pin = PIN) => { server?.close(); server = http.createServer(createApi({ db, pin, baseUrl: () => 'http://x', now: () => start + shift })); return new Promise(r => server.listen(0, () => { base = `http://127.0.0.1:${server.address().port}/api/`; r(); })); };
 const studie = (path, body = {}) => call(path, { body: { pin: PIN, ...body } });
-test.before(async () => { await db.query('drop table if exists gaester, borde, stand, forsoeg, henvendelser'); await db.query(fs.readFileSync(new URL('../server/schema.sql', import.meta.url), 'utf8')); await boot(); });
+test.before(async () => { await db.query('drop table if exists gaester, borde, stand, forsoeg, henvendelser, maal'); await db.query(fs.readFileSync(new URL('../server/schema.sql', import.meta.url), 'utf8')); await boot(); });
 test.after(async () => { server.closeAllConnections(); server.close(); await db.end(); });
 
 test('ordlisten er gyldig', () => {
@@ -84,6 +84,17 @@ test('kontakt uden mail', async () => {
   const [b] = (await studie('indbakke')).data.beskeder; assert.equal((await studie('svar', { id: b.id, svar: 'Det er gjort.' })).status, 200); s = (await call('sag', { body: { kode: k } })).data; assert.equal(s.svar, 'Det er gjort.'); assert.ok(s.svaret);
   for (let i = 0; i < 9; i++) assert.equal((await call('kontakt', { ip: '2.2.2.2', body: { besked: 'nr. ' + i } })).status, 200); assert.equal((await call('kontakt', { ip: '2.2.2.2', body: { besked: 'for meget' } })).status, 429);
   assert.equal((await studie('svar', { id: b.id, slet: true })).status, 200); assert.equal((await call('sag', { body: { kode: k } })).status, 404); assert.equal((await studie('svar', { id: b.id, svar: 'hej' })).status, 404);
+});
+test('statistikken tæller åbninger uden at gemme, hvem det var', async () => {
+  const b = (side, fra, h = {}, ip = '7.7.7.7') => call('besoeg', { ip, body: { side, fra }, h: { 'user-agent': 'Mozilla/5.0 (iPhone) Mobile', 'x-vercel-ip-country': 'DK', 'x-vercel-ip-country-region': '82', 'x-vercel-ip-city': 'Aarhus', ...h } });
+  await db.query('delete from maal'); const foer = shift; shift = 0;
+  for (let i = 0; i < 6; i++) assert.equal((await b('forside', 'www.reddit.com')).status, 200);
+  await b('invitation', '', { 'x-vercel-ip-city': 'S%C3%A6by', 'user-agent': 'Mozilla/5.0 (Macintosh)' }); await b('forside', 'evil.example', { 'x-vercel-ip-city': '%E0%A4%A', 'x-vercel-ip-country-region': '99' }); await b('findes-ikke', ''); await b('forside', '', { 'user-agent': 'Googlebot/2.1' });
+  assert.equal((await call('tal', { ip: '7.7.7.8', body: { pin: 'forkert-studiekode' } })).status, 403);
+  const { data: d } = await studie('tal'); assert.equal(d.aabnet, 8); assert.deepEqual(d.fra, [['Reddit', 6], ['Andre sider', 1], ['Direkte eller ukendt', 1]]); assert.deepEqual(d.by, [['Aarhus', 6], ['Under fem hver', 2]], 'små byer vises ikke');
+  assert.deepEqual(d.enhed, [['Telefon', 7], ['Computer', 1]]); assert.deepEqual(d.land, [['DK', 8]]); assert.deepEqual(d.region[0], ['Midtjylland', 7]); assert.equal(d.timer[0][1], 8); assert.equal(d.ord, null, 'ord skjules, når få har valgt');
+  const alt = JSON.stringify((await db.query('select * from maal')).rows); for (const x of ['7.7.7.7', 'iPhone', 'evil', 'www.reddit']) assert.ok(!alt.includes(x), x); assert.ok(alt.includes('Sæby'));
+  shift = Date.parse('2026-12-31T17:01:00Z') - start; await b('forside', ''); assert.equal((await db.query("select sum(n)::int as n from maal where slags='besoeg'")).rows[0].n, 8, 'der tælles ikke under talen'); shift = foer;
 });
 test('oprydningen venter til fristen', async () => {
   assert.equal((await call('oprydning')).data.slettet, false); shift = 40 * 864e5; assert.equal((await call('oprydning')).data.slettet, true);

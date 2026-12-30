@@ -20,6 +20,13 @@ const TOM = { live: [], final: null, sendt: null }; // sendt: hvornår kongen be
 const SLET = Date.parse('2027-02-01T00:00:00Z'); // Fristen, der står i sidefoden.
 const SLET_BREVE = Date.parse('2027-03-01T00:00:00Z'); // En måned senere, så den sidste besked også kan besvares.
 
+// Statistik: kun tællere. Vi gemmer hverken IP-adresse, browser eller noget, der binder to besøg sammen.
+const SIDER = ['forside', 'invitation', 'spiller', 'skaerm', 'kontakt'], REGION = { 81: 'Nordjylland', 82: 'Midtjylland', 83: 'Syddanmark', 84: 'Hovedstaden', 85: 'Sjælland' };
+const KILDER = [['Reddit', /reddit|redd\.it/], ['Facebook og Messenger', /facebook|messenger|(^|\.)fb\./], ['Instagram', /instagram/], ['LinkedIn', /linkedin|lnkd/], ['Google', /google/], ['Bing, DuckDuckGo og Ecosia', /bing|duckduckgo|ecosia/], ['Bluesky og Mastodon', /bsky|bluesky|mastodon/], ['X', /^(t\.co|x\.com|(www\.)?twitter\.com)$/], ['TV 2', /tv2/], ['DR', /(^|\.)dr\.dk$/], ['Avisen.dk', /(^|\.)avisen\.dk$/]];
+const kilde = s => { const v = String(s ?? '').toLowerCase().slice(0, 200); return v ? KILDER.find(([, r]) => r.test(v))?.[0] ?? 'Andre sider' : 'Direkte eller ukendt'; };
+const enhed = ua => /ipad|tablet|android(?!.*mobile)/i.test(ua) ? 'Tablet' : /mobi|iphone|android/i.test(ua) ? 'Telefon' : 'Computer';
+const by = s => { try { return decodeURIComponent(s ?? '').slice(0, 60); } catch { return ''; } };
+
 export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.now(), stt = {}, skrevet = hentTale }) {
   const q = async (text, params) => (await db.query(text, params)).rows;
   const lock = new Date(lockAt).getTime(), locked = () => now() >= lock;
@@ -53,7 +60,7 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
     if (seen.size > 5000) seen.clear();
     seen.set(ip, [...list, t]);
   }; };
-  const joins = brake(400, 'For mange tilmeldinger herfra. Vent ti minutter.'), misses = brake(100, 'For mange forkerte koder. Vent ti minutter.'), breve = brake(10, 'For mange beskeder herfra. Vent ti minutter.');
+  const joins = brake(400, 'For mange tilmeldinger herfra. Vent ti minutter.'), misses = brake(100, 'For mange forkerte koder. Vent ti minutter.'), breve = brake(10, 'For mange beskeder herfra. Vent ti minutter.'), taelles = brake(1000, 'For mange besøg herfra.');
   // Studiekoden styrer spillet for alle, så forkerte forsøg tælles i databasen på tværs af instanser.
   const admin = async (given, ip) => {
     if (!pin || String(pin).length < 10) throw new Fail('HOST_PIN skal være mindst 10 tegn. Ret den i Vercel, og udrul igen.', 503);
@@ -142,7 +149,7 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
     async 'GET qr'({ query, base }) { return { svg: await QRCode.toString(`${base}/?b=${code(query.get('b'))}`, { type: 'svg', margin: 1, color: { dark: '#0a1230', light: '#ffffff' } }) }; },
     async 'GET oprydning'() { // Kaldes dagligt af Vercel og gør intet før fristen.
       if (now() < SLET) return { slettet: false };
-      await q('delete from gaester'); await q('delete from borde'); await q('delete from forsoeg'); if (now() >= SLET_BREVE) await q('delete from henvendelser'); return { slettet: true };
+      await q('delete from gaester'); await q('delete from borde'); await q('delete from forsoeg'); await q('delete from maal'); if (now() >= SLET_BREVE) await q('delete from henvendelser'); return { slettet: true };
     },
 
     async 'POST kontakt'({ body, ip }) {
@@ -160,6 +167,27 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
       await admin(body.pin, ip); if (!Number.isInteger(body.id)) throw new Fail('Kunne ikke læses.');
       const [b] = body.slet === true ? await q('delete from henvendelser where id=$1 returning id', [body.id]) : await q('update henvendelser set svar=$1, svaret=now() where id=$2 returning id', [brev(body.svar), body.id]);
       if (!b) throw new Fail('Beskeden findes ikke mere.', 404); return { ok: true };
+    },
+
+    async 'POST besoeg'({ body, ip, h }) {
+      const t = now(), ua = String(h['user-agent'] ?? ''); if (!SIDER.includes(body.side) || /bot|crawl|spider|preview|externalhit/i.test(ua) || (t > lock - 120000 && t < lock + 1200000)) return { ok: true }; // Under talen får spillet al kraften.
+      taelles(ip); const land = /^[A-Z]{2}$/.test(h['x-vercel-ip-country'] ?? '') ? h['x-vercel-ip-country'] : 'Ukendt', dk = land === 'DK', dag = new Date(Math.floor(t / 864e5) * 864e5), time = new Date(Math.floor(t / 36e5) * 36e5);
+      const r = [['besoeg', 'alle', time], ['side', body.side, dag], ['fra', kilde(body.fra), dag], ['land', land, dag], ['enhed', enhed(ua), dag], ...(dk ? [['region', REGION[h['x-vercel-ip-country-region']] ?? 'Ukendt', dag], ['by', by(h['x-vercel-ip-city']) || 'Ukendt', dag]] : [])].sort((a, b) => a[0] < b[0] ? -1 : 1); // Fast rækkefølge, så to besøg ikke låser hinanden.
+      await q('insert into maal (tid,slags,vaerdi) select * from unnest($1::timestamptz[],$2::text[],$3::text[]) on conflict (tid,slags,vaerdi) do update set n=maal.n+1', [r.map(x => x[2]), r.map(x => x[0]), r.map(x => x[1])]);
+      return { ok: true };
+    },
+    async 'POST tal'({ body, ip }) {
+      await admin(body.pin, ip);
+      return cached('overblik', 5000, async () => {
+        const [m, timer, nye, [g], str, [b], ord] = await Promise.all([q('select slags,vaerdi,sum(n)::int as n from maal group by 1,2 order by 3 desc, 2'), q("select tid,n from maal where slags='besoeg' order by tid"),
+          q("select date_trunc('hour',created) as tid,count(*)::int as n from gaester group by 1 order by 1"),
+          q("select count(*)::int as alle,count(*) filter (where picks<>'{}')::int as valgt,count(*) filter (where cardinality(picks)=$1)::int as ti,count(*) filter (where code is null)::int as alene from gaester", [ANTAL]),
+          q('select s,count(*)::int as n from (select count(*)::int as s from gaester where code is not null group by code) x group by 1 order by 1'), q('select count(*)::int as skaerm from borde where skaerm'),
+          q('select o.ord as id,count(*)::int as n from gaester, unnest(picks) as o(ord) group by 1 having count(*)>=5 order by 2 desc,1 limit 15')]);
+        const l = (s, faa) => { const r = m.filter(x => x.slags === s).map(x => [x.vaerdi, x.n]); if (!faa) return r; const ud = r.filter(x => x[1] >= 5), rest = r.filter(x => x[1] < 5).reduce((a, x) => a + x[1], 0); return [...ud.slice(0, 15), ...(rest ? [['Under fem hver', rest]] : [])]; }, par = r => r.map(x => [+x.tid, x.n]);
+        return { now: now(), aabnet: l('besoeg')[0]?.[1] ?? 0, fra0: timer[0] ? +timer[0].tid : null, timer: par(timer), nye: par(nye), side: l('side'), fra: l('fra'), land: l('land', true), region: l('region', true), by: l('by', true), enhed: l('enhed'),
+          gaester: g, borde: { n: str.reduce((a, x) => a + x.n, 0), str: str.map(x => [x.s, x.n]), skaerm: b.skaerm }, ord: g.valgt >= 20 ? ord.map(x => [x.id, x.n]) : null };
+      });
     },
 
     async 'POST studie'({ body, ip }) { await admin(body.pin, ip); memo.delete('stand'); return { ...await stand(), now: now(), lock, stt: !!stt.key }; },
@@ -215,7 +243,7 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
         for await (const c of req) { raw += c; if (raw.length > 20000) throw new Fail('For meget tekst.', 413); }
         try { body = JSON.parse(raw || '{}') ?? {}; } catch { throw new Fail('Kunne ikke læses.'); }
       }
-      send(200, await route({ body, query: url.searchParams, token: req.headers.authorization?.replace(/^Bearer /, ''), base: baseUrl(req),
+      send(200, await route({ body, query: url.searchParams, token: req.headers.authorization?.replace(/^Bearer /, ''), base: baseUrl(req), h: req.headers,
         ip: String(req.headers['x-real-ip'] ?? req.socket?.remoteAddress ?? '') }));
     } catch (e) {
       if (!(e instanceof Fail)) console.error(e);

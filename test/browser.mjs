@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'; import { spawn } from 'node:child_p
 const { chromium } = createRequire(import.meta.url)('playwright');
 const out = process.argv[2] ?? path.join(os.tmpdir(), 'nytaarstalequiz'); fs.mkdirSync(out, { recursive: true });
 const LOCK_FILE = path.join(out, 'lukket'); fs.rmSync(LOCK_FILE, { force: true });
-const db = new pg.Client({ connectionString: process.env.DATABASE_URL }); await db.connect(); await db.query('drop table if exists gaester, borde, stand, forsoeg'); await db.end();
+const db = new pg.Client({ connectionString: process.env.DATABASE_URL }); await db.connect(); await db.query('drop table if exists gaester, borde, stand, forsoeg, maal'); await db.end();
 const noegle = http.createServer((q, r) => { r.setHeader('Content-Type', 'application/json'); r.end(JSON.stringify({ token: q.headers['xi-api-key'] === 'k' ? 'engang' : null })); }).listen(3114);
 const srv = spawn('node', ['server/local.js'], { env: { ...process.env, PORT: '3112', HOST_PIN: 'en-lang-studiekode', LOCK_FILE, ELEVENLABS_API_KEY: 'k', STT_HTTP: 'http://127.0.0.1:3114', STT_WS: 'ws://127.0.0.1:3115' }, stdio: 'inherit' }); await new Promise(r => setTimeout(r, 1500));
 const base = 'http://127.0.0.1:3112', problems = [], b = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
@@ -16,6 +16,10 @@ const brev = (async () => { // Kontakt: skriv, få en kode, svar som ejer, og l�
   const k = await page(320, 640, '/kontakt'); await k.fill('[name=besked]', 'Hvem er I? <img src=x onerror=alert(1)>'); await shot(k, '50-kontakt', true); await k.click('#ny .knap'); await k.waitForSelector('text=Beskeden er sendt'); await shot(k, '51-kontakt-sendt', true);
   const e = await page(390, 844, '/kontakt#svar'); await e.fill('[name=pin]', 'en-lang-studiekode'); await e.click('.knap'); await e.waitForSelector('text=Hvem er I?'); if (await e.locator('#indhold img').count()) problems.push('beskeden blev til html'); await e.fill('[name=svar]', 'Det er mig.'); await shot(e, '52-kontakt-indbakke', true); await e.click('form .knap'); await e.waitForSelector('text=Besvaret');
   await k.goto(base + '/kontakt'); await k.click('#sag .knap'); await k.waitForSelector('text=Det er mig.'); await shot(k, '53-kontakt-svar', true);
+})();
+const tal = (async () => { // Statistikken: et besøg tælles, og ejeren kan se det.
+  const r = await page(375, 700, '/?fra=reddit'); await r.waitForResponse(x => x.url().endsWith('/api/besoeg') && x.ok()); await r.close();
+  for (const [w, h, n] of [[320, 640, '54-tal'], [1280, 900, '54-tal-bred']]) { const p = await page(w, h, '/tal'); await p.fill('[name=pin]', 'en-lang-studiekode'); await p.click('.knap'); await p.waitForSelector('.barer span:text-is("Reddit")'); await shot(p, n, true); await p.close(); }
 })();
 const oeve = (async () => { const d = await page(1280, 720, '/tv?demo'); await shot(d, '22-oeve-klar'); await d.click('[data-a=go]'); await d.waitForSelector('.tavle .foerst'); await d.waitForTimeout(6000); await shot(d, '22-oeve-ord'); await d.click('[data-a=pause]'); await d.waitForSelector('text=Fortsæt'); await d.click('[data-a=pause]'); await d.waitForSelector('text=Vinderens kupon', { timeout: 40000 }); await d.waitForSelector('.vkupon li:nth-child(6)', { timeout: 20000 }); await shot(d, '22-oeve-kupon'); await d.click('[data-a=slut]'); await d.waitForSelector('text=Vis igen'); await d.waitForTimeout(1600); await shot(d, '22-oeve-vinder'); await d.click('[data-a=om]'); await d.waitForSelector('[data-a=go]'); await d.close(); const t = await page(1280, 720, '/tv'); t.venter404 = true; await t.fill('[name=code]', 'QQQQQ'); await t.click('form .knap'); await t.waitForSelector('text=Bordet findes ikke'); await shot(t, '23-tv-kode'); await t.close(); })().catch(e => problems.push('ØVEFINALE ' + e.message)); // Uafhængig af aftenen, så den kører ved siden af.
 try {

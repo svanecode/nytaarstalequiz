@@ -28,3 +28,11 @@ create table if not exists henvendelser (
   created timestamptz not null default now(),
   svaret timestamptz
 );
+-- Statistik til /tal. Kun samlede tal, så ingen række kan føres tilbage til en person.
+create table if not exists maal (
+  tid timestamptz not null,
+  slags text not null,
+  vaerdi text not null,
+  n integer not null default 1,
+  primary key (tid, slags, vaerdi)
+);

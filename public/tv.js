@@ -1,11 +1,11 @@
 // Den fælles skærm er et tilvalg. Før talen er den en invitation, de sidste ti minutter viser den, hvad hver gæst satser på, under talen siger kongen ordene, og bagefter kører den finalen.
 import { ORD, BY_ID } from './ord.js';
-import { $, esc, api, stil, nu, countdown, stilling, foerer } from './common.js';
+import { $, esc, api, talt, stil, nu, countdown, stilling, foerer } from './common.js';
 import { taler, sig } from './konge.js';
 import { papir } from './papir.js';
 import { finale, forloeb } from './finale.js';
 import { lyd } from './lyd.js';
-const side = $('#side'), styr = $('#styr'), query = new URLSearchParams(location.search), demo = query.has('demo'), blaes = papir($('#papir')), af = id => BY_ID.get(id);
+const side = $('#side'), styr = $('#styr'), query = new URLSearchParams(location.search), demo = query.has('demo'), blaes = papir($('#papir')), af = id => BY_ID.get(id); if (!demo) talt('skaerm');
 let code = query.get('b')?.toUpperCase(), bord, status, qr = '', show = null, kendt = null, meldt = false, set = null, klare = null, html = '', sagt = '';
 const tegn = h => { if (h !== html) { html = h; side.innerHTML = h; ur(); } };
 const siger = (ord, type = 'stjerne', o) => { if (sagt === ord) return; sagt = ord; return sig($('.taler'), ord, type, { bliv: true, ...o }); };

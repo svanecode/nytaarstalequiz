@@ -60,6 +60,8 @@ Et skub til `main` går direkte i drift på Vercel. Andre grene giver kun en for
 
 Folk skriver til os på `/kontakt` og får en kode, som de henter svaret med. Læs og besvar beskeder på `/kontakt#svar` med studiekoden. Der kommer ingen mail, så kig selv efter. Beskeder slettes 1. marts 2027.
 
+Se tallene på `/tal` med studiekoden: åbninger, kilder, landsdele, byer, enheder, gæster, borde og ord. Tabellen `maal` rummer kun tællere. Del et link som `/?fra=reddit`, hvis du vil kende kilden, selv om appen skjuler den. Tallene slettes 1. februar 2027.
+
 ## Teknik
 
 Statiske sider, én funktion og Postgres. Telefonen er `app.js`, `konge.js`, som tegner kongen og båndet med ordet, og `papir.js`, som er konfettien. Den fælles skærm er `tv.js`, `finale.js` og `lyd.js` og bruger samme konge. Studiets browser sender lyden direkte til ElevenLabs med en engangsnøgle og sender kun fundne ord og sendetiden til serveren. `sendetid.js` afgør, hvornår kongen taler, og `server/tale.js` henter den skrevne tale. Telefonerne henter status hvert tredje sekund under talen. Svaret er ens for alle og mellemlagres, og hver telefon regner selv point og landsplacering ud. Forbindelsen til databasen er krypteret, men certifikatet kontrolleres ikke (`sslmode=no-verify`).

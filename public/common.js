@@ -17,6 +17,12 @@ export async function api(path, body) {
   if (!res.ok) throw Object.assign(new Error(data.error ?? 'Noget gik galt. Prøv igen.'), { status: res.status });
   return data;
 }
+/** Tæller, at en side blev åbnet. Uden navn, nøgle eller cookie, og slet ikke, hvis browseren har bedt om fred. */
+export const talt = side => {
+  if (navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
+  let fra = new URLSearchParams(location.search).get('fra') ?? ''; try { fra ||= document.referrer && new URL(document.referrer).host; } catch { /* ukendt */ } if (fra === location.host) fra = '';
+  setTimeout(() => fetch('/api/besoeg', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ side, fra }) }).catch(() => {}), 1500);
+};
 // Mellemlagrede svar kan have et gammelt klokkeslæt. Det nyeste, vi har set, er altid det mest rigtige.
 let skew = -Infinity;
 export const stil = serverNow => { skew = Math.max(skew, serverNow - Date.now()); };

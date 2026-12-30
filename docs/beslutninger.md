@@ -25,6 +25,7 @@ Hed kort Kongens fyrværkeri. Afløser Hofbookmakeren. Andreas ønskede samme da
 | Kuponen | Afløser talen. Ti ord med point, og det dyreste øverst: »Anna satser på Pingvin«. De sidste ti minutter før kl. 18 ser bordet ét ord fra hver gæst. Serveren sender ikke de andre ord ud før kl. 18. |
 | Året 2026 | En hylde med 12 ord øverst i listen, på tværs af værdierne. Kilder: kongehuset.dk (slædetur, statsbesøg, regentskab), kristeligt-dagblad.dk (AGF), ritzau (jordskælv), altinget.dk (svinevalget), nasa.gov (Månen), billedbladet.dk (vittigheden), nieuws.nl (gravemaskinen), mediaite.com (pingvinen). |
 | Persondata | Sidefoden fortæller, hvad der gemmes, og hvem der ser det. Mindreårige uden for kongefamiliens nærmeste er ude af ordlisten. Folk skriver til os på `/kontakt` uden at opgive mail. Andreas Svane står som ansvarlig for data. |
+| Statistik | `/tal` viser kun samlede tal. Vi gemmer ikke IP-adresse, bruger ikke cookies og binder ikke besøg sammen. Alder og køn spørger vi ikke om. |
 | Finalen | Cirka et minut på den fælles skærm. Først tælles bordets ord op, men de tre dyreste holdes tilbage. Så kommer vinderens kupon uden navn, ord for ord, og til sidst siger kongen navnet. På telefonen lige lang for alle, så ingen kasse røber vinderen. |
 | Gemt | Telefonen siger først gemt, når serveren har kvitteret. Indtil da ligger kassen på telefonen. |
 | Database | Nye tabelnavne, så Hofbookmakerens tabeller ikke røres. |
