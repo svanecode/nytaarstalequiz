@@ -40,7 +40,8 @@ Gæstens ti ord er en kupon. Det dyreste ord er det, gæsten satser på, og kong
 
 - Man vælger ti ord helt frit fra én lang liste. Hvert ord har en værdi fra 2 til 50 point. Jo mindre sandsynligt, jo flere point.
 - Farven følger værdien: 2 til 3 point siger han nok (`stjerne`), 4 til 10 måske (`raket`), 15 til 50 næppe (`kanon`).
-- Kun hele ord i de viste former tæller. »NATO-landene« er ikke »NATO«.
+- Kun hele ord i de viste former tæller. »NATO-landene« er ikke »NATO«. Beslægtede ord tæller ikke, og et ord inde i et længere navn gør heller ikke: »Novo Nordisk« er ikke »nordisk«.
+- Ord om krig, sygdom, døde og ulykker giver point uden skål og papir. De er mærket `ALVOR` i `ord.js`.
 - Flest point vinder. Står flere lige, deler de sejren.
 - Er billedet bagud, kan bordet forsinke ordene og resultatet med op til 120 sekunder.
 

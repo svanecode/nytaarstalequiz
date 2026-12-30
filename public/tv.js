@@ -23,8 +23,8 @@ function lobby() {
 let tur = 0;
 function satser() {
   const navn = new Map(bord.players.map(p => [p.id, p.name])), l = bord.satser, n = l.length, nu = tur++ % n, mangler = bord.players.filter(p => p.n < 10).length;
-  tegn(`<h1>Bordet satser på</h1><p>De andre ord er hemmelige, til kongen går på om <b id="ur"></b></p><ol class="satser ${n > 18 ? 'tre' : n > 8 ? 'to' : ''}">${l.map((s, i) => `<li class="${i === nu ? 'nu' : ''}"><span>${esc(navn.get(s.gaest))}</span><b class="gaet ${af(s.id).type}">${esc(af(s.id).name)}</b><i>${af(s.id).point}</i></li>`).join('')}</ol><p class="bundlinje">${mangler ? `${mangler === 1 ? 'Én mangler' : `${mangler} mangler`} stadig ord. Koden er <b>${esc(bord.code)}</b>. ` : ''}Skift selv over til kongen kl. 18, og kom tilbage efter talen. Finalen kører her.</p>`);
-  pas($('.satser'), n > 18 ? 1.7 : n > 8 ? 2 : 2.7); siger(af(l[nu].id).name, af(l[nu].id).type);
+  tegn(`<h1>Bordet satser på</h1><p>De andre ord er hemmelige, til kongen går på om <b id="ur"></b></p><ol class="satser ${n > 18 ? 'tre' : n > 8 ? 'to' : ''}">${l.map((s, i) => `<li class="${i === nu ? 'nu' : ''}"><span>${esc(navn.get(s.gaest))}</span><b class="gaet ${af(s.id).type}">${esc(af(s.id).name)}</b><i>${af(s.id).point}</i></li>`).join('')}</ol><div class="med"><div class="qr">${qr}</div><p><b>Du kan nå at være med.</b> Scan, eller åbn ${adresse()} og tast <b class="kode">${esc(bord.code)}</b>${mangler ? `<br>${mangler === 1 ? 'Én mangler' : `${mangler} mangler`} stadig ord.` : ''}<br>Skift selv til kongen kl. 18, og kom tilbage efter talen. Finalen kører her.</p></div>`);
+  pas($('.satser'), n > 18 ? 1.6 : n > 8 ? 1.9 : 2.7); siger(af(l[nu].id).name, af(l[nu].id).type);
 }
 /** Gør skriften mindre, til det hele kan være der. */
 const pas = (el, rem) => { for (let f = rem; f > 1.2; f -= .1) { el.style.fontSize = f + 'rem'; if (side.scrollHeight <= side.clientHeight) break; } };
@@ -54,7 +54,8 @@ const og = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} og ${l
 function klar() { knapper([]); html = null; tegn(`<div class="midt stor"><h1>Kongen har talt</h1><p>Saml alle foran skærmen, og skru op for lyden.</p>${demo ? '<p class="svag">Øvefinale med talen fra 2025 og opdigtede gæster.</p>' : ''}<button class="knap" data-a="go">Kør finalen</button></div>`); siger('Er I klar?'); }
 const TRIN = {
   ord(t) { ramme('Bordet tælles op', t.hvem); tavle(t.rang); lyd.ord(t.point); siger(t.ord, t.type, { tempo: t.tempo }); },
-  mellem(t) { html = null; tegn(`<div class="midt stor"><h1>${t.gemt ? `${t.gemt === 1 ? 'Det dyreste ord' : 'De tre dyreste ord'} mangler` : 'Så er det nu'}</h1><p>Her kommer vinderens kupon. Kongen siger først navnet til sidst.</p></div>`); siger('Vinderen'); lyd.hvirvel(1.2); },
+  delt(t) { html = null; const tre = p => [...p.ramt].map(af).sort((a, b) => b.point - a.point).slice(0, 3).map(m => `<b class="gaet ${m.type}">${esc(m.name)}</b>`).join(' '); side.innerHTML = `<div class="sum"><h1>Delt sejr</h1><b>${t.top}</b></div><ol class="delt">${t.vindere.slice(0, 5).map(p => `<li><span>${esc(p.name)}</span><p>${tre(p)}</p></li>`).join('')}</ol>${t.vindere.length > 5 ? `<p class="bundlinje">Og ${t.vindere.length - 5} til.</p>` : ''}`; pas($('.delt'), 2.7); lyd.ord(30); siger(t.vindere.length > 3 ? `${t.vindere.length} vindere` : og(t.vindere.map(p => p.name))); },
+  mellem(t) { html = null; tegn(`<div class="midt stor"><h1>${t.gemt ? `${t.gemt === 1 ? 'Det dyreste ord' : 'De tre dyreste ord'} mangler` : 'Så er det nu'}</h1><p>${t.delt ? `${['', '', 'To', 'Tre', 'Fire', 'Fem'][t.delt] ?? t.delt} kuponer deler førstepladsen.` : 'Her kommer vinderens kupon. Kongen siger først navnet til sidst.'}</p></div>`); siger('Vinderen'); lyd.hvirvel(1.2); },
   kupon(t) { html = null; side.innerHTML = `<div class="sum"><h1>Vinderens kupon</h1><b>${t.sum}</b></div><ol class="vkupon">${t.linjer.map((s, i) => `<li class="${s.point ? '' : 'fuser'}" ${i < t.linjer.length - 1 ? 'style="animation:none"' : ''}><b class="gaet ${s.type}">${esc(s.ord)}</b><b class="p">${s.point ? `+${s.point}` : ''}</b></li>`).join('')}</ol>`; pas($('.vkupon'), 2.5); if (t.ny.point) { lyd.ord(t.ny.point); siger(af(t.ny.id).name, t.ny.type, { tempo: 1.3 }); } else lyd.fuser(); },
   og(t) { html = null; tegn(`<div class="midt stor"><h1>${t.flere ? 'Og vinderne er' : 'Og vinderen er'}</h1></div>`); sagt = ''; sig($('.taler'), '', 'stjerne', { tempo: 9 }); lyd.hvirvel(2.5); },
   vinder(t) {
@@ -87,7 +88,7 @@ async function runde() {
     const [s, b] = await Promise.all([api('status'), api('bord?b=' + code)]); stil(s.now); status = s; bord = b;
     if (!meldt && !s.final && innerWidth >= 800) { meldt = true; api('skaerm', { code, paa: true }).catch(() => { meldt = false; }); } // Telefonerne venter kun på en skærm, der er åbnet. En telefon, der kigger forbi, tæller ikke.
     if (s.final && (kendt === s.final.at || nu() >= s.final.at + b.delay * 1000)) { if (b.aaben && kendt !== s.final.at) { kendt = s.final.at; afbryd(); forbered(); } }
-    else { kendt = null; afbryd(); if (nu() >= s.lock) { if (b.aaben) live(); } else if (b.satser?.length > 1) satser(); else { if (!qr) qr = (await api('qr?b=' + code)).svg; lobby(); } }
+    else { kendt = null; afbryd(); if (nu() >= s.lock) { if (b.aaben) live(); } else { if (!qr) qr = (await api('qr?b=' + code)).svg; if (b.satser?.length > 1) satser(); else lobby(); } }
   } catch (e) { if (!bord) { if (e.status === 400 || e.status === 404) return kodefelt(e.message); tegn(`<div class="midt"><h1>Nytårstalequiz</h1><p>${esc(e.message)}</p></div>`); } }
   setTimeout(runde, status && nu() >= status.lock && !show ? 3000 : 7000);
 }

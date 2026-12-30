@@ -1,4 +1,5 @@
 // Ordene og oddsene. Ét ord pr. linje: Navn | former, der tæller | odds
+// Former er ordet selv, dets bøjninger, andre stavemåder og andre navne for præcis det samme. Beslægtede ord tæller ikke.
 // Former adskilles af komma. Uden former tæller kun navnet selv. Store og små bogstaver er ligegyldige.
 // Odds er sat 29. december 2026 ud fra bookmakernes odds, talerne i 2024 og 2025 og årets begivenheder. Se README.
 const RAW = {
@@ -49,9 +50,9 @@ Nuuk | nuuk | 3
 Kaffemik | kaffemik | 15
 Isbjørn | isbjørn, isbjørne, isbjørnen | 20
 Siriuspatruljen | siriuspatruljen, siriuspatruljens, sirius | 4
-Hundeslæde | hundeslæde, hundeslæden, hundeslæder, slædetur, slædeturen, slædehunde, slædehundene | 6
+Hundeslæde | hundeslæde, hundeslæden, hundeslæder, hundeslæderne, hundeslædetur, hundeslædeturen | 6
 Dannebrog | dannebrog | 3.25
-Selvstyre | selvstyre, selvstyret, selvbestemmelse | 5
+Selvstyre | selvstyre, selvstyret | 5
 Bornholm | bornholm | 12
 Jylland | jylland | 10
 Aarhus | aarhus, århus | 10
@@ -191,7 +192,7 @@ Lærere | lærer, lærere, lærerne | 6
 Sygeplejersker | sygeplejerske, sygeplejersker, sygeplejerskerne | 7
 Sygdom | syg, syge, sygdom, sygdomme | 3
 Håndværk | håndværk, håndværket, håndværkere, håndværker | 4.50
-Landmænd | landmand, landmænd, landmændene, landbrug, landbruget | 8
+Landmænd | landmand, landmænd, landmændene, landmanden | 8
 Økonomi | økonomi, økonomien, økonomisk, økonomiske | 3.75
 Kultur | kultur, kulturen | 3.50
 Kunst | kunst, kunsten, kunstnere | 3
@@ -200,17 +201,17 @@ Traditioner | tradition, traditionen, traditioner, traditionerne | 1.75
 Kirken | kirke, kirken, kirker | 6
 Tro | tro, troen | 2
 Polarisering | polarisering, polariseret | 5
-Antisemitisme | antisemitisme, jøder, jødiske | 4.50
+Antisemitisme | antisemitisme, antisemitismen, antisemitisk, antisemitiske | 4.50
 Flygtninge | flygtning, flygtninge | 5
 Pension | pension, pensionister | 7
 Røde Kors | røde kors | 5
 Bøger | bog, bogen, bøger, bøgerne | 6
 Broen | bro, broen, broer | 6
-Storstrømsbroen | storstrømsbroen, storstrømsbro, storstrømmen | 12
-Brev | brev, brevet, breve, brevene, postkasse, postkasser, postkassen | 9
-Drikkevand | drikkevand, drikkevandet, grundvand, grundvandet | 14
+Storstrømsbroen | storstrømsbroen, storstrømsbro | 12
+Brev | brev, brevet, breve, brevene | 9
+Drikkevand | drikkevand, drikkevandet | 14
 Strømafbrydelse | strømafbrydelse, strømafbrydelsen, strømafbrydelser, strømsvigt | 14
-Regeringsdannelse | regeringsdannelse, regeringsdannelsen, regeringsforhandlinger, regeringsforhandlingerne | 14
+Regeringsdannelse | regeringsdannelse, regeringsdannelsen | 14
 Kongelig undersøger | kongelig undersøger, kongelige undersøger | 25
 `,
   'Unge og skærme': `
@@ -226,7 +227,7 @@ Skærm | skærm, skærme, skærmen, skærmene | 3
 Telefon | telefon, telefonen, telefoner, mobil, mobilen, mobiltelefon, mobiltelefonen, mobiltelefoner | 5
 Algoritmer | algoritme, algoritmer, algoritmerne | 7
 Ensomhed | ensom, ensomme, ensomhed, ensomheden | 3
-Trivsel | trivsel, trives, mistrivsel, mistrives | 3.50
+Trivsel | trivsel, trives, trivslen | 3.50
 Mobning | mobning, mobbet, mobbe | 7
 Gamere | gamer, gamere, gaming | 9
 Influencere | influencer, influencere | 11
@@ -253,11 +254,11 @@ Vinter | vinter, vinteren, vinterens | 2.50
 Sne | sne, sneen | 6
 Stjerner | stjerne, stjerner, stjernerne, stjernehimmel | 8
 Månen | månen, måne, månens | 9
-Jordskælv | jordskælv, jordskælvet, rystelser, rystelserne | 13.5
+Jordskælv | jordskælv, jordskælvet, jordskælvene | 13.5
 Bæredygtighed | bæredygtig, bæredygtige, bæredygtighed | 6
 Grøn omstilling | grøn omstilling, grønne omstilling | 8
 Fiskere | fisker, fiskere, fiskerne, fiskeri | 6
-Problemulv | ulv, ulve, ulven, ulvene, problemulv | 25
+Problemulv | problemulv, problemulven, problemulve, problemulvene | 25
 Hedebølge | hedebølge, hedebølgen, hedebølger | 8
 Solformørkelse | solformørkelse, solformørkelsen | 12
 Snestorm | snestorm, snestormen, snestorme | 20
@@ -290,10 +291,10 @@ Sømænd | sømand, sømænd, søfolk, søfarende | 6
   'Sport og folkefest': `
 Royal Run | royal run | 1.6
 Rekord | rekord, rekorden, rekorder, deltagerrekord | 7
-Løbere | løbere, løberute, løberuter, løbetur | 4
+Løbere | løbere, løberne | 4
 Idræt | idræt, idrætten | 4.50
 Sport | sport, sporten, sportsfolk | 3.50
-Håndbold | håndbold, håndboldlandsholdet, herrelandsholdet | 7
+Håndbold | håndbold, håndboldlandsholdet, håndbolden | 7
 Landsholdet | landshold, landsholdet | 8
 Guld | guld, guldet, guldmedalje, guldmedaljer, em-guld, ol-guld, vm-guld | 7
 Sølv | sølv, sølvet, sølvmedalje | 15
@@ -309,21 +310,21 @@ Musik | musik, musikken | 4
 Dans | dans, danse, dansen, danser | 3.75
 Sang | sang, sange, sangen, synge | 3.50
 H.C. Andersen | h.c. andersen, hc andersen, h. c. andersen, h.c. andersens | 5
-Roskilde Festival | roskilde festival, smukfest | 25
+Roskilde Festival | roskilde festival | 25
 Folkemødet | folkemøde, folkemødet | 30
 Skøjter | skøjter, skøjteløb, skøjteløber | 30
 Straffespark | straffespark, straffesparket | 60
 `,
   'Ønsketænkning': `
 Mors dreng | mors dreng | 50
-Six seven | six seven, 6-7, seks syv, 67 | 60
+Six seven | six seven, six-seven | 60
 Aura | aura | 40
-Fredagsøl | fredagsøl, øl | 40
-Kondisko | kondisko, kondiskoene, løbesko, løbeskoene | 25
-GTA 6 | gta 6, gta vi, gta | 100
+Fredagsøl | fredagsøl, fredagsøllen, fredagsøllet, fredagsøllene | 40
+Kondisko | kondisko, kondiskoene | 25
+GTA 6 | gta 6, gta vi, gta seks | 100
 AGF | agf | 14
 Novo Nordisk | novo nordisk, novo | 25
-Slankekur | slankekur, wegovy, ozempic | 60
+Slankekur | slankekur, slankekuren, slankekure | 60
 Svinemælk | svinemælk, svinemælken | 100
 Sardiner | sardin, sardiner, sardinerne | 75
 Pokémon | pokémon, pokemon | 25
@@ -334,13 +335,13 @@ Pingvin | pingvin, pingvinen, pingviner, pingvinerne | 50
 Gravemaskine | gravemaskine, gravemaskinen, gravemaskiner | 30
 Grise | gris, grise, grisen, grisene, svin, svinene, svinevalg, svinevalget | 30
 Banke på | banke banke på, banke på | 50
-Kladdehæfte | kladdehæfte, kladdehæftet, kladdehæfter, blyant, blyanter, blyanterne | 30
+Kladdehæfte | kladdehæfte, kladdehæftet, kladdehæfter, kladdehæfterne | 30
 Sauna | sauna, saunaen, saunaer | 60
 Toilet | toilet, toilettet, toiletter | 100
 Vikinger | viking, vikinger, vikingerne | 23
 Rundetårn | rundetårn, rundetaarn | 30
 Flæskesteg | flæskesteg, flæskestegen | 50
-MobilePay | mobilepay, vipps | 100
+MobilePay | mobilepay | 100
 Larven fra helvede | larven fra helvede, larver fra helvede, egeprocessionsspinder, egeprocessionsspinderen | 100
 Birthe Kjær | birthe kjær | 100
 Skål | skål | 15
@@ -380,3 +381,6 @@ for (const m of ORD) m.said = Object.keys(SAID).filter(y => { const w = SAID[y].
 export const PLADSER = 40;
 export const LOCK = '2026-12-31T17:00:00Z';
 export const OPLAES = 600000; // Bordets tale læses op de sidste ti minutter.
+/** Krig, sygdom, døde og ulykker. De giver point som alle andre, men uden skål og papir, og helst ikke som det, en gæst satser på. */
+const ALVOR = 'Far, Svigerfar, Kong Harald, Prins Henrik, Krig, Ukraine, Soldater, Veteraner, Udsendte, Hybridkrig, Trusler, Cyberangreb, Våben, Våbenhvile, Gaza, Israel, Iran, Mellemøsten, Kyiv, Rusland, Sikkerhedsrådet, Gidsel, Jordskælv, Usikkerhed, Utryghed, Uro, Sorg, Savn, Trøst, Frygt, Sygdom, Antisemitisme, Flygtninge, Ensomhed, Mobning'.split(', ');
+for (const n of ALVOR) BY_ID.get(slug(n)).alvor = true;

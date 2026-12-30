@@ -28,3 +28,5 @@ Hed kort Kongens fyrværkeri. Afløser Hofbookmakeren. Andreas ønskede samme da
 | Finalen | Cirka et minut på den fælles skærm. Først tælles bordets ord op, men de tre dyreste holdes tilbage. Så kommer vinderens kupon uden navn, ord for ord, og til sidst siger kongen navnet. På telefonen lige lang for alle, så ingen kasse røber vinderen. |
 | Gemt | Telefonen siger først gemt, når serveren har kvitteret. Indtil da ligger kassen på telefonen. |
 | Database | Nye tabelnavne, så Hofbookmakerens tabeller ikke røres. |
+| Hvad der tæller | Strammet 30. december 2026 efter ChatGPT's gennemgang. »67 år« gav 50 point for Six seven, og »en øl« gav 30 for Fredagsøl. Nu tæller ordet selv, bøjninger, stavemåder og andre navne for præcis det samme. Værdierne er uændrede. |
+| Delt sejr | Finalen viser alle vindere med deres bedste ord i stedet for én kupon. |
