@@ -12,6 +12,11 @@ const shot = async (p, n, full) => { await p.waitForTimeout(300); const o = awai
 const vaelg = async (p, ord) => { await p.fill('#q', ord.toLowerCase()); await p.click(`.fundet .stykke:has(b:text-is("${ord}"))`); await p.waitForSelector('#nu .gaet'); await p.waitForSelector('.fund section .stykke[aria-pressed=true]'); };
 const resten = async p => { await p.click('[data-a=tilf]'); await p.waitForSelector('text=Så er du klar'); if (await p.locator('.liste button').count() !== 10) problems.push('kuponen har ikke ti ord'); };
 const pak = async (p, ord) => { for (const o of ord) await vaelg(p, o); await resten(p); };
+const brev = (async () => { // Kontakt: skriv, få en kode, svar som ejer, og læs svaret.
+  const k = await page(320, 640, '/kontakt'); await k.fill('[name=besked]', 'Hvem er I? <img src=x onerror=alert(1)>'); await shot(k, '50-kontakt', true); await k.click('#ny .knap'); await k.waitForSelector('text=Beskeden er sendt'); await shot(k, '51-kontakt-sendt', true);
+  const e = await page(390, 844, '/kontakt#svar'); await e.fill('[name=pin]', 'en-lang-studiekode'); await e.click('.knap'); await e.waitForSelector('text=Hvem er I?'); if (await e.locator('#indhold img').count()) problems.push('beskeden blev til html'); await e.fill('[name=svar]', 'Det er mig.'); await shot(e, '52-kontakt-indbakke', true); await e.click('form .knap'); await e.waitForSelector('text=Besvaret');
+  await k.goto(base + '/kontakt'); await k.click('#sag .knap'); await k.waitForSelector('text=Det er mig.'); await shot(k, '53-kontakt-svar', true);
+})();
 const oeve = (async () => { const d = await page(1280, 720, '/tv?demo'); await shot(d, '22-oeve-klar'); await d.click('[data-a=go]'); await d.waitForSelector('.tavle .foerst'); await d.waitForTimeout(6000); await shot(d, '22-oeve-ord'); await d.click('[data-a=pause]'); await d.waitForSelector('text=Fortsæt'); await d.click('[data-a=pause]'); await d.waitForSelector('text=Vinderens kupon', { timeout: 40000 }); await d.waitForSelector('.vkupon li:nth-child(6)', { timeout: 20000 }); await shot(d, '22-oeve-kupon'); await d.click('[data-a=slut]'); await d.waitForSelector('text=Vis igen'); await d.waitForTimeout(1600); await shot(d, '22-oeve-vinder'); await d.click('[data-a=om]'); await d.waitForSelector('[data-a=go]'); await d.close(); const t = await page(1280, 720, '/tv'); t.venter404 = true; await t.fill('[name=code]', 'QQQQQ'); await t.click('form .knap'); await t.waitForSelector('text=Bordet findes ikke'); await shot(t, '23-tv-kode'); await t.close(); })().catch(e => problems.push('ØVEFINALE ' + e.message)); // Uafhængig af aftenen, så den kører ved siden af.
 try {
   const a = await page(375, 760, '/'); await shot(a, '01-forside'); await a.click('.proev .kanon'); if (await a.evaluate(() => localStorage.length)) problems.push('prøven gemte noget'); await a.click('[data-a=start]'); await a.fill('[name=name]', 'Andreas'); await shot(a, '02-start'); await a.click('form .knap'); await a.waitForSelector('.stykke'); await a.waitForSelector('.indbyd [data-a=del]');
@@ -70,6 +75,6 @@ try {
   await tv.waitForSelector('[data-a=go]', { timeout: 20000 }); await shot(tv, '15-tv-start'); await tv.click('[data-a=go]'); await tv.waitForTimeout(7000); await shot(tv, '16-tv-ord'); if (await a.isVisible('text=i hele landet')) problems.push('telefonen røber resultatet før skærmen');
   await tv.click('[data-a=slut]'); await tv.waitForTimeout(1500); await shot(tv, '19-tv-vinder'); await uden;
   await a.waitForSelector('text=i hele landet', { timeout: 30000 }); await shot(a, '21-resultat', true);
-  await oeve; await alene;
+  await brev; await oeve; await alene;
 } catch (e) { problems.push('AFBRUDT ' + e.message); }
 console.log(problems.length ? problems : 'Alt gik godt'); await b.close(); srv.kill(); noegle.close(); process.exit(problems.length ? 1 : 0);

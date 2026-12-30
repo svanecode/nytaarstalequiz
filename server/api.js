@@ -12,12 +12,15 @@ const clean = (s, max, what) => {
   if ([...v].length > max) throw new Fail(`Højst ${max} tegn.`);
   return v;
 };
+/** Beskeder må have linjeskift, men ingen styretegn. */
+const brev = s => { const v = String(s ?? '').normalize('NFC').replace(/\r\n?/g, '\n').replace(/[^\P{C}\n]/gu, '').replace(/\n{3,}/g, '\n\n').trim(); if ([...v].length < 2) throw new Fail('Skriv en besked.'); if ([...v].length > 2000) throw new Fail('Højst 2.000 tegn.'); return v; };
 const LETTERS = 'ABCDEFGHJKLMNPRSTUVXYZ';
 const newCode = () => Array.from({ length: 5 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
 const TOM = { live: [], final: null, sendt: null }; // sendt: hvornår kongen begyndte og sluttede.
 const SLET = Date.parse('2027-02-01T00:00:00Z'); // Fristen, der står i sidefoden.
+const SLET_BREVE = Date.parse('2027-03-01T00:00:00Z'); // En måned senere, så den sidste besked også kan besvares.
 
-export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.now(), stt = {}, kontakt = '', skrevet = hentTale }) {
+export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.now(), stt = {}, skrevet = hentTale }) {
   const q = async (text, params) => (await db.query(text, params)).rows;
   const lock = new Date(lockAt).getTime(), locked = () => now() >= lock;
   const memo = new Map();
@@ -50,7 +53,7 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
     if (seen.size > 5000) seen.clear();
     seen.set(ip, [...list, t]);
   }; };
-  const joins = brake(60, 'For mange tilmeldinger herfra. Vent ti minutter.'), misses = brake(40, 'For mange forkerte koder. Vent ti minutter.');
+  const joins = brake(60, 'For mange tilmeldinger herfra. Vent ti minutter.'), misses = brake(40, 'For mange forkerte koder. Vent ti minutter.'), breve = brake(5, 'For mange beskeder herfra. Vent ti minutter.');
   // Studiekoden styrer spillet for alle, så forkerte forsøg tælles i databasen på tværs af instanser.
   const admin = async (given, ip) => {
     if (!pin || String(pin).length < 10) throw new Fail('HOST_PIN skal være mindst 10 tegn. Ret den i Vercel, og udrul igen.', 503);
@@ -127,7 +130,7 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
     async 'GET status'() {
       const s = await stand(), t = now(), near = t > lock - 120000;
       const n = await cached('tal', near ? 5000 : 30000, async () => (await q("select count(*)::int as spillere, count(distinct code)::int as borde from gaester where picks <> '{}'"))[0]);
-      return { cache: s.final ? [10, 30] : near ? [2, 2] : [20, 30], now: t, lock, ...n, ...s, kontakt };
+      return { cache: s.final ? [10, 30] : near ? [2, 2] : [20, 30], now: t, lock, ...n, ...s };
     },
     async 'GET bord'({ query, ip }) {
       const c = code(query.get('b')), [t] = await q('select code,name,delay,shown,skaerm from borde where code=$1', [c]);
@@ -139,7 +142,24 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
     async 'GET qr'({ query, base }) { return { svg: await QRCode.toString(`${base}/?b=${code(query.get('b'))}`, { type: 'svg', margin: 1, color: { dark: '#0a1230', light: '#ffffff' } }) }; },
     async 'GET oprydning'() { // Kaldes dagligt af Vercel og gør intet før fristen.
       if (now() < SLET) return { slettet: false };
-      await q('delete from gaester'); await q('delete from borde'); await q('delete from forsoeg'); return { slettet: true };
+      await q('delete from gaester'); await q('delete from borde'); await q('delete from forsoeg'); if (now() >= SLET_BREVE) await q('delete from henvendelser'); return { slettet: true };
+    },
+
+    async 'POST kontakt'({ body, ip }) {
+      const kode = Array.from({ length: 4 }, () => newCode().slice(1)).join('-'); if (body.web) return { kode }; // Feltet er skjult, så kun robotter udfylder det.
+      const besked = brev(body.besked); breve(ip);
+      if ((await q('select count(*)::int as n from henvendelser'))[0].n >= 500) throw new Fail('Indbakken er fuld lige nu. Prøv igen i morgen.', 503);
+      await q('insert into henvendelser (kode_hash,besked) values ($1,$2)', [hash(kode), besked]); return { kode };
+    },
+    async 'POST sag'({ body, ip }) {
+      const k = String(body.kode ?? '').toUpperCase().replace(/[^A-Z]/g, '').match(/.{1,4}/g)?.join('-') ?? '', [s] = await q('select besked,svar,created,svaret from henvendelser where kode_hash=$1', [hash(k)]);
+      if (!s) { misses(ip); throw new Fail('Vi kender ikke koden. Tjek, at alle 16 bogstaver er med.', 404); } return s;
+    },
+    async 'POST indbakke'({ body, ip }) { await admin(body.pin, ip); return { beskeder: (await q('select id,besked,svar,created from henvendelser order by svar is not null, id')).map(b => ({ ...b, id: Number(b.id) })) }; },
+    async 'POST svar'({ body, ip }) {
+      await admin(body.pin, ip); if (!Number.isInteger(body.id)) throw new Fail('Kunne ikke læses.');
+      const [b] = body.slet === true ? await q('delete from henvendelser where id=$1 returning id', [body.id]) : await q('update henvendelser set svar=$1, svaret=now() where id=$2 returning id', [brev(body.svar), body.id]);
+      if (!b) throw new Fail('Beskeden findes ikke mere.', 404); return { ok: true };
     },
 
     async 'POST studie'({ body, ip }) { await admin(body.pin, ip); memo.delete('stand'); return { ...await stand(), now: now(), lock, stt: !!stt.key }; },

@@ -54,10 +54,11 @@ Ordene står i `public/ord.js`, ét pr. linje. Tallet yderst er odds fra bookmak
 | `DATABASE_URL` | Ja | Postgres. Kør `server/schema.sql` først |
 | `HOST_PIN` | Ja, mindst 10 tegn | Studiet. Ti forkerte forsøg spærrer adressen i et kvarter |
 | `ELEVENLABS_API_KEY` | Til god genkendelse | Scribe v3 Live. Uden nøgle bruges Chromes egen genkendelse med mikrofon |
-| `KONTAKT` | Bør sættes | Kontaktadresse i sidefoden |
 | `LOCK_AT` | Nej | Flytter lukketiden. Telefonernes tekster siger stadig kl. 18.00 |
 
 Et skub til `main` går direkte i drift på Vercel. Andre grene giver kun en forhåndsvisning. En ændret variabel virker først efter et nyt byg. Alle navne og ord slettes 1. februar 2027 af et dagligt job (`/api/oprydning`). Gæster kan også slette sig selv.
+
+Folk skriver til os på `/kontakt` og får en kode, som de henter svaret med. Læs og besvar beskeder på `/kontakt#svar` med studiekoden. Der kommer ingen mail, så kig selv efter. Beskeder slettes 1. marts 2027.
 
 ## Teknik
 

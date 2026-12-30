@@ -6,7 +6,7 @@ const raw = (path, { token, body, ip } = {}) => fetch(base + path, { method: bod
 const call = async (path, o) => { const r = await raw(path, o); return { status: r.status, cache: r.headers.get('cache-control'), data: await r.json() }; };
 const boot = (pin = PIN) => { server?.close(); server = http.createServer(createApi({ db, pin, baseUrl: () => 'http://x', now: () => start + shift })); return new Promise(r => server.listen(0, () => { base = `http://127.0.0.1:${server.address().port}/api/`; r(); })); };
 const studie = (path, body = {}) => call(path, { body: { pin: PIN, ...body } });
-test.before(async () => { await db.query('drop table if exists gaester, borde, stand, forsoeg'); await db.query(fs.readFileSync(new URL('../server/schema.sql', import.meta.url), 'utf8')); await boot(); });
+test.before(async () => { await db.query('drop table if exists gaester, borde, stand, forsoeg, henvendelser'); await db.query(fs.readFileSync(new URL('../server/schema.sql', import.meta.url), 'utf8')); await boot(); });
 test.after(async () => { server.closeAllConnections(); server.close(); await db.end(); });
 
 test('ordlisten er gyldig', () => {
@@ -75,7 +75,18 @@ test('bordet kan ikke sprænges af samtidige tilmeldinger', async () => {
   const kode = (await call('join', { body: { name: 'Vært', party: true } })).data.me.code;
   const r = await Promise.all(Array.from({ length: 45 }, (_, i) => call('join', { ip: '1.1.1.' + i, body: { name: 'G' + i, code: kode } }))); assert.equal(r.filter(x => x.status === 200).length, 39);
 });
+test('kontakt uden mail', async () => {
+  assert.equal((await call('kontakt', { ip: '2.2.2.2', body: { besked: ' ' } })).status, 400); assert.equal((await call('kontakt', { ip: '2.2.2.2', body: { besked: 'x'.repeat(2001) } })).status, 400);
+  const k = (await call('kontakt', { ip: '2.2.2.2', body: { besked: 'Slet mig\r\n<b>Kaj</b>' } })).data.kode; assert.match(k, /^([A-Z]{4}-){3}[A-Z]{4}$/); assert.match((await call('kontakt', { body: { besked: 'spam', web: 'x' } })).data.kode, /-/);
+  assert.equal((await db.query('select count(*)::int n from henvendelser where kode_hash<>$1', [k])).rows[0].n, 1, 'robotten blev ikke gemt, og koden ligger kun som aftryk');
+  let s = (await call('sag', { body: { kode: k.toLowerCase().replaceAll('-', ' ') } })).data; assert.equal(s.besked, 'Slet mig\n<b>Kaj</b>'); assert.equal(s.svar, null); assert.equal((await call('sag', { body: { kode: 'AAAA' } })).status, 404);
+  assert.equal((await call('indbakke', { ip: '3.3.3.3', body: { pin: 'nej' } })).status, 403); assert.equal((await call('svar', { ip: '3.3.3.3', body: { pin: 'nej', id: 1, svar: 'hej' } })).status, 403);
+  const [b] = (await studie('indbakke')).data.beskeder; assert.equal((await studie('svar', { id: b.id, svar: 'Det er gjort.' })).status, 200); s = (await call('sag', { body: { kode: k } })).data; assert.equal(s.svar, 'Det er gjort.'); assert.ok(s.svaret);
+  for (let i = 0; i < 4; i++) assert.equal((await call('kontakt', { ip: '2.2.2.2', body: { besked: 'nr. ' + i } })).status, 200); assert.equal((await call('kontakt', { ip: '2.2.2.2', body: { besked: 'for meget' } })).status, 429);
+  assert.equal((await studie('svar', { id: b.id, slet: true })).status, 200); assert.equal((await call('sag', { body: { kode: k } })).status, 404); assert.equal((await studie('svar', { id: b.id, svar: 'hej' })).status, 404);
+});
 test('oprydningen venter til fristen', async () => {
   assert.equal((await call('oprydning')).data.slettet, false); shift = 40 * 864e5; assert.equal((await call('oprydning')).data.slettet, true);
-  assert.equal((await db.query('select count(*)::int n from gaester')).rows[0].n, 0);
+  assert.equal((await db.query('select count(*)::int n from gaester')).rows[0].n, 0); const breve = async () => (await db.query('select count(*)::int n from henvendelser')).rows[0].n;
+  assert.equal(await breve(), 4, 'beskeder bliver en måned længere'); shift = 70 * 864e5; await call('oprydning'); assert.equal(await breve(), 0);
 });

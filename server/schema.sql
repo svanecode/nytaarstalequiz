@@ -19,3 +19,12 @@ create unique index if not exists gaester_navn on gaester (code, lower(name)) wh
 create table if not exists stand (key text primary key, value jsonb not null);
 create table if not exists forsoeg (ip_hash text not null, at timestamptz not null default now());
 create index if not exists forsoeg_ip on forsoeg (ip_hash, at);
+-- Beskeder fra /kontakt. Koden gemmes kun som aftryk, så kun afsenderen kan hente svaret.
+create table if not exists henvendelser (
+  id bigint generated always as identity primary key,
+  kode_hash text not null unique,
+  besked text not null,
+  svar text,
+  created timestamptz not null default now(),
+  svaret timestamptz
+);
