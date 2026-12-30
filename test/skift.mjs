@@ -6,7 +6,7 @@ const L = path.join(out, 'lukket'), klokken = foer => { fs.writeFileSync(L, 'opl
 const noegle = http.createServer((q, r) => { r.setHeader('Content-Type', 'application/json'); r.end('{"token":"engang"}'); }).listen(3141);
 klokken(15 * 60000 + 9000);
 const srv = spawn('node', ['server/local.js'], { env: { ...process.env, PORT: '3140', HOST_PIN: 'en-lang-studiekode', LOCK_FILE: L, ELEVENLABS_API_KEY: 'k', STT_HTTP: 'http://127.0.0.1:3141', STT_WS: 'ws://127.0.0.1:3142' }, stdio: 'inherit' }); await new Promise(r => setTimeout(r, 1500));
-const b = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }), status = async () => (await fetch('http://127.0.0.1:3140/api/status')).json();
+const b = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }), /* Uden om mellemlageret, for uret springer her. */ status = async () => (await fetch('http://127.0.0.1:3140/api/status?t=' + Date.now())).json();
 try {
   const c = await b.newContext({ viewport: { width: 900, height: 900 }, permissions: ['microphone'] }), p = await c.newPage(); let lyd; const kald = []; p.setDefaultTimeout(12000); p.on('pageerror', e => fejl.push(e.message)); p.on('dialog', d => d.accept()); p.on('request', q => /api\/(ord|afgoer)$/.test(q.url()) && kald.push(q.url()));
   await p.routeWebSocket(/speech-to-text\/realtime/, ws => { lyd = t => ws.send(JSON.stringify({ message_type: 'committed_transcript', text: t })); setTimeout(() => ws.send('{"message_type":"session_started"}'), 50); });

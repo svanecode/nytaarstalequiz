@@ -11,6 +11,8 @@ Selskabsleg til kongens nytårstale 31. december 2026 kl. 18.00. Hver gæst væl
 
 ## Nytårsaften i studiet
 
+Studiet viser hele tiden, hvor mange spillere og borde der er med. En spiller tæller, når mindst ét ord er valgt. Resten af tallene står på `/tal`.
+
 Brug Chrome på en computer, der ikke går i dvale. Tre ting kræver en hånd: at dele fanen, at trykke Kongen taler nu, når han begynder, og at trykke Afgør.
 
 1. **Kl. 17.50:** Åbn `/studie` og udsendelsen i hvert sit vindue ved siden af hinanden. Tryk Lyt til en fane, vælg udsendelsen, og slå lyd fra fanen til. Teksten skal begynde at løbe. Øverst skal der stå Nu gælder det.
