@@ -11,7 +11,7 @@ const ur = () => !process.env.LOCK_FILE ? Date.now() : lock() ? Date.parse(LOCK)
 const api = createApi({ db, pin: process.env.HOST_PIN ?? 'nytaarstest', baseUrl: r => `http://${r.headers.host}`, lockAt: process.env.LOCK_AT,
   stt: { key: process.env.ELEVENLABS_API_KEY, http: process.env.STT_HTTP, ws: process.env.STT_WS }, now: ur });
 const { headers } = JSON.parse(fs.readFileSync(path.join(here, '../vercel.json'), 'utf8')); // Samme sikkerhedsregler som i drift.
-const types = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', png: 'image/png' };
+const types = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', png: 'image/png', txt: 'text/plain; charset=utf-8', xml: 'application/xml' };
 // Vercels mellemcache: gemmer svaret i s-maxage, giver et gammelt videre i stale-while-revalidate og viser ingen af delene til telefonen.
 const gemt = new Map();
 async function hent(req, k) {

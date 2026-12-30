@@ -554,6 +554,7 @@ Vinderen = The winner
 Godt nytår = Happy New Year
 Fælles skærm, Nytårstalequiz = Shared screen, Nytårstalequiz
 Kontakt, Nytårstalequiz = Contact, Nytårstalequiz
+Nytårstalequiz: Gæt kongens ord i nytårstalen 2026 = Nytårstalequiz: Guess the King’s words in his 2026 New Year speech
 `);
 
 /* Hjælpere til mønstrene */

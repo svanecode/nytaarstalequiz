@@ -62,6 +62,8 @@ Folk skriver til os på `/kontakt` og får en kode, som de henter svaret med. L�
 
 Gæsternes sider findes på dansk og engelsk. Knappen »English« øverst skifter, og `/?lang=en` åbner siden på engelsk. Dansk er siden selv, og engelsk er et lag ovenpå i `engelsk.js`, hvor hver dansk tekst har en linje. Retter du en dansk tekst, så ret linjen dér, og kør `npm run test:engelsk`, som finder det, der er glemt. `/studie` og `/tal` er kun på dansk.
 
+Google finder siden gennem `robots.txt` og `sitemap.xml`. `/tv`, `/studie` og `/tal` er holdt ude med `noindex`.
+
 Se tallene på `/tal` med studiekoden: åbninger, kilder, landsdele, byer, enheder, gæster, borde og ord. Tabellen `maal` rummer kun tællere. Del et link som `/?fra=reddit`, hvis du vil kende kilden, selv om appen skjuler den. Tallene slettes 1. februar 2027.
 
 ## Teknik
