@@ -3,7 +3,7 @@ import { find } from './match.js';
 import { $, esc, nr, api, stil, nu, countdown, tilbage } from './common.js';
 import { lyt, lytChrome } from './lytter.js';
 import { sendetid, erSlut, MINDST } from './sendetid.js';
-import { laesUndertekst } from './undertekst.js';
+import { laesUndertekst, ligner } from './undertekst.js';
 import { reserve } from './reserve.js';
 const main = $('#main'), sess = { get: k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* fuld */ } } };
 let pin = sess.get('pin') ?? '', stand = null, stop = null, foerDel = new Set(), delOrd = new Set(), afvist = new Set(sess.get('afvist') ?? []), auto = new Set(sess.get('auto') ?? []), prove = [], stille = 0, tilstand = '', term = '', tid = sendetid(), laastFoer = null, diffAf = null, hentet = '', uden = false, oevSlut = 0, oevet = null; // oevSlut og oevet er generalprøvens egen slutning og afgørelse. De bliver på computeren.
@@ -109,7 +109,7 @@ function startLaeser() {
   if (!spor || laeser || !laesTil || spor.readyState === 'ended') return; laesFejl = ''; laesNr = 0;
   laeser = laesUndertekst(spor, { onKlar: tegn, onTik() {},
     onTekst(t, n) {
-      if (laesNu && n !== undefined && n !== laesNr) laesLinjer = [...laesLinjer, laesNu].slice(-60); if (n !== undefined && n !== laesNr) { laesNu = ''; laesNr = n; } if (t) laesNu = t;
+      if (t && laesNu && n !== laesNr && !ligner(laesNu, t)) laesLinjer = [...laesLinjer, laesNu].slice(-60); if (t) { laesNu = t; laesNr = n; }
       if ((t.match(/\p{L}{2,}/gu) ?? []).length >= 3) { sidstLaest = Date.now(); hul = Infinity; } // Et logo eller støj er ikke en undertekst.
       if (erSlut(t) && tid.fase === 'paa' && !tid.stand.bliv && Date.now() - tid.stand.vedPaa >= (mindst() ?? MINDST)) { tid.slut(); fulgt(true); }
       tegn();

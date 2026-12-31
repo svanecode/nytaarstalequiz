@@ -14,6 +14,10 @@ test('et navn må være delt mellem to undertekster, men gamle ord følger ikke 
   const s = samler(); s(1, 'Fred og hilsen til Dronning'); s(1, 'Fred og hilsen til Dronning'); s(2, 'Mary og børnene');
   const { nye } = s(2, 'Mary og børnene'); assert.ok(nye.includes('dronning-mary')); assert.ok(!nye.includes('fred'));
 });
+test('flimrer baggrunden, er det stadig den samme undertekst', () => {
+  const s = samler(); assert.deepEqual(s(1, 'v sved, tårer og glæde, kommer de med.').nye, []); assert.deepEqual(s(2, 'sved, tårer og glæde, kommer de med. 3').nye, ['glaede']); assert.deepEqual(s(3, '7').nye, []); assert.deepEqual(s(4, 'f sved, tårer og glæde, kommer de med.').nye, [], 'kun én gang');
+  assert.deepEqual(s(5, 'Der er krig i Europa').nye, []); assert.ok(s(6, 'Der er krig i Europa').nye.includes('krig'));
+});
 test('linjer samles, og usikre ord og streger ryger ud', () => {
   assert.equal(saml([linje('- Der er NATO-'), linje('landene i dag.')]), 'Der er NATO-landene i dag.'); assert.equal(saml([[...linje('Fred'), ...linje('krig', 20)], linje('— |')]), 'Fred');
 });

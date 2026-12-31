@@ -1,9 +1,14 @@
 import { find } from './match.js';
+const ordene = t => new Set((t.toLowerCase().match(/\p{L}{3,}/gu) ?? []));
+/** Er det den samme undertekst, læst igen med lidt støj? DR's boks er halvgennemsigtig, så baggrunden får den til at flimre. */
+export function ligner(a, b) { const x = ordene(a), y = ordene(b), mindst = Math.min(x.size, y.size); if (!mindst) return !!a && a === b; let n = 0; for (const o of x) if (y.has(o)) n++; return n >= Math.max(1, mindst * .6) && (mindst > 1 || x.size === y.size); }
 /** Samler aflæsninger af den samme undertekst. Et ord tæller først, når det er set i to. */
 export function samler() {
   let nr = null, set = new Map(), foer = '', tekst = '', antal = 0, talt = new Set();
   return (n, t) => {
-    if (n !== nr) { if (tekst) foer = tekst.slice(-60); nr = n; set = new Map(); talt = new Set(); tekst = ''; antal = 0; }
+    if (n !== nr && t && ligner(tekst, t)) { nr = n; antal = 0; } // Samme undertekst, så aflæsningerne lægges sammen.
+    else if (n !== nr && !t) return { nye: [], faerdig: false }; // Kun støj. Næste aflæsning afgør, om teksten er ny.
+    else if (n !== nr) { if (tekst) foer = tekst.slice(-60); nr = n; set = new Map(); talt = new Set(); tekst = ''; antal = 0; }
     antal++; const ens = !!t && t === tekst; tekst = t || tekst; const nye = [];
     // Et navn kan være delt mellem to undertekster. Ord, der stod helt i den forrige, tæller ikke igen.
     const gamle = new Set(find(foer).map(x => x.id)), ids = new Set([...find(t), ...find(foer + ' ' + t).filter(x => !gamle.has(x.id))].map(x => x.id));

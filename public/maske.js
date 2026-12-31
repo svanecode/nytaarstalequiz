@@ -18,7 +18,16 @@ export function maske(px, b, h) {
   }
   // Bollen over å og tætte bogstaver ser ikke mørkt hele vejen rundt. De tages med, når de sidder op ad et sikkert bogstav.
   const store = sikre.filter(c => c.y1 - c.y0 > 10), op = (c, d) => c.x0 - d.x1 < 9 && d.x0 - c.x1 < 9 && c.y0 - d.y1 < 3 && d.y0 - c.y1 < 9;
-  const med = [...sikre, ...tvivl.filter(c => c.moerk > .25 && store.some(d => op(c, d) && (c.y1 - c.y0) < 1.6 * (d.y1 - d.y0)))], bogstaver = med.filter(c => c.y1 - c.y0 > 10).map(c => [c.x0, c.y0, c.x1, c.y1]);
+  let med = [...sikre, ...tvivl.filter(c => c.moerk > .25 && store.some(d => op(c, d) && (c.y1 - c.y0) < 1.6 * (d.y1 - d.y0)))];
+  // DR's boks er halvgennemsigtig, så tøj, hænder og navneskilte slipper med. Kun bogstaver på række tæller: den længste linje og den linje, der står lige over eller under og har nogenlunde samme midte.
+  const linjer = []; for (const c of med.filter(c => c.y1 - c.y0 > 10).sort((c, d) => c.x0 - d.x0)) {
+    const g = linjer.find(g => c.y0 < g.y1 - 4 && c.y1 > g.y0 + 4 && c.x0 - g.x1 < 45); if (!g) { linjer.push({ x0: c.x0, x1: c.x1, y0: c.y0, y1: c.y1, n: 1 }); continue; }
+    g.x1 = Math.max(g.x1, c.x1); g.y0 = Math.min(g.y0, c.y0); g.y1 = Math.max(g.y1, c.y1); g.n++;
+  }
+  const midt = g => (g.x0 + g.x1) / 2, hoejde = g => (g.y0 + g.y1) / 2, bedst = linjer.reduce((a, g) => g.n > (a?.n ?? 1) ? g : a, null); if (!bedst) return null;
+  const gode = linjer.filter(g => g === bedst || (g.n > 2 && Math.abs(hoejde(g) - hoejde(bedst)) < 85 && Math.abs(midt(g) - midt(bedst)) < 240) || (g.n > 1 && Math.abs(hoejde(g) - hoejde(bedst)) < 12 && g.x0 - bedst.x1 < 120 && bedst.x0 - g.x1 < 120));
+  med = med.filter(c => gode.some(g => c.x0 >= g.x0 - 16 && c.x1 <= g.x1 + 16 && c.y0 >= g.y0 - 14 && c.y1 <= g.y1 + 10));
+  const bogstaver = med.filter(c => c.y1 - c.y0 > 10).map(c => [c.x0, c.y0, c.x1, c.y1]);
   for (const c of med) for (const i of c.p) holdt[i] = 1;
   if (bogstaver.length < 2) return null;
   let areal = 0; for (const c of med) areal += c.p.length;
