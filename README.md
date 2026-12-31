@@ -79,6 +79,10 @@ Statiske sider, én funktion og Postgres. Telefonen er `app.js`, `konge.js`, som
 
 `DATABASE_URL=… npm start`, `npm test`, `npm run test:browser`, `npm run test:skift`, `npm run test:tekst` og `npm run test:engelsk`. Testene sletter tabellerne i den database, de får, så brug aldrig driftsdatabasen. Browsertesten efterligner lydtjenesten og siger derfor intet om, hvor godt den hører dansk.
 
+## Licens
+
+Koden er under MIT, se `LICENSE`. Undtaget er kongefiguren (tegningen i `public/konge.js`, `public/ikon.svg` og `public/del.png`) og navnet Nytårstalequiz. De tilhører Andreas Svane og må ikke genbruges uden aftale. Bygger du videre på koden, så tegn din egen konge.
+
 ## Andres arbejde i repoet
 
 | Mappe | Indhold | Licens |

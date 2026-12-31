@@ -2,6 +2,7 @@
   "name": "nytaarstalequiz",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "engines": { "node": "22.x" },
   "scripts": { "start": "node server/local.js", "test": "node --test test/*.test.js", "test:browser": "node test/browser.mjs", "test:skift": "node test/skift.mjs", "test:tekst": "node test/undertekst.mjs", "test:engelsk": "node test/engelsk.mjs" },
