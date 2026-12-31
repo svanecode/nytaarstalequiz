@@ -288,6 +288,15 @@ const TEKST = par(`
 Åbner … = Opening …
 Kongen har talt = The King has spoken
 Kongen er på = The King is on
+gættede med = played along
+ord gav point = words scored
+flest point = top score
+Hver gæst valgte ti ord, før kongen talte. Jo skørere ord, jo flere point. = Each guest picked ten words before the King spoke. The wilder the word, the more points.
+Spillede du med? Åbn siden på den telefon, du valgte ord på. = Did you play? Open the page on the phone you picked your words on.
+Flest valgte = Most picked
+Ordene, der gav point = The words that scored
+Sagt = Said
+Ikke sagt = Not said
 Der er lukket for nye ord. Kig med hos sidemanden. Har du valgt ord på en anden telefon, så åbn siden dér. = It is too late to pick words. Follow along on someone else’s phone. If you picked words on another phone, open the page there.
 Se en øvefinale = See a practice final
 Du er inviteret til = You are invited to
@@ -574,6 +583,7 @@ const MOENSTRE = [
   [/^(nok|måske|næppe), (\d+) point$/, (_, h, n) => `${HVOR[h]}, ${n} pts`],
   [/^Gå til (\d+) point$/, (_, n) => `Go to ${n} points`],
   [/^Tæller som (.+)$/, (_, f) => `Counts as ${f}`], [/^Sagt i (24 og 25|\d+)$/, (_, å) => `Said in ${å.replace('og', 'and')}`],
+  [/^(\d+) gæster$/, (_, n) => `${n} guests`], [/^(.+) var det vildeste ord, han sagde\. Det gav (\d+) point\.$/, (_, n, p) => `${ord(n)} was the wildest word he said. It gave ${p} points.`],
   [/^(\d+) af (\d+)$/, (_, a, b) => `${a} of ${b}`],
   [/^Vælg et ord i stedet for (.+)\.$/, (_, n) => `Pick a word to replace ${ord(n)}.`], [/^Du har allerede »(.+)«\.$/, (_, n) => `You already have ${citat(n)}.`],
   [/^(.+) giver$/, (_, n) => `${ord(n)} gives`], [/^, hvis han siger det\.$/, () => ' if he says it.'], [/^(.+) giver (\d+) point, hvis han siger det\.$/, (_, n, p) => `${ord(n)} gives ${p} points if he says it.`],

@@ -34,8 +34,19 @@ const fod = () => `<footer><p>Et gratis hobbyprojekt. Kongehuset har ikke noget 
 // Tre rigtige ord med pris. Et tryk lader kongen sige ordet, og så er spillet forklaret.
 const PROEV = [['groenland', 'nok'], ['tasmanien', 'måske'], ['flaeskesteg', 'næppe']];
 const tag = e => { const f = $('.taler', e); if (!f || f.klar) return null; f.klar = true; return f; };
+// Mest valgt i 2026, talt op om aftenen den 31. december. Gæsternes ord slettes 1. februar, så tallene står her. Skal væk inden næste tale.
+const VALGT = [['gud-bevare-danmark', 199], ['ai', 127], ['agf', 117], ['groenland', 110], ['menneskeskabt', 105]];
+/** Forsiden efter talen, til den, der ikke selv spillede med. Resten af tallene kommer fra det gemte resultat. */
+function efter() {
+  const { hits, hist } = status.final, sagt = hits.map(af).filter(Boolean).sort((a, b) => b.point - a.point || a.name.localeCompare(b.name, 'da')), vild = sagt[0], n = hist.reduce((s, x) => s + x[1], 0);
+  saet(oven, `${maerke}<div class="forside slutside"><div class="hoved"><h1>Kongen har talt</h1></div>${taler}<div class="proev facit">${[['stjerne', n, 'gættede med'], ['raket', hits.length, 'ord gav point'], ['kanon', hist[0]?.[0] ?? 0, 'flest point']].map(([k, x, y]) => `<p class="${k}"><b>${nr(x)}</b><span>${y}</span></p>`).join('')}</div><div class="tekst"><p>Hver gæst valgte ti ord, før kongen talte. Jo skørere ord, jo flere point.</p>${vild ? `<p><b>${vild.name} var det vildeste ord, han sagde. Det gav ${vild.point} point.</b></p>` : ''}</div></div>`);
+  saet(front, '<a class="knap" href="/tv?demo">Se en øvefinale</a><p class="bund">Spillede du med? Åbn siden på den telefon, du valgte ord på.</p>');
+  saet(under, `<section class="efter"><div><h2>Flest valgte</h2><ol>${VALGT.map(([id, n]) => `<li>${maerkat(af(id))}<b>${af(id).name}</b><span>${n} gæster</span><em>${hits.includes(id) ? 'Sagt' : 'Ikke sagt'}</em></li>`).join('')}</ol></div><div><h2>Ordene, der gav point</h2><p class="sagte">${sagt.map(m => `<span>${maerkat(m)}${m.name}</span>`).join('')}</p></div></section>${fod()}`);
+  const f = tag(oven); if (f && vild) sig(f, vild.name, vild.type, { bliv: true });
+}
 function forside() {
   saet(under, fod());
+  if (fase() === 'final') return efter();
   if (fase() !== 'foer') { saet(oven, `${maerke}<div class="forside"><div class="hoved"><h1>${status.final ? 'Kongen har talt' : 'Kongen er på'}</h1></div>${taler}<div class="tekst"><p>Der er lukket for nye ord. Kig med hos sidemanden. Har du valgt ord på en anden telefon, så åbn siden dér.</p></div></div>`); return saet(front, '<a class="knap" href="/tv?demo">Se en øvefinale</a>'); }
   const inv = invited && bord, form = inv ? 'ind' : side;
   saet(oven, `${maerke}<div class="forside ${form ? 'udfyld' : ''}"><div class="hoved">${inv ? `<p>Du er inviteret til</p><h1 class="navn">${esc(bord.name)}</h1>` : '<h1><span>Gæt kongens ord,</span> <span>før han <em>siger dem.<svg viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9C48 3 118 2 197 6C150 6 96 8 62 12"/></svg></em></span></h1>'}</div>${taler}<div class="proev" role="group" aria-label="Prøv et ord">${PROEV.map(([id, hvor], i) => `<button class="${af(id).type}" data-a="proev" data-n="${i}"><b>${af(id).name}</b><span>${hvor}, ${af(id).point} point</span></button>`).join('')}</div><div class="tekst"><p>Vælg ti ord, du tror, han siger i nytårstalen kl.&nbsp;18. Jo skørere ordet er, jo flere point.</p><p><b>Pointene tikker ind på telefonen, mens han taler.</b></p>${inv || form ? '' : '<p class="storskaerm">Stor skærm i stuen? <a href="/tv">Vis spillet på den</a>, eller <a href="/tv?demo">se en øvefinale</a>.</p>'}</div></div>`);
