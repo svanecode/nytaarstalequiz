@@ -2,6 +2,8 @@
 
 Selskabsleg til kongens nytårstale 31. december 2026 kl. 18.00. Hver gæst vælger ti ord. Siger kongen et af dem, ruller det ud af munden på ham på telefonen, og gæsten får point. Flest point vinder.
 
+Spillet blev holdt nytårsaften 2026 på [nytaarstalequiz.dk](https://nytaarstalequiz.dk) med 585 spillere. Hvorfor det blev, som det blev, står i `docs/beslutninger.md`.
+
 | Side | Adresse | Adgang |
 |---|---|---|
 | Spil | `/`, eller `/?b=KODE` til et bestemt bord | Alle |
@@ -76,3 +78,12 @@ Se tallene på `/tal` med studiekoden: åbninger, kilder, landsdele, byer, enhed
 Statiske sider, én funktion og Postgres. Telefonen er `app.js`, `konge.js`, som tegner kongen og båndet med ordet, og `papir.js`, som er konfettien. Den fælles skærm er `tv.js`, `finale.js` og `lyd.js` og bruger samme konge. Studiets browser sender lyden direkte til ElevenLabs med en engangsnøgle og sender kun fundne ord og sendetiden til serveren. `sendetid.js` holder styr på, hvornår kongen taler, og `server/tale.js` henter den skrevne tale. Telefonerne henter status hvert tredje sekund under talen. Svaret er ens for alle og mellemlagres, og hver telefon regner selv point og landsplacering ud. Forbindelsen til databasen er krypteret, men certifikatet kontrolleres ikke (`sslmode=no-verify`).
 
 `DATABASE_URL=… npm start`, `npm test`, `npm run test:browser`, `npm run test:skift`, `npm run test:tekst` og `npm run test:engelsk`. Testene sletter tabellerne i den database, de får, så brug aldrig driftsdatabasen. Browsertesten efterligner lydtjenesten og siger derfor intet om, hvor godt den hører dansk.
+
+## Andres arbejde i repoet
+
+| Mappe | Indhold | Licens |
+|---|---|---|
+| `public/skrift` | Sofia Sans og Sofia Sans Extra Condensed | SIL Open Font License 1.1, se `OFL.txt` |
+| `public/ocr` | Tesseract.js 7.0.0, tesseract.js-core og dansk sprogdata fra Tesseract | Apache 2.0, se `LICENSE.txt`. Indlejrede dele står i `worker.min.js.LICENSE.txt` og `tesseract.min.js.LICENSE.txt` |
+
+`pg` og `qrcode` hentes fra npm. Kongehuset, DR og bookmakerne har ikke noget med spillet at gøre.
