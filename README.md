@@ -57,6 +57,7 @@ Ordene står i `public/ord.js`, ét pr. linje. Tallet yderst er odds fra bookmak
 |---|---|---|
 | `DATABASE_URL` | Ja | Postgres. Kør `server/schema.sql` først |
 | `HOST_PIN` | Ja, mindst 10 tegn | Studiet. Ti forkerte forsøg spærrer adressen i et kvarter |
+| `OPENAI_API_KEY` | Til reserven | OpenAI lytter med på samme lyd og tager over, hvis ElevenLabs falder ud. 0,017 dollar i minuttet. Uden nøgle er der ingen reserve |
 | `ELEVENLABS_API_KEY` | Til god genkendelse | Scribe v3 Live. Uden nøgle bruges Chromes egen genkendelse med mikrofon |
 | `LOCK_AT` | Nej | Flytter lukketiden. Telefonernes tekster siger stadig kl. 18.00 |
 

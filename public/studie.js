@@ -3,6 +3,7 @@ import { find } from './match.js';
 import { $, esc, nr, api, stil, nu, countdown, tilbage } from './common.js';
 import { lyt, lytChrome } from './lytter.js';
 import { sendetid } from './sendetid.js';
+import { reserve } from './reserve.js';
 const main = $('#main'), sess = { get: k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* fuld */ } } };
 let pin = sess.get('pin') ?? '', stand = null, stop = null, foerDel = new Set(), delOrd = new Set(), afvist = new Set(sess.get('afvist') ?? []), auto = new Set(sess.get('auto') ?? []), prove = [], stille = 0, tilstand = '', term = '', tid = sendetid(), laastFoer = null, diffAf = null, hentet = '', uden = false, oevSlut = 0, oevet = null; // oevSlut og oevet er generalprøvens egen slutning og afgørelse. De bliver på computeren.
 const post = (path, body = {}) => api(path, { pin, ...body }), fejl = m => { $('#fejl').textContent = m ?? ''; };
@@ -21,7 +22,7 @@ function ramme() {
   const g = sess.get('tid'); laastFoer = laast(); if (g?.laas === laastFoer) tid = sendetid(g.s);
   else if (laast() && stand.sendt && !stand.final) { tid.start(Date.now()); if (stand.sendt.slut) tid.slut(); } // Studiet er åbnet på en ny computer, mens talen er i gang.
   main.innerHTML = `<div class="styr"><h1 id="fase"></h1><p id="naeste"></p>
-    <p id="ned" role="timer" hidden></p><div class="knapper">${stand.stt ? '<button class="knap" data-a="fane">Lyt til en fane</button><button class="link" data-a="mik">Brug mikrofonen i stedet</button>' : '<button class="knap" data-a="chrome">Lyt med Chromes genkendelse</button>'}<button class="knap" data-a="luft" hidden></button><button class="knap" data-a="afgoernu" hidden>Afgør nu</button><button class="knap let" data-a="igen" hidden>Kør generalprøven igen</button><button class="link" data-a="fortryd" hidden></button><button class="link" data-a="stop" hidden>Stop lytningen</button></div>
+    <p id="ned" role="timer" hidden></p><div class="knapper">${stand.stt ? '<button class="knap" data-a="fane">Lyt til en fane</button><button class="link" data-a="mik">Brug mikrofonen i stedet</button>' : '<button class="knap" data-a="chrome">Lyt med Chromes genkendelse</button>'}<button class="knap" data-a="luft" hidden></button><button class="knap" data-a="afgoernu" hidden>Afgør nu</button><button class="knap let" data-a="igen" hidden>Kør generalprøven igen</button><button class="link" data-a="fortryd" hidden></button><button class="link" data-a="reserve" hidden></button><button class="link" data-a="stop" hidden>Stop lytningen</button></div>
     <div class="lyd"><div class="maaler"><i id="top"></i></div><p id="til" role="status"></p></div><p class="fejl" id="fejl" role="alert"></p><p id="med" hidden></p>${stand.stt ? '' : '<p class="svag">ELEVENLABS_API_KEY mangler, så kun Chromes gratis genkendelse med mikrofon er mulig. Den er mindre sikker.</p>'}</div>
   <div class="felt"><section id="trin"><h2>Sådan kører aftenen</h2><ol class="trin"><li>Åbn udsendelsen i sit eget Chrome-vindue kl. 17.50. Tryk Lyt til en fane, vælg den, og slå lyd fra fanen til.</li><li>Tryk Kongen taler nu, når kongen begynder. Studiet stopper selv ved »Gud bevare Danmark«.</li><li>Kig ordene igennem, og tryk Afgør nu. Så har alle resultatet inden for et minut.</li></ol></section>
   <section id="ordfelt"><h2>Ordene <span id="antal"></span></h2><div class="ordene" id="sagt"></div><p class="svag" id="tagaf">Nyeste først. Tryk på et ord for at tage det af.</p><label>Mangler et ord?<input type="search" id="q" autocomplete="off" placeholder="Søg, og tryk på det"></label><div class="ordene" id="ord"></div></section>
@@ -54,7 +55,8 @@ function tegn() {
   const afslut = !!stand.final || vis === 'slut' || l && uden; $('#afslut').hidden = !afslut; skjul('uden', !l || !sendes() || f !== 'venter' || afslut); $('#haand').hidden = !!stand.final; $('#resultat').hidden = !stand.final; skjul('afgoernu', vis !== 'slut'); $('[data-a=afgoernu]').disabled = venter > 0;
   $('#trin').hidden = vis !== 'klar' || afslut; $('#ordfelt').hidden = $('#hoertfelt').hidden = vis === 'final' || vis === 'klar' && !tid.linjer.length && !v.length && !afslut; $('.lyd').hidden = !stop && tilstand !== 'stoppet';
   const lyd = { lytter: stille > 40 ? 'Ingen lyd i ti sekunder. Er fanen på lydløs?' : 'Lytter.', igen: 'Forbinder igen. Lyden gemmes imens.', stoppet: 'Lytningen er stoppet.' }[tilstand] ?? 'Lytter ikke endnu.';
-  $('#til').textContent = `${lyd}${!l ? '' : !sendes() ? venter ? ' Ordene sendes kl. 18.' : '' : venter ? ` ${venter} venter på at blive sendt.` : ' Alt er sendt.'}`;
+  const rt = !res ? '' : over ? '' : resTil === 'lytter' ? ' Reserven lytter med.' : resTil === 'igen' ? ` Reserven svarer ikke${resFejl ? `: ${resFejl.slice(0, 120).replace(/\.$/, '')}` : ''}.` : ' Reserven forbinder.'; skjul('reserve', !stop || !res || !over && resTil !== 'lytter'); $('[data-a=reserve]').textContent = over ? 'Brug ElevenLabs igen' : 'Skift til reserven';
+  $('#til').textContent = `${over ? resTil === 'lytter' ? 'Reserven fra OpenAI har taget over og lytter.' : 'Både ElevenLabs og reserven er væk. Søg ordene frem, og tryk på dem.' : lyd}${rt}${!l ? '' : !sendes() ? venter ? ' Ordene sendes kl. 18.' : '' : venter ? ` ${venter} venter på at blive sendt.` : ' Alt er sendt.'}`;
   const t = tid.fase === 'venter' ? tid.linjer.slice(-3).map(x => x.s).join(' ') : tid.talt(); html('#tekst', `${tid.fase === 'venter' ? '<span>' : ''}${esc(t.slice(-700))}${tid.fase === 'venter' ? ` ${esc(tid.del)}</span>` : ` <span>${esc(tid.taler())}</span>`}`); $('#tekst').scrollTop = 1e6;
   $('#hvor').textContent = f === 'venter' ? 'Dæmpet tekst tæller ikke, før du trykker Kongen taler nu.' : HVOR[tid.hvordan] ?? '';
   html('#linjer', tid.linjer.map((x, i) => ({ ...x, i })).slice(Math.max(0, (tid.fra < 0 ? tid.linjer.length : tid.fra) - 40)).slice(0, 60).map(x => `<button class="linjeknap" data-linje="${x.i}" aria-pressed="${x.i === tid.fra}">${esc(x.s.slice(0, 90))}</button>`).join('') || '<p>Ingen linjer endnu.</p>');
@@ -99,9 +101,26 @@ function onDel(t) { // Et ord skal stå fast i to udkast og have et ord efter si
 }
 function onFast(t) { const f = start0(); tid.fast(t, Date.now(), mindst()); foerDel = new Set(); const ids = find(tid.talt()).map(x => x.id); for (const id of delOrd) if (!ids.includes(id) && auto.delete(id)) { koe.add.delete(id); koe.remove.add(id); } delOrd.clear(); fundet(ids); fulgt(f !== start0()); } // delOrd: ord fra udkastet. Retter tjenesten »fred« til »brød«, tages Fred af igen.
 
+/* Reserven hører det samme som ElevenLabs. Den styrer kun, når over er sand: ElevenLabs er væk, er døv, eller værten har valgt reserven (tving). */
+let res = null, resTil = '', resFejl = '', resLinjer = [], resDel = '', over = false, tving = false, nedeFra = 0, sidstTekst = 0, sidstFast = 0;
+function resStop() { res?.stop(); res = null; resTil = ''; resFejl = ''; resLinjer = []; resDel = ''; over = tving = false; nedeFra = 0; }
+function resStart() {
+  resStop(); sidstTekst = sidstFast = Date.now(); if (!stand.reserve) return;
+  res = reserve({ nyAdgang: () => post('reserve'), onTilstand: (t, m) => { if (over && t === 'igen') { tid.afbrudt(Date.now()); foerDel = new Set(); delOrd.clear(); } resTil = t; resFejl = t === 'igen' ? m ?? '' : ''; if (t === 'igen') resDel = ''; tegn(); },
+    onDel: t => { resDel = t; if (over) onDel(t); }, onFast: t => { resDel = ''; if (!t.trim()) return; resLinjer.push({ s: t, at: Date.now() }); if (resLinjer.length > 200) resLinjer.shift(); if (over) onFast(t); } });
+}
+/** Reserven tager over. Det, den har hørt, siden ElevenLabs sidst skrev noget, kommer med, så hullet bliver fyldt. */
+function tagOver() {
+  const fra = Math.max(sidstFast - 2000, tid.fase === 'venter' ? 0 : tid.stand.vedPaa); over = true; tid.afbrudt(Date.now()); foerDel = new Set(); delOrd.clear(); fejl('');
+  for (const l of resLinjer.filter(l => l.at > fra)) onFast(l.s); if (resDel) onDel(resDel); tegn();
+}
+function givTilbage() { if (resDel) onFast(resDel); over = false; nedeFra = 0; sidstTekst = sidstFast = Date.now(); tid.afbrudt(Date.now()); foerDel = new Set(); delOrd.clear(); tegn(); }
+function resTjek() { const n = Date.now(); if (res && stop && !over && resTil === 'lytter' && (tving || nedeFra && tilstand === 'igen' && n - nedeFra >= 4000 || n - sidstTekst > 12000 && resLinjer.filter(l => l.at > sidstTekst + 1000).length >= 3)) tagOver(); }
+/** ElevenLabs har skrevet noget. Styrer reserven, får ElevenLabs styringen igen, medmindre værten har valgt reserven. */
+const fraHoved = (t, videre, fast) => { if (t.trim()) { nedeFra = 0; if (over && !tving) givTilbage(); sidstTekst = Date.now(); if (fast) sidstFast = Date.now(); } if (!over) videre(t); };
 let aabner = false; const start = async kilde => {
-  if (aabner || stop) return; aabner = true; fejl(''); if (!laast()) { tid = sendetid(); prove = []; afvist.clear(); sess.set('afvist', []); sendtFase = null; } const cb = { onDel, onFast, onTilstand: (t, m) => { if (t === 'igen' || t === 'lytter') { tid.afbrudt(Date.now()); foerDel = new Set(); delOrd.clear(); } tilstand = t; if (t === 'stoppet') { stop = null; sov(false); } if (m) fejl(m); else if (t === 'lytter') fejl(''); tegn(); }, onTop: v => { stille = v < .01 ? stille + 1 : 0; $('#top').style.width = Math.min(100, v * 140) + '%'; } };
-  try { stop = kilde === 'chrome' ? await lytChrome(cb) : await lyt({ kilde, nyUrl: async () => (await post('lyd')).url, ...cb }); } catch (e) { fejl(e.name === 'NotAllowedError' ? 'Du sagde nej til at dele lyden.' : e.message); } aabner = false; if (stop) sov(true); tegn();
+  if (aabner || stop) return; aabner = true; fejl(''); if (!laast()) { tid = sendetid(); prove = []; afvist.clear(); sess.set('afvist', []); sendtFase = null; } const cb = { onDel: t => fraHoved(t, onDel, false), onFast: t => fraHoved(t, onFast, true), onLyd: (b, top) => res?.lyd(b, top), onTilstand: (t, m) => { if (t === 'igen') nedeFra ||= Date.now(); if (!over && (t === 'igen' || t === 'lytter')) { tid.afbrudt(Date.now()); foerDel = new Set(); delOrd.clear(); } tilstand = t; if (t === 'stoppet') { stop = null; sov(false); resStop(); } if (over && t === 'igen') return tegn(); if (m) fejl(m); else if (t === 'lytter') fejl(''); tegn(); }, onTop: v => { stille = v < .01 ? stille + 1 : 0; $('#top').style.width = Math.min(100, v * 140) + '%'; } };
+  if (kilde !== 'chrome') resStart(); try { stop = kilde === 'chrome' ? await lytChrome(cb) : await lyt({ kilde, nyUrl: async () => (await post('lyd')).url, ...cb }); } catch (e) { fejl(e.name === 'NotAllowedError' ? 'Du sagde nej til at dele lyden.' : e.message); } aabner = false; if (stop) sov(true); else resStop(); tegn();
 };
 let laas = null; async function sov(paa) { try { if (paa) laas = await navigator.wakeLock?.request('screen'); else { await laas?.release(); laas = null; } } catch { /* ikke muligt */ } } // Computeren må ikke gå i dvale, mens den lytter.
 addEventListener('visibilitychange', () => { if (!document.hidden && stop) sov(true); });
@@ -113,7 +132,8 @@ const klik = {
   fane: () => start('fane'), mik: () => start('mik'), chrome: () => start('chrome'), stop() { stop?.(); stop = null; tegn(); },
   luft() { fejl(''); if (tid.fase === 'venter') tid.start(Date.now()); else tid.slut(); foerDel = new Set(); fulgt(true); },
   fortryd() { if (tid.fase === 'slut') tid.fortsaet(); else tid.fortryd(Date.now()); foerDel = new Set(); fulgt(true); },
-  igen() { tid.nulstil(); prove = []; afvist.clear(); sess.set('afvist', []); foerDel = new Set(); oevet = null; $('#facit').value = ''; $('#diff').innerHTML = ''; diffAf = null; hentet = ''; $('#haand').open = false; fulgt(true); }, // Kun i generalprøven. Lytningen fortsætter.
+  igen() { resLinjer = []; tid.nulstil(); prove = []; afvist.clear(); sess.set('afvist', []); foerDel = new Set(); oevet = null; $('#facit').value = ''; $('#diff').innerHTML = ''; diffAf = null; hentet = ''; $('#haand').open = false; fulgt(true); }, // Kun i generalprøven. Lytningen fortsætter.
+  reserve() { if (over) { tving = false; givTilbage(); } else { tving = true; resTjek(); } tegn(); },
   uden() { uden = true; $('#haand').open = true; tegn(); },
   async hent() { hentet = 'Henter …'; tegn(); try { const { tekst } = await post('skrevet', { aar: 2026 }); if (!tekst) hentet = 'Talen er ikke på kongehuset.dk endnu. Prøv igen om lidt.'; else { $('#facit').value = tekst; hentet = `Hentet. ${nr(tekst.split(/\s+/).length)} ord.`; klik.sammenlign(); } } catch (e) { hentet = e.message; } tegn(); },
   sammenlign() {
@@ -135,8 +155,8 @@ main.addEventListener('input', e => { if (e.target.id === 'q') { term = e.target
 addEventListener('beforeunload', e => { if (stop) e.preventDefault(); });
 setInterval(() => {
   if (!stand || !$('#fase')) return;
-  if (laastFoer !== laast()) { laastFoer = laast(); uden = false; oevet = null; oevSlut = 0; $('#haand').open = false; tid.nulstil(); prove = []; auto = new Set(); afvist = new Set(); sess.set('afvist', []); $('#facit').value = ''; $('#diff').innerHTML = ''; hentet = ''; diffAf = null; sendtFase = null; foerDel = new Set(); gemTid(); } // Kl. 17.45 er generalprøven slut, og alt begynder forfra.
-  send(); const f = tid.fase; tid.tik(Date.now(), tilstand === 'lytter' && !!stop && stille < 40); if (f !== tid.fase) fulgt(true);
+  if (laastFoer !== laast()) { laastFoer = laast(); uden = false; oevet = null; oevSlut = 0; $('#haand').open = false; tid.nulstil(); prove = []; auto = new Set(); afvist = new Set(); sess.set('afvist', []); $('#facit').value = ''; $('#diff').innerHTML = ''; hentet = ''; diffAf = null; sendtFase = null; foerDel = new Set(); resLinjer = []; if (over && tving) { tving = false; givTilbage(); } gemTid(); } // Kl. 17.45 er generalprøven slut, og alt begynder forfra.
+  send(); resTjek(); const f = tid.fase; tid.tik(Date.now(), (tilstand === 'lytter' || over && resTil === 'lytter') && !!stop && stille < 40); if (f !== tid.fase) fulgt(true);
   tegn(); if (stand.final && !$('#diff').innerHTML) $('#diff').innerHTML = '<p><b>Spillet er afgjort.</b></p><button class="knap let" data-a="aabn">Træk resultatet tilbage</button>';
 }, 1000);
 if (pin) hent().then(ramme).catch(e => login(e.message)); else login();

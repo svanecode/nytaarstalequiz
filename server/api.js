@@ -192,7 +192,7 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
       });
     },
 
-    async 'POST studie'({ body, ip }) { await admin(body.pin, ip); memo.delete('stand'); return { ...await stand(), now: now(), lock, stt: !!stt.key }; },
+    async 'POST studie'({ body, ip }) { await admin(body.pin, ip); memo.delete('stand'); return { ...await stand(), now: now(), lock, stt: !!stt.key, reserve: !!stt.openai }; },
     async 'POST lyd'({ body, ip }) { // Engangsnøgle, så den rigtige nøgle aldrig når browseren.
       await admin(body.pin, ip);
       if (!stt.key) throw new Fail('ELEVENLABS_API_KEY mangler i Vercel. Brug Chromes egen genkendelse.', 503);
@@ -202,6 +202,14 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
       const u = new URL(`${stt.ws ?? 'wss://api.elevenlabs.io'}/v1/speech-to-text/realtime`);
       for (const [k, v] of Object.entries({ model_id: 'scribe_v3_live', language_code: 'da', audio_format: 'pcm_16000', commit_strategy: 'vad', vad_silence_threshold_secs: '0.6', token: d.token })) u.searchParams.set(k, v);
       return { url: u.href };
+    },
+    async 'POST reserve'({ body, ip }) { // Engangsnøgle til OpenAI, som lytter med, hvis ElevenLabs falder ud.
+      await admin(body.pin, ip); if (!stt.openai) throw new Fail('OPENAI_API_KEY mangler i Vercel.', 503);
+      const bed = ekstra => fetch(`${stt.openaiHttp ?? 'https://api.openai.com'}/v1/realtime/client_secrets`, { method: 'POST', headers: { Authorization: `Bearer ${stt.openai}`, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({ expires_after: { anchor: 'created_at', seconds: 600 }, session: { type: 'transcription', audio: { input: { format: { type: 'audio/pcm', rate: 24000 }, transcription: { model: 'gpt-live-transcribe', ...ekstra }, turn_detection: null } } } }) }).catch(() => null);
+      let r = await bed({ languages: ['da'] }); if (r?.status === 400) { console.error('reserve uden sprog', (await r.text().catch(() => '')).slice(0, 300)); r = await bed({}); }
+      const d = await r?.json().catch(() => null); if (!r?.ok || !d?.value) { console.error('reserve', r?.status, d?.error?.code); throw new Fail(`OpenAI afviste os (${d?.error?.code ?? r?.status ?? 'intet svar'}).`, 502); }
+      return { url: 'wss://api.openai.com/v1/realtime?intent=transcription', noegle: d.value };
     },
     async 'POST skrevet'({ body, ip }) { // Den skrevne tale hentes, så ingen skal kopiere den i hånden.
       await admin(body.pin, ip); if (![2024, 2025, 2026].includes(body.aar)) throw new Fail('Vælg 2024, 2025 eller 2026.');

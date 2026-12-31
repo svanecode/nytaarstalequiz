@@ -37,3 +37,6 @@ Hed kort Kongens fyrværkeri. Afløser Hofbookmakeren. Andreas ønskede samme da
 
 ## 31. december 2026: gennemgang før talen
 Otte gennemgange af studie, sikkerhed, belastning, telefon, tv, drift, lyd og regler. Rettet: siden virker på iPhones før iOS 16.4 (ingen lookbehind), et ord fra et forkert udkast tages af igen, lytningen stopper efter generalprøven, køen overlever en genindlæsning, og »Slet mig« fjerner navnet fra bordet. Bevidst ikke rettet: køen i `lytter.js` rummer højst 30 sekunders lyd, og et ord, der fjernes i ét studie, kan sættes på igen af et andet. Brug derfor kun ét studie.
+
+## 31. december 2026: OpenAI som reserve
+Andreas ønskede OpenAI kørende sideløbende, hvis ElevenLabs går ned eller løber tør for kreditter. ElevenLabs styrer. Reserven (`reserve.js`) hører det samme og tager over, når ElevenLabs har været væk i fire sekunder, eller når reserven har skrevet tre linjer, og ElevenLabs har været tavs i tolv. Det, den har hørt i hullet, kommer med. Skriver ElevenLabs igen, styrer den igen. De to lister blandes ikke, for så ville begges fejl tælle. Værten kan selv skifte i studiet.

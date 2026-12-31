@@ -2,7 +2,7 @@
 const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
 /** Fejl, som et nyt forsøg ikke løser af sig selv. */
 const NYTTELOES = { quota_exceeded: 'Kvoten hos ElevenLabs er brugt op.', auth_error: 'ElevenLabs afviser adgangen.', unaccepted_terms: 'ElevenLabs mangler dit ja til vilkårene.' };
-export async function lyt({ kilde, nyUrl, onDel, onFast, onTop, onTilstand }) {
+export async function lyt({ kilde, nyUrl, onDel, onFast, onTop, onTilstand, onLyd }) {
   // Støjfjernelse og ekkodæmpning er til samtaler og æder stemmen fra et tv.
   const raa = { echoCancellation: false, noiseSuppression: false, autoGainControl: kilde === 'mik' };
   const strom = kilde === 'fane' ? await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { ...raa, suppressLocalAudioPlayback: false } }) : await navigator.mediaDevices.getUserMedia({ audio: raa });
@@ -26,7 +26,7 @@ export async function lyt({ kilde, nyUrl, onDel, onFast, onTop, onTilstand }) {
     w.onclose = e => { if (w === ws) igen(e.reason || 'Forbindelsen faldt'); };
   }
   node.port.onmessage = ({ data }) => {
-    onTop(data.top); if (data.top > .02) hoert++;
+    onTop(data.top); try { onLyd?.(data.lyd, data.top); } catch (e) { console.warn('reserven', e); } if (data.top > .02) hoert++;
     if (klar && ws?.readyState === 1) send(data.lyd); else { koe.push(data.lyd); if (koe.length > 120) koe.shift(); } // Højst 30 sekunder i kø.
     if (ws && hoert > 60 && Date.now() - svar > 15000) igen('Tjenesten svarer ikke'); // 15 sekunder med lyd og intet svar, også hvis forbindelsen aldrig blev klar.
   };

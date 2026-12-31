@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import pg from 'pg';
-import { createApi } from '../server/api.js'; import { hentTale, udTale } from '../server/tale.js'; import { find } from '../public/match.js'; import { ORD, BY_ID, TYPER, LISTE, VAERDIER } from '../public/ord.js'; import { stilling, foerer, plads, bland, tilbage, snart } from '../public/common.js';
+import { createApi } from '../server/api.js'; import { hentTale, udTale } from '../server/tale.js'; import { find } from '../public/match.js'; import { til24 } from '../public/reserve.js'; import { ORD, BY_ID, TYPER, LISTE, VAERDIER } from '../public/ord.js'; import { stilling, foerer, plads, bland, tilbage, snart } from '../public/common.js';
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL }), PIN = 'en-lang-studiekode';
 let shift = 0, server, base; const start = new Date('2026-12-30').getTime();
 const raw = (path, { token, body, ip, h } = {}) => fetch(base + path, { method: body ? 'POST' : 'GET', headers: { ...(token && { Authorization: 'Bearer ' + token }), ...(ip && { 'x-real-ip': ip }), ...h }, body: body && JSON.stringify(body) });
@@ -23,6 +23,14 @@ test('kun hele ord i de viste former tæller, i den rækkefølge de bliver sagt'
 test('gæsternes sider bruger ikke lookbehind, for så er siden tom på iPhones før iOS 16.4', () => {
   const set = new Set(), hent = f => { if (set.has(f)) return; set.add(f); const s = fs.readFileSync(new URL('../public/' + f, import.meta.url), 'utf8'); assert.doesNotMatch(s, /\(\?<[=!]/, f); for (const m of s.matchAll(/from '\.\/([\w.]+)'/g)) hent(m[1]); };
   for (const f of ['app.js', 'tv.js', 'kontakt.js']) hent(f); assert.ok(set.has('engelsk.js') && set.size >= 6, [...set].join());
+});
+test('reserven: engangsnøgle fra OpenAI, også hvis sproget afvises, og aldrig den rigtige nøgle', async () => {
+  const set = []; let svar = [400, {}]; const falsk = http.createServer((q, r) => { let b = ''; q.on('data', d => b += d).on('end', () => { set.push([q.url, q.headers.authorization, JSON.parse(b)]); const [k, o] = set.length === 1 ? svar : [200, { value: 'ek_engang' }]; r.statusCode = k; r.end(JSON.stringify(o)); }); }); await new Promise(r => falsk.listen(0, r));
+  const api = createApi({ db, pin: 'en-lang-studiekode', baseUrl: () => '', stt: { openai: 'sk-rigtig', openaiHttp: `http://127.0.0.1:${falsk.address().port}` } }), s = http.createServer(api); await new Promise(r => s.listen(0, r));
+  const kald = pin => fetch(`http://127.0.0.1:${s.address().port}/api/reserve`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) }); assert.equal((await kald('forkert')).status, 403); assert.equal(set.length, 0);
+  const r = await kald('en-lang-studiekode'), t = await r.text(); assert.equal(r.status, 200, t); assert.equal(JSON.parse(t).noegle, 'ek_engang'); assert.ok(!t.includes('sk-rigtig')); assert.equal(set.length, 2); assert.equal(set[0][0], '/v1/realtime/client_secrets'); assert.equal(set[0][1], 'Bearer sk-rigtig');
+  assert.deepEqual(set[0][2].session.audio.input.transcription, { model: 'gpt-live-transcribe', languages: ['da'] }); assert.equal(set[1][2].session.audio.input.transcription.languages, undefined); s.close(); falsk.close();
+  const ud = til24(Int16Array.from([300, 600, 900, 1200]).buffer, 0); assert.deepEqual([...ud], [0, 200, 400, 600, 800, 1000]);
 });
 test('uret tæller et minut ned og går aldrig under nul', () => {
   assert.equal(tilbage(1000, 1000), 60); assert.equal(tilbage(1000, 0), 60, 'uret må ikke vise over et minut'); assert.equal(tilbage(0, 59001), 1); assert.equal(tilbage(0, 60000), 0); assert.equal(tilbage(0, 1e9), 0);
