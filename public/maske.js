@@ -1,5 +1,11 @@
 // Finder underteksten i et billede: hvide bogstaver på en mørk boks. Alt andet, også sidens egen tekst, bliver hvidt papir.
-const LYS = 165, MOERK = 135;
+const LYS = 165, MOERK = 135, TYK = 9; // TYK: største massive kvadrat i et bogstav ved 1600 punkters bredde. Et M måler op til 7 på DR, så der er lidt luft.
+/** Siden i det største fyldte kvadrat i en prik. */
+function massiv(p, antal, x0, y0, bb, hh, b) {
+  const q = new Uint8Array((bb + 1) * (hh + 1)); let bedst = 0; for (let i = 0; i < antal; i++) q[(((p[i] / b) | 0) - y0 + 1) * (bb + 1) + p[i] % b - x0 + 1] = 1;
+  for (let y = 1; y <= hh; y++) for (let x = 1; x <= bb; x++) { const i = y * (bb + 1) + x; if (q[i]) { q[i] = 1 + Math.min(q[i - 1], q[i - bb - 1], q[i - bb - 2]); if (q[i] > bedst) bedst = q[i]; } }
+  return bedst;
+}
 /** px er RGBA. Giver bogstaverne som sort på hvidt og en maske, der kan sammenlignes med den næste. */
 export function maske(px, b, h) {
   const n = b * h, lum = new Uint8Array(n), m = new Uint8Array(n);
@@ -12,6 +18,7 @@ export function maske(px, b, h) {
       for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= b || Y >= h) continue; const q = Y * b + X; if (m[q] === 1) { m[q] = 2; stak[top++] = q; } }
     }
     const bb = x1 - x0 + 1, hh = y1 - y0 + 1; if (antal < 6 || hh > 75 || bb > 160) continue;
+    if (massiv(stak, antal, x0, y0, bb, hh, b) > TYK) continue; // Papir og manchetter er massive. Bogstaver har tynde streger.
     let moerk = 0, kant = 0; const se = (x, y) => { if (x < 0 || y < 0 || x >= b || y >= h) return; kant++; if (lum[y * b + x] < MOERK) moerk++; };
     for (let x = x0 - 4; x <= x1 + 4; x++) { se(x, y0 - 4); se(x, y1 + 4); } for (let y = y0 - 3; y <= y1 + 3; y++) { se(x0 - 4, y); se(x1 + 4, y); }
     (moerk >= kant * .6 ? sikre : tvivl).push({ x0, y0, x1, y1, moerk: moerk / kant, p: stak.slice(0, antal) });

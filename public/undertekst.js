@@ -16,8 +16,10 @@ export function samler() {
     return { nye, faerdig: ens || antal > 5 };
   };
 }
+/** Anførselstegn gør tjenesten i tvivl om hele ordet, også når bogstaverne er rigtige. */
+const citat = t => /^["'”“»«]\p{L}{3,}|\p{L}{3,}["'”“»«][.,:?!]?$/u.test(t);
 /** Linjer til én sætning. Ord, tjenesten er i tvivl om, er næsten altid støj fra billedet. */
-export const saml = linjer => linjer.map(l => l.filter(o => o.sikker >= 55).map(o => o.tekst).join(' ')).filter(Boolean).reduce((a, l) => a + (/[\p{L}\p{N}]-$/u.test(a) || !a ? '' : ' ') + l, '').replace(/(^|\s)[^\p{L}\p{N}\s]+(?=\s|$)/gu, '$1').replace(/\s+/g, ' ').trim();
+export const saml = linjer => linjer.map(l => l.filter(o => o.sikker >= (citat(o.tekst) ? 30 : 55)).map(o => o.tekst).join(' ')).filter(Boolean).reduce((a, l) => a + (/[\p{L}\p{N}]-$/u.test(a) || !a ? '' : ' ') + l, '').replace(/(^|\s)[^\p{L}\p{N}\s]+(?=\s|$)/gu, '$1').replace(/\s+/g, ' ').trim();
 /** Læser underteksterne i et billedspor. Fejl ender i onFejl og rører aldrig lyden. */
 export function laesUndertekst(spor, { onTekst, onOrd, onTik, onKlar, onFejl }) {
   let lukket = false, ocr = null, begyndt = 0; const mit = spor.clone(), svar = samler(), w = new Worker('/undertekst-worker.js', { type: 'module' });
