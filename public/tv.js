@@ -42,7 +42,7 @@ const ramme = (h1, p, efter = '') => { if (!$('.tavle') || $('.tavle').dataset.h
 /* Under talen */
 const koe = []; let gang = false;
 async function afvikl() { gang = true; while (koe.length && !show) { const id = koe.shift(); if (set.has(id)) { siger(af(id).name, af(id).type); await new Promise(r => setTimeout(r, koe.length > 1 ? 1400 : 2600)); } } gang = false; }
-const finalen = () => `Finalen er klar her ${snart(status.sendt.slut, nu() - bord.delay * 1000)}.`;
+const finalen = () => `Vi tjekker ordene. Finalen er klar her ${snart(status.sendt.slut, nu() - bord.delay * 1000)}.`;
 function live() {
   const n = nu() - bord.delay * 1000, hvem = id => bord.players.filter(p => p.picks?.includes(id)), syn = status.live.filter(x => x.at <= n && BY_ID.has(x.id)), ids = new Set(syn.map(x => x.id)), slut = status.sendt?.slut && status.sendt.slut <= n, begyndt = syn.length || status.sendt?.start <= n;
   if (!begyndt) { tegn('<div class="midt stor"><h1>Klar til talen</h1><p>Skift nu til den kanal, hvor I ser kongen. Ordene kommer på telefonerne, mens han siger dem. Skift tilbage hertil efter talen, så kører finalen her.</p></div>'); siger('Godaften'); set = ids; return; }
@@ -63,7 +63,7 @@ const TRIN = {
   og(t) { html = null; tegn(`<div class="midt stor"><h1>${t.flere ? 'Og vinderne er' : 'Og vinderen er'}</h1></div>`); sagt = ''; sig($('.taler'), '', 'stjerne', { tempo: 9 }); lyd.hvirvel(2.5); },
   vinder(t) {
     const n = t.vindere.map(p => p.name), alene = t.rang.length < 2, r = $('.taler').getBoundingClientRect();
-    ramme(n.length ? `${n.length > 3 ? `${n.length} deler sejren` : `${og(n)} ${alene ? `fik ${t.top} point` : 'vandt'}`}` : 'Kongen vandt', n.length ? alene ? 'Skål, og godt nytår.' : `med ${t.top} point. Klap, og skål.` : 'Ikke ét ord blev sagt. Skål alligevel.'); tavle(t.rang);
+    ramme(n.length ? `${n.length > 3 ? `${n.length} deler sejren` : `${og(n)} ${alene ? `fik ${t.top} point` : 'vandt'}`}` : 'Kongen vandt', n.length ? alene ? 'Skål, og godt nytår.' : `med ${t.top} point. Klap, skål, og godt nytår.` : 'Ikke ét ord blev sagt. Skål alligevel.'); tavle(t.rang);
     siger(n.length > 3 ? `${n.length} vindere` : n.length ? og(n) : 'Godt nytår'); if (n.length) { lyd.sejr(); for (const [ms, x] of [[250, .5], [900, .2], [1500, .8]]) setTimeout(() => show?.faerdig && blaes(r.left + r.width * x, r.top + r.height * .75, 180), ms); }
     vist(); knapper([['om', 'Vis igen']]);
   },

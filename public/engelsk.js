@@ -420,7 +420,7 @@ Vi venter på, at kongen begynder. = Waiting for the King to begin.
 Kongen taler = The King is speaking
 Hør efter. = Listen closely.
 Talen er slut = The speech is over
-Resultatet kommer hvert øjeblik. = The result is coming any moment now.
+Vi tjekker ordene. Resultat hvert øjeblik. = We are checking the words. Result any moment now.
 Vi kan ikke høre talen lige nu. Dine ord bliver talt op bagefter. = We can’t hear the speech right now. Your words will be counted afterwards.
 Du nåede ikke at vælge ord. Hold øje med de andres. = You didn’t get to pick any words. Keep an eye on the others’.
 Du nåede ikke at vælge ord. = You didn’t get to pick any words.
@@ -448,7 +448,8 @@ Du skal op at stå alligevel. = Skål means cheers. You still have to stand up.
 Videre = Continue
 Se på skærmen = Look at the screen
 Talen er talt op. Skift fra kongen til spillet på tv’et, og kør finalen sammen. Resultatet kommer her bagefter. = The words are counted. Switch from the King to the game on the TV, and run the final together. The result appears here afterwards.
-Tæl ned fra tre, og tryk på samme tid. = Count down from three, and press at the same time.
+Tæl ned fra tre, og tryk på samme tid. Så ser I vinderen sammen. = Count down from three, and press at the same time. Then you see the winner together.
+Tak, fordi du var med. Skål, og hav en dejlig aften. = Thank you for playing. Cheers, and have a lovely evening.
 Dine ord skal tælles op. = Time to count your words.
 Vi har ingen skærm, vis det her = We have no screen, show it here
 Åbn resultatet = Open the result
@@ -530,7 +531,7 @@ De andre ord er hemmelige, til kongen går på om = The other words are secret u
 Du kan nå at være med. = There is still time to join.
 Skift selv til kongen kl. 18, og kom tilbage efter talen. Finalen kører her. = Switch to the King yourselves at 6 pm, and come back after the speech. The final runs here.
 Skift nu til den kanal, hvor I ser kongen. Ordene kommer på telefonerne, mens han siger dem. Skift tilbage hertil efter talen, så kører finalen her. = Now switch to the channel where you watch the King. The words appear on your phones as he says them. Switch back here after the speech, and the final runs here.
-Finalen er klar her hvert øjeblik. = The final will be ready here any moment now.
+Vi tjekker ordene. Finalen er klar her hvert øjeblik. = We are checking the words. The final will be ready here any moment now.
 Det havde ingen. = Nobody had it.
 Saml alle foran skærmen, og skru op for lyden. = Gather everyone in front of the screen, and turn up the sound.
 Øvefinale med talen fra 2025 og opdigtede gæster. = Practice final with the 2025 speech and made-up guests.
@@ -597,13 +598,13 @@ const MOENSTRE = [
   [/^(.+) får (\d+) point\.$/, (_, n, p) => { n = navne(n); return `${n} ${flertal(n) ? 'get' : 'gets'} ${p} points.`; }],
   [/^Kongen siger (.+)\. Det siger han (nok|måske|næppe), og det giver (\d+) point\.$/, (_, n, h, p) => `The King says ${ord(n)}. ${{ nok: 'He probably will', 'måske': 'He might', 'næppe': 'He hardly will' }[h]}, and it gives ${p} points.`],
   // Finalen
-  [/^\. Du fik (\d+)\.$/, (_, n) => `. You got ${n}.`], [/^med (\d+) point\. Du fik (\d+)\.$/, (_, p, n) => `with ${p} points. You got ${n}.`], [/^med (\d+) point\. Klap, og skål\.$/, (_, p) => `with ${p} points. Applause, and cheers.`], [/^Du fik (\d+)\.$/, (_, n) => `You got ${n}.`],
+  [/^\. Du fik (\d+)\.$/, (_, n) => `. You got ${n}.`], [/^med (\d+) point\. Du fik (\d+)\.$/, (_, p, n) => `with ${p} points. You got ${n}.`], [/^med (\d+) point\. Klap, skål, og godt nytår\.$/, (_, p) => `with ${p} points. Applause, cheers, and Happy New Year.`], [/^Du fik (\d+)\.$/, (_, n) => `You got ${n}.`],
   [/^(.+), du fik$/, (_, n) => `${n}, you got`], [/^Nr\. ([\d.]+) af ([\d.]+) i hele landet$/, (_, a, b) => `${nte(a)} of ${tal(b)} in the whole country`], [/^Nr\. ([\d.]+)$/, (_, a) => nte(a)], [/^NR\. ([\d.]+)$/, (_, a) => `NO. ${tal(a)}`],
   [/^(\d+) blev ikke sagt$/, (_, n) => `${n} not said`], [/^(\d+) ord blev sagt\.$/, (_, n) => `${n} ${n === '1' ? 'word was' : 'words were'} said.`], [/^»(.+)« gav (\d+)\.$/, (_, n, p) => `${citat(n)} gave ${p}.`],
   [/^(\d+) (?:deler|delte) sejren$/, (_, n) => `${n} share the win`], [/^(\d+) vindere$/, (_, n) => `${n} winners`], [/^(.+) vandt(\.?)$/, (_, n, s) => `${navne(n)} won${s}`], [/^(.+) fik (\d+) point$/, (_, n, p) => `${navne(n)} got ${p} points`],
   [/^(\d+) point, side om side$/, (_, p) => `${p} points, side by side`], [/^(\d+) point\. Flest i hele landet$/, (_, p) => `${p} points. The most in the whole country`], [/^(\d+) point\. ([\d.]+) var med i hele landet$/, (_, p, n) => `${p} points. ${tal(n)} took part`],
   [/^Du deler sejren med ([\d.]+)\.$/, (_, n) => `You share the win with ${tal(n)}.`], [/^Du klarede dig bedre end (\d+) % af landet\.$/, (_, n) => `You did better than ${n}% of the country.`], [/^Du slog ([\d.]+) (?:anden|andre)\.$/, (_, n) => `You beat ${tal(n)} ${n === '1' ? 'other' : 'others'}.`],
-  [/^Resultatet kommer om (\d+) sekund(?:er)?\.$/, (_, n) => `The result is coming in ${n} ${n === '1' ? 'second' : 'seconds'}.`], [/^Finalen er klar her om (\d+) sekund(?:er)?\.$/, (_, n) => `The final will be ready here in ${n} ${n === '1' ? 'second' : 'seconds'}.`],
+  [/^Vi tjekker ordene\. Resultat om (\d+) sekund(?:er)?\.$/, (_, n) => `We are checking the words. Result in ${n} ${n === '1' ? 'second' : 'seconds'}.`], [/^Vi tjekker ordene\. Finalen er klar her om (\d+) sekund(?:er)?\.$/, (_, n) => `We are checking the words. The final will be ready here in ${n} ${n === '1' ? 'second' : 'seconds'}.`],
   [/^(\d+) er klar$/, (_, n) => `${n} are ready`], [/^(.+) er klar$/, (_, n) => `${n} is ready`], [/^(\d+) ord på én gang$/, (_, n) => `${n} words at once`], [/^Og (\d+) til\.$/, (_, n) => `And ${n} more.`], [/^(\S+) kuponer deler førstepladsen\.$/, (_, n) => `${TAL[n] ?? n} slips share first place.`],
   [/^(?:Én mangler|(\d+) mangler) stadig ord\.$/, (_, n) => n ? `${n} still need words.` : 'One still needs words.'], [/^Scan, eller åbn (\S+) og tast$/, (_, a) => `Scan, or open ${a} and enter`],
   [/^(Du skrev|Svar) (\d+)\. (\p{L}+) kl\. (\d+)\.(\d+)$/u, (_, h, d, m, t, i) => `${h === 'Svar' ? 'Reply' : 'You wrote'} ${d} ${MDR[m] ?? m} at ${t}:${i}`],

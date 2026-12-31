@@ -111,7 +111,7 @@ const point = () => stilling([mig()], vist)[0].point;
 /** Hele landet, først når talen er afgjort. Serveren sender kun, hvor mange der har hvor mange point. */
 const landet = l => l.reduce((a, [, n]) => a + n, 0), overMig = (p, l) => l.reduce((a, [q, n]) => a + (q > p ? n : 0), 0);
 /** Uret efter »Gud bevare Danmark«. Det følger telefonens forsinkelse ligesom ordene. */
-const resultatet = () => `Resultatet kommer ${snart(status.sendt.slut, nu() - delay() * 1000)}.`;
+const resultatet = () => `Vi tjekker ordene. Resultat ${snart(status.sendt.slut, nu() - delay() * 1000)}.`;
 function live() {
   saet(oven, `<div class="stand"><p><span id="talen"></span><small id="foerer"></small></p><div><b id="pt"></b><span>point</span></div></div>${taler}<p class="sidst" id="sidst"></p><p class="sagt" id="sagt"></p>`);
   saet(front, etiket(me.picks.length ? liste(vist) : '<p>Du nåede ikke at vælge ord. Hold øje med de andres.</p>'));
@@ -178,7 +178,7 @@ function slut() {
   if (iGang) return; koe.length = 0; lukSkaal?.(); const f = status.final, h = new Set(f.hits);
   if (!aabnet(f)) { // Er der en fælles skærm, venter telefonen på den. Ellers åbner gæsterne selv, helst på samme tid.
     const s = paaSkaerm();
-    saet(oven, `<div class="slut">${s ? '<h1>Se på skærmen</h1><p>Talen er talt op. Skift fra kongen til spillet på tv’et, og kør finalen sammen. Resultatet kommer her bagefter.</p>' : `<h1>Kongen har talt</h1><p>${gaester().length > 1 ? 'Tæl ned fra tre, og tryk på samme tid.' : 'Dine ord skal tælles op.'}</p>`}</div>`);
+    saet(oven, `<div class="slut">${s ? '<h1>Se på skærmen</h1><p>Talen er talt op. Skift fra kongen til spillet på tv’et, og kør finalen sammen. Resultatet kommer her bagefter.</p>' : `<h1>Kongen har talt</h1><p>${gaester().length > 1 ? 'Tæl ned fra tre, og tryk på samme tid. Så ser I vinderen sammen.' : 'Dine ord skal tælles op.'}</p>`}</div>`);
     saet(front, `<div class="stak">${s ? '<button class="knap let" data-a="spring">Vi har ingen skærm, vis det her</button>' : `<button class="knap" data-a="aabn">Åbn resultatet</button>${gaester().length > 1 ? '<button class="link" data-a="skaerm">Vi kører finalen på en fælles skærm</button>' : ''}`}<p class="fejl" role="alert"></p></div>`);
     saet(under, s ? `<section><p>Ikke i gang endnu? Åbn <b>${esc(location.host)}/tv</b> på skærmen, og tast koden <b>${esc(me.code)}</b>.</p></section>` : ''); return;
   }
@@ -187,7 +187,7 @@ function slut() {
   const foer = oven.html; saet(oven, `<div class="slut">${n.length ? `${taler}<h1>${esc(n.length > 3 ? `${n.length} delte sejren` : n.length > 1 ? `${n.slice(0, -1).join(', ')} og ${n.at(-1)} vandt` : `${n[0]} vandt`)}</h1><p>med ${top} point${n[0] === 'Du' ? '.' : `. Du fik ${jeg.point}.`}</p>` : `<p>${esc(me.name)}, du fik</p><b class="tal">${jeg.point}</b><p>point</p>`}${me.picks.length ? `<p class="land">Nr. ${nr(over + 1)} af ${nr(i)} i hele landet</p>` : ''}</div>`);
   if (n.length && oven.html !== foer) sig($('.taler', oven), raab(bedst.map(p => p.name)), 'stjerne', { bliv: true });
   saet(front, etiket(me.picks.length ? liste(h, true) : '<p>Du nåede ikke at vælge ord.</p>', esc(ej(me.name)) + ' kupon', `${fus} blev ikke sagt`));
-  saet(under, `${me.code ? `<section><h2>${esc(bord?.name ?? 'Bordet')}</h2><ol class="rk">${rang.map(p => `<li class="${p.id === me.id ? 'mig' : ''}"><i>${plads(rang, p)}.</i><em>${esc(p.name)}</em><span>${p.point}</span></li>`).join('')}</ol></section>` : ''}${fod()}`);
+  saet(under, `${me.code ? `<section><h2>${esc(bord?.name ?? 'Bordet')}</h2><ol class="rk">${rang.map(p => `<li class="${p.id === me.id ? 'mig' : ''}"><i>${plads(rang, p)}.</i><em>${esc(p.name)}</em><span>${p.point}</span></li>`).join('')}</ol></section>` : ''}<section><h2>Godt nytår</h2><p>Tak, fordi du var med. Skål, og hav en dejlig aften.</p></section>${fod()}`);
 }
 /** Finalen på telefonen: kassen gøres op ord for ord, og vinderen bliver et skilt. */
 async function gennemgang() {
