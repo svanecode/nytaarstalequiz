@@ -4,7 +4,7 @@ import { $, esc, nr, api, stil, nu, countdown, tilbage } from './common.js';
 import { lyt, lytChrome } from './lytter.js';
 import { sendetid } from './sendetid.js';
 const main = $('#main'), sess = { get: k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* fuld */ } } };
-let pin = sess.get('pin') ?? '', stand = null, stop = null, foerDel = new Set(), afvist = new Set(sess.get('afvist') ?? []), auto = new Set(sess.get('auto') ?? []), prove = [], stille = 0, tilstand = '', term = '', tid = sendetid(), laastFoer = null, diffAf = null, hentet = '', uden = false, oevSlut = 0, oevet = null; // oevSlut og oevet er generalprøvens egen slutning og afgørelse. De bliver på computeren.
+let pin = sess.get('pin') ?? '', stand = null, stop = null, foerDel = new Set(), delOrd = new Set(), afvist = new Set(sess.get('afvist') ?? []), auto = new Set(sess.get('auto') ?? []), prove = [], stille = 0, tilstand = '', term = '', tid = sendetid(), laastFoer = null, diffAf = null, hentet = '', uden = false, oevSlut = 0, oevet = null; // oevSlut og oevet er generalprøvens egen slutning og afgørelse. De bliver på computeren.
 const post = (path, body = {}) => api(path, { pin, ...body }), fejl = m => { $('#fejl').textContent = m ?? ''; };
 /** Fra kl. 17.45 er studiet ægte, så intet skifter, mens kongen går på. Serveren tager først imod kl. 18, og det, der er fundet før, venter i køen. */
 const KLAR = 15 * 60000, AABEN = 60000, laast = () => stand && nu() >= stand.lock - KLAR, sendes = () => nu() >= stand.lock + 300, kanStarte = () => !laast() || nu() >= stand.lock - AABEN;
@@ -28,7 +28,7 @@ function ramme() {
   <section id="hoertfelt"><h2>Det, vi hører</h2><div class="tekst" id="tekst"></div><p class="svag" id="hvor"></p><details id="ret"><summary>Begyndte kongen et andet sted?</summary><p>Tryk på den linje, hvor kongen begyndte. Alt før den tages af igen, og alt efter den tælles med.</p><div id="linjer"></div></details></section>
   <section id="afslut" hidden><h2 id="resultat">Resultatet</h2><div id="diff"></div><details id="haand"><summary>Er den skrevne tale kommet?</summary><p>Hent den fra kongehuset.dk, eller kopiér den ind, og sammenlign. Vent ikke på den, for resultatet skal ud nu.</p><button class="knap let" data-a="hent">Hent den skrevne tale</button><p id="hentStatus" role="status"></p><label>Den skrevne tale<textarea id="facit"></textarea></label><button class="knap let" data-a="sammenlign">Sammenlign med teksten</button></details></section>
   <button class="link" data-a="uden" hidden>Afgør uden at lytte</button></div>`;
-  if (!laast()) genberegn(); tegn(); taelMed();
+  if (!laast()) genberegn(); else if (g?.laas && tid.fase !== 'venter' && !stand.final) { fundet(find(tid.talt()).map(x => x.id)); fulgt(); } tegn(); taelMed();
 }
 /** Hvor mange er med? Dem, der har valgt mindst ét ord. Fejler det, bliver de seneste tal stående, og resten af studiet mærker det ikke. */
 async function taelMed() { try { const s = await api('status'), e = $('#med'); if (!e) return; e.innerHTML = `<b>${nr(s.spillere)}</b> ${s.spillere === 1 ? 'spiller' : 'spillere'} <b>${nr(s.borde)}</b> ${s.borde === 1 ? 'bord' : 'borde'} <a href="/tal" target="_blank">Se alle tal</a>`; e.hidden = false; } catch { /* prøver igen */ } }
@@ -57,7 +57,7 @@ function tegn() {
   $('#til').textContent = `${lyd}${!l ? '' : !sendes() ? venter ? ' Ordene sendes kl. 18.' : '' : venter ? ` ${venter} venter på at blive sendt.` : ' Alt er sendt.'}`;
   const t = tid.fase === 'venter' ? tid.linjer.slice(-3).map(x => x.s).join(' ') : tid.talt(); html('#tekst', `${tid.fase === 'venter' ? '<span>' : ''}${esc(t.slice(-700))}${tid.fase === 'venter' ? ` ${esc(tid.del)}</span>` : ` <span>${esc(tid.taler())}</span>`}`); $('#tekst').scrollTop = 1e6;
   $('#hvor').textContent = f === 'venter' ? 'Dæmpet tekst tæller ikke, før du trykker Kongen taler nu.' : HVOR[tid.hvordan] ?? '';
-  html('#linjer', tid.linjer.map((x, i) => ({ ...x, i })).slice(0, 60).map(x => `<button class="linjeknap" data-linje="${x.i}" aria-pressed="${x.i === tid.fra}">${esc(x.s.slice(0, 90))}</button>`).join('') || '<p>Ingen linjer endnu.</p>');
+  html('#linjer', tid.linjer.map((x, i) => ({ ...x, i })).slice(Math.max(0, (tid.fra < 0 ? tid.linjer.length : tid.fra) - 40)).slice(0, 60).map(x => `<button class="linjeknap" data-linje="${x.i}" aria-pressed="${x.i === tid.fra}">${esc(x.s.slice(0, 90))}</button>`).join('') || '<p>Ingen linjer endnu.</p>');
   $('#tagaf').hidden = !v.length; $('#antal').textContent = v.length || ''; html('#sagt', v.length ? [...v].reverse().map(id => knap(id, true)).join('') : '<p>Ingen ord endnu.</p>');
   $('#hentStatus').textContent = stand.final ? '' : hentet; const s = $('[data-a=sammenlign]'); s.disabled = l && venter > 0 || !$('#facit').value.trim();
   if (diffAf !== null && diffAf !== noegle() && !stand.final) { diffAf = null; $('#diff').innerHTML = '<p>Teksten eller ordene er ændret. Tryk Sammenlign igen.</p>'; }
@@ -70,21 +70,21 @@ function liste() { const h = new Set(hoert()), t = term.toLowerCase().trim(); ht
 /* Fundne ord og sendetiden lægges i kø og sendes igen, til serveren har dem. */
 const koe = { add: new Set(), remove: new Set(), tid: null }; let sender = false;
 async function send() {
-  if (sender || !stand || !sendes() || !koe.add.size && !koe.remove.size && !koe.tid) return; sender = true; const add = [...koe.add], remove = [...koe.remove], t = koe.tid;
+  if (sender || !stand || !sendes() || !koe.add.size && !koe.remove.size && !koe.tid) return; const add = [...koe.add], remove = [...koe.remove], t = koe.tid; sender = new Set(add);
   try { const v = await post('ord', { add, remove, tid: t }); add.forEach(x => koe.add.delete(x)); remove.forEach(x => koe.remove.delete(x)); if (koe.tid === t) koe.tid = null; stand = { ...stand, ...v }; fejl(''); }
   catch (e) { if (e.status === 409) { await hent().catch(() => {}); if (stand.final) { koe.add.clear(); koe.remove.clear(); koe.tid = null; } } fejl(e.message); } // Er spillet ikke afgjort, var uret lidt foran serverens, og køen prøver igen.
   sender = false; tegn(); if (koe.add.size || koe.remove.size || koe.tid) setTimeout(send, 1000);
 }
 function fundet(idliste) {
   for (const id of idliste) {
-    if (!laast()) { if (!prove.includes(id) && !afvist.has(id)) prove.push(id); } else if (!stand.final && !afvist.has(id) && !sagt().has(id)) { koe.remove.delete(id); koe.add.add(id); auto.add(id); }
+    if (!laast()) { if (!prove.includes(id) && !afvist.has(id)) prove.push(id); } else if (!stand.final && !afvist.has(id) && (!sagt().has(id) || koe.remove.has(id))) { koe.remove.delete(id); koe.add.add(id); auto.add(id); }
   }
   sess.set('auto', [...auto]); send();
 }
 /** Starten eller slutningen er flyttet: ord, der kun blev sagt udenfor, tages af igen. Dem, du selv har trykket på, bliver. */
 function genberegn() {
   const ids = find(tid.talt()).map(x => x.id), h = new Set(ids); if (!laast()) prove = [];
-  else for (const id of [...auto]) if (!h.has(id)) { auto.delete(id); koe.add.delete(id); if (sagt().has(id)) koe.remove.add(id); }
+  else for (const id of [...auto]) if (!h.has(id)) { auto.delete(id); koe.add.delete(id); if (sagt().has(id) || sender && sender.has(id)) koe.remove.add(id); }
   fundet(ids);
 }
 let sendtFase = null;
@@ -94,20 +94,20 @@ function fulgt(flyttet) { // Efter alt, der kan ændre, om kongen taler.
 }
 const start0 = () => tid.stand.fra && `${tid.stand.fra.i}`;
 function onDel(t) { // Et ord skal stå fast i to udkast og have et ord efter sig, før det tæller.
-  const f = start0(); tid.udkast(t, Date.now(), mindst()); const u = tid.taler(), rest = tid.fase === 'slut' ? u : u.replace(/\s*\S*$/, ''), nye = new Set(rest ? find(tid.talt().slice(-90) + ' ' + rest).map(x => x.id) : []);
-  fundet([...nye].filter(id => foerDel.has(id))); foerDel = nye; fulgt(f !== start0());
+  const f = start0(); tid.udkast(t, Date.now(), mindst()); const u = tid.taler(), rest = tid.fase === 'slut' ? u : u.replace(/\s*\S*$/, ''), nye = new Set(rest ? find(tid.talt() + ' ' + rest).map(x => x.id) : []);
+  const to = [...nye].filter(id => foerDel.has(id)); for (const id of to) if (laast() && !sagt().has(id) && !koe.add.has(id)) delOrd.add(id); fundet(to); foerDel = nye; fulgt(f !== start0());
 }
-function onFast(t) { const f = start0(); tid.fast(t, Date.now(), mindst()); foerDel = new Set(); fundet(find(tid.talt()).map(x => x.id)); fulgt(f !== start0()); }
+function onFast(t) { const f = start0(); tid.fast(t, Date.now(), mindst()); foerDel = new Set(); const ids = find(tid.talt()).map(x => x.id); for (const id of delOrd) if (!ids.includes(id) && auto.delete(id)) { koe.add.delete(id); koe.remove.add(id); } delOrd.clear(); fundet(ids); fulgt(f !== start0()); } // delOrd: ord fra udkastet. Retter tjenesten »fred« til »brød«, tages Fred af igen.
 
-const start = async kilde => {
-  fejl(''); if (!laast()) { tid = sendetid(); prove = []; afvist.clear(); sess.set('afvist', []); sendtFase = null; } const cb = { onDel, onFast, onTilstand: (t, m) => { if (t === 'igen' || t === 'lytter') { tid.afbrudt(Date.now()); foerDel = new Set(); } tilstand = t; if (t === 'stoppet') { stop = null; sov(false); } if (m) fejl(m); else if (t === 'lytter') fejl(''); tegn(); }, onTop: v => { stille = v < .01 ? stille + 1 : 0; $('#top').style.width = Math.min(100, v * 140) + '%'; } };
-  try { stop = kilde === 'chrome' ? await lytChrome(cb) : await lyt({ kilde, nyUrl: async () => (await post('lyd')).url, ...cb }); } catch (e) { fejl(e.name === 'NotAllowedError' ? 'Du sagde nej til at dele lyden.' : e.message); } if (stop) sov(true); tegn();
+let aabner = false; const start = async kilde => {
+  if (aabner || stop) return; aabner = true; fejl(''); if (!laast()) { tid = sendetid(); prove = []; afvist.clear(); sess.set('afvist', []); sendtFase = null; } const cb = { onDel, onFast, onTilstand: (t, m) => { if (t === 'igen' || t === 'lytter') { tid.afbrudt(Date.now()); foerDel = new Set(); delOrd.clear(); } tilstand = t; if (t === 'stoppet') { stop = null; sov(false); } if (m) fejl(m); else if (t === 'lytter') fejl(''); tegn(); }, onTop: v => { stille = v < .01 ? stille + 1 : 0; $('#top').style.width = Math.min(100, v * 140) + '%'; } };
+  try { stop = kilde === 'chrome' ? await lytChrome(cb) : await lyt({ kilde, nyUrl: async () => (await post('lyd')).url, ...cb }); } catch (e) { fejl(e.name === 'NotAllowedError' ? 'Du sagde nej til at dele lyden.' : e.message); } aabner = false; if (stop) sov(true); tegn();
 };
 let laas = null; async function sov(paa) { try { if (paa) laas = await navigator.wakeLock?.request('screen'); else { await laas?.release(); laas = null; } } catch { /* ikke muligt */ } } // Computeren må ikke gå i dvale, mens den lytter.
 addEventListener('visibilitychange', () => { if (!document.hidden && stop) sov(true); });
 async function afgoer(hits) {
   const l = laast(), sek = Math.round((Date.now() - oevSlut) / 1000); if (!confirm(`${l ? '' : 'GENERALPRØVE, intet sendes ud. '}${hits.length ? `Afgør med ${hits.length} ord? Bordene kan køre finalen med det samme.` : 'Afgør med NUL ord? Så får ingen i landet point. Tryk kun OK, hvis det er rigtigt.'}`)) return;
-  if (!l || !laast()) { if (!laast() && tid.fase === 'slut') { oevet = { n: hits.length, sek }; diffAf = null; $('#diff').innerHTML = ''; } return tegn(); } // En generalprøve kan aldrig blive til et rigtigt resultat, heller ikke hvis klokken bliver 17.45 imens.
+  if (!l || !laast()) { if (!laast() && tid.fase === 'slut') { stop?.(); oevet = { n: hits.length, sek }; diffAf = null; $('#diff').innerHTML = ''; } return tegn(); } // En generalprøve kan aldrig blive til et rigtigt resultat, heller ikke hvis klokken bliver 17.45 imens.
   try { stand = { ...stand, ...await post('afgoer', { hits }) }; diffAf = null; $('#diff').innerHTML = '<p><b>Spillet er afgjort.</b> Bordene kan køre finalen.</p><button class="knap let" data-a="aabn">Træk resultatet tilbage</button>'; tegn(); } catch (e) { fejl(e.message); scrollTo(0, 0); } }
 const klik = {
   fane: () => start('fane'), mik: () => start('mik'), chrome: () => start('chrome'), stop() { stop?.(); stop = null; tegn(); },
@@ -121,11 +121,11 @@ const klik = {
     const nye = f.filter(x => !h.has(x.id)), vaek = [...h].filter(id => !facit.has(id)); diffAf = noegle();
     $('#diff').innerHTML = `<p><b>${nr(facit.size)} ord tæller.</b> ${skrevet ? 'Kig dem igennem, og fjern krydset, hvis et er talt forkert.' : 'Det er ordene fra lytningen.'}</p>${vaek.length ? `<p>Hørt, men ikke skrevet: ${esc(vaek.map(id => BY_ID.get(id).name).join(', '))}.</p>` : ''}${nye.length ? `<p>Skrevet, men ikke hørt: ${esc(nye.map(x => BY_ID.get(x.id).name).join(', '))}.</p>` : ''}<div>${f.map(x => `<label class="kryds"><input type="checkbox" value="${x.id}" checked><span><b>${esc(BY_ID.get(x.id).name)}</b>${x.ctx ? `<small>… ${esc(x.ctx)} …</small>` : ''}</span></label>`).join('')}</div><button class="knap" data-a="afgoer">Afgør for alle borde</button>`;
   },
-  afgoer: () => afgoer([...document.querySelectorAll('.kryds input:checked')].map(x => x.value)), afgoernu: () => afgoer(hoert()),
+  afgoer: () => afgoer([...document.querySelectorAll('.kryds input:checked')].map(x => x.value)), async afgoernu() { if (laast()) try { await hent(); tegn(); } catch (e) { return fejl(e.message); } if (!stand.final) afgoer(hoert()); },
   async aabn() { if (!confirm('Træk resultatet tilbage for alle?')) return; try { stand = { ...stand, ...await post('aabn') }; $('#diff').innerHTML = '<p>Resultatet er trukket tilbage.</p>'; tegn(); } catch (e) { fejl(e.message); scrollTo(0, 0); } },
 };
 document.body.addEventListener('click', e => {
-  const l = e.target.closest('[data-linje]'); if (l) { tid.startVed(+l.dataset.linje, Date.now()); return fulgt(true); }
+  const l = e.target.closest('[data-linje]'); if (l) { if (tid.fase === 'venter' && !kanStarte()) return fejl('Kongen kan først begynde kl. 17.59.'); tid.startVed(+l.dataset.linje, Date.now()); return fulgt(true); }
   const a = e.target.closest('[data-a]')?.dataset.a, id = e.target.closest('.ord')?.dataset.id; if (a) return klik[a]?.(); if (!id) return;
   if (!laast()) { if (prove.includes(id)) { prove = prove.filter(x => x !== id); afvist.add(id); } else { afvist.delete(id); prove.push(id); } return tegn(); }
   if (stop && tid.fase === 'venter') return fejl('Tryk Kongen taler nu først. Så kan du rette ordene.'); // Intet når ud, før talen er begyndt.

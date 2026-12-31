@@ -1,5 +1,7 @@
 // Gør talen til tekst. onDel får det, der stadig kan ændre sig, onFast det endelige.
 const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
+/** Fejl, som et nyt forsøg ikke løser af sig selv. */
+const NYTTELOES = { quota_exceeded: 'Kvoten hos ElevenLabs er brugt op.', auth_error: 'ElevenLabs afviser adgangen.', unaccepted_terms: 'ElevenLabs mangler dit ja til vilkårene.' };
 export async function lyt({ kilde, nyUrl, onDel, onFast, onTop, onTilstand }) {
   // Støjfjernelse og ekkodæmpning er til samtaler og æder stemmen fra et tv.
   const raa = { echoCancellation: false, noiseSuppression: false, autoGainControl: kilde === 'mik' };
@@ -9,7 +11,7 @@ export async function lyt({ kilde, nyUrl, onDel, onFast, onTop, onTilstand }) {
   const node = new AudioWorkletNode(ctx, 'pcm', { numberOfOutputs: 0 }); ctx.createMediaStreamSource(new MediaStream(strom.getAudioTracks())).connect(node);
   let ws, klar = false, stoppet = false, koe = [], hale = '', svar = Date.now(), hoert = 0, venter = 0, foerste = true;
   const send = buf => { const d = { message_type: 'input_audio_chunk', audio_base_64: b64(buf), commit: false, sample_rate: 16000 }; if (foerste && hale) d.previous_text = hale.slice(-48); foerste = false; ws.send(JSON.stringify(d)); };
-  const igen = hvorfor => { if (stoppet || venter) return; klar = false; try { ws?.close(); } catch { /* lukket */ } ws = null; onTilstand('igen', hvorfor); venter = setTimeout(() => { venter = 0; forbind(); }, 1200); };
+  const igen = (hvorfor, ms = 1200) => { if (stoppet || venter) return; klar = false; try { ws?.close(); } catch { /* lukket */ } ws = null; onTilstand('igen', hvorfor); venter = setTimeout(() => { venter = 0; forbind(); }, ms); };
   async function forbind() {
     let url; try { url = await nyUrl(); } catch (e) { return igen(e.message); }
     if (stoppet) return;
@@ -19,7 +21,7 @@ export async function lyt({ kilde, nyUrl, onDel, onFast, onTop, onTilstand }) {
       if (m.message_type === 'session_started') { klar = true; onTilstand('lytter'); for (const b of koe.splice(0)) send(b); }
       else if (m.message_type === 'partial_transcript') onDel(m.text ?? '');
       else if (m.message_type === 'committed_transcript') { if (m.text) hale = (hale + ' ' + m.text).slice(-200); onFast(m.text ?? ''); }
-      else if (m.error) { console.warn(m); igen(m.error); }
+      else if (m.error) { console.warn(m); const d = NYTTELOES[m.message_type]; igen(d ? `${d} Søg ordene frem, og tryk på dem.` : m.error, d ? 5000 : 1200); }
     };
     w.onclose = e => { if (w === ws) igen(e.reason || 'Forbindelsen faldt'); };
   }

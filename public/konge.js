@@ -40,7 +40,7 @@ function baand(el, ord, type) {
 let gang = 0, staar = null;
 /** Lader kongen sige ordet. bliv: båndet bliver hængende. Ellers løber det videre ud af billedet, og løftet løser. */
 export async function sig(el, ord, type, { bliv = false, tempo = 1, hold = 1900 } = {}) {
-  ord = sprog(ord); const nr = ++gang; staar = null; await document.fonts.load('900 40px Smal').catch(() => {}); if (nr !== gang || !el?.isConnected) return; const fast = () => { staar = () => el.isConnected && baand(el, ord, type).tegn(0); }; if (document.hidden) return bliv && fast();
+  ord = sprog(ord); const nr = ++gang; staar = null; await Promise.race([document.fonts.load('900 40px Smal').catch(() => {}), new Promise(r => setTimeout(r, 1500))]); if (nr !== gang || !el?.isConnected) return; const fast = () => { staar = () => el.isConnected && baand(el, ord, type).tegn(0); }; if (document.hidden) return bliv && fast();
   const b = baand(el, ord, type), sov = ms => new Promise(r => setTimeout(r, ms)), rul = (ms, f) => new Promise(r => { let s = 0; requestAnimationFrame(function t(ts) { if (nr !== gang || !el.isConnected) return r(); s ||= ts; const u = (ts - s) / ms; f(klem(u)); u < 1 ? requestAnimationFrame(t) : r(); }); });
   el.classList.add('siger');
   if (ro.matches) b.tegn(0, b.L); else await rul(950 / tempo, u => b.tegn(0, b.L * ud(u)));

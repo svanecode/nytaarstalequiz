@@ -324,7 +324,8 @@ Dine oplysninger = Your data
 Jeg gemmer dit kaldenavn, dine ord og dit bord, for ellers kan spillet ikke køre. Loven kalder det legitim interesse. De andre ved bordet kan se dit navn. Fra kl. 17.50 ser de også det ord, du satser på, og fra kl. 18 resten. Alle andre i landet ser kun tal. = I store your nickname, your words and your table, because the game cannot run without them. The law calls it legitimate interest. The others at your table can see your name. From 5.50 pm they also see the word you are betting on, and from 6 pm the rest. Everyone else only sees numbers.
 Jeg tæller også, hvor mange der åbner siden, hvornår de gør det, hvilken side de kommer fra, cirka hvilken by de er i, og om de sidder med en telefon eller en computer. Det er kun tællere uden navn og IP-adresse, så jeg kan ikke se, om to besøg er fra dig. Din telefon husker dig, så du kan finde tilbage til dine ord. Der er ingen cookies, og jeg følger dig ikke andre steder. = I also count how many people open the site, when they do it, which site they come from, roughly which town they are in, and whether they use a phone or a computer. These are only counters without names or IP addresses, so I cannot tell if two visits are yours. Your phone remembers you, so you can get back to your words. There are no cookies, and I don’t follow you anywhere else.
 Taster nogen en forkert studiekode, gemmes en kodet udgave af IP-adressen. Data ligger hos Supabase i Frankfurt, og siden kører hos Vercel. De kan behandle tekniske data uden for EU. = If someone enters a wrong studio code, a coded version of the IP address is stored. Data is held by Supabase in Frankfurt, and the site runs on Vercel. They may process technical data outside the EU.
-Det hele bliver slettet 1. februar 2027. Vil du slettes før, så tryk på »Slet mig«. = Everything is deleted on 1 February 2027. If you want to be deleted sooner, press “Delete me”.
+Det hele bliver slettet 1. februar 2027, og beskeder til mig 1. marts. Vil du slettes før, så tryk på »Slet mig«. = Everything is deleted on 1 February 2027, and messages to me on 1 March. If you want to be deleted sooner, press “Delete me”.
+Et nytårsselskab = A New Year’s party
 Jeg hedder Andreas Svane. Jeg har lavet spillet og er ansvarlig for dine data. = My name is Andreas Svane. I made the game and am responsible for your data.
 Skriv til mig = Write to me
 , hvis du vil se eller have rettet noget, eller hvis du ikke vil have, at jeg bruger det. Du kan også klage til Datatilsynet. = if you want to see or correct something, or if you don’t want me to use it. You can also complain to Datatilsynet, the Danish Data Protection Agency.
@@ -609,10 +610,11 @@ const MOENSTRE = [
   [/^Hvad tror du, kongen siger i nytårstalen\? .* Vi sidder ved bord (\w+)\.$/, (_, c) => `What do you think the King of Denmark will say in his New Year’s speech? Pick ten words before 6 pm Danish time on New Year’s Eve, and we’ll see who knows him best. We are at table ${c}.`],
 ];
 const hel = s => { if (TEKST.has(s)) return TEKST.get(s); for (const [m, f] of MOENSTRE) if (m.test(s)) return s.replace(m, f); if (!s.endsWith('.')) return null; const u = hel(s.slice(0, -1)); return u === null ? null : u + '.'; };
+const saetninger = s => { const ud = []; let b = ''; for (const x of s.split(/(\s+)/)) if (/^\s+$/.test(x) && /[.!?]$/.test(b) && !/\b(?:kl|Nr|d)\.$/.test(b)) { ud.push(b, x); b = ''; } else b += x; return [...ud, b]; };
 /** Dansk ind, engelsk ud. Flere sætninger tages én ad gangen, hvis den kender dem alle. Kender den ikke teksten, kommer den uændret tilbage. */
 export function oversaet(s) {
   const kerne = String(s).replace(/\s+/g, ' ').trim(); if (!kerne) return s; const [foer] = /^\s*/.exec(s), [efter] = /\s*$/.exec(s); let ud = TEKST.get(kerne);
-  if (ud === undefined) { const dele = s.trim().split(/(?<=[.!?])(?<!\b(?:kl|Nr|d)\.)(\s+)/), l = dele.map((d, i) => i % 2 ? d : hel(d.trim())); ud = dele.length < 2 || l.includes(null) ? hel(kerne) : l.join(''); if (ud === null) return s; }
+  if (ud === undefined) { const dele = saetninger(s.trim()), l = dele.map((d, i) => i % 2 ? d : hel(d.trim())); ud = dele.length < 2 || l.includes(null) ? hel(kerne) : l.join(''); if (ud === null) return s; }
   return foer + ud + efter;
 }
 

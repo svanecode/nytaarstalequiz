@@ -28,7 +28,7 @@ let egen = store.get('forsink'); const delay = () => egen ?? (me?.code ? bord?.d
 const saet = (el, html) => { if (el.html !== html) { el.html = html; el.innerHTML = html; } }; // Rører kun siden, når noget er nyt, så animationer og fokus får lov at leve.
 const maerkat = m => `<i class="pris ${m.type}">${m.point}</i>`;
 const maerke = `<p class="maerke">Nytårstalequiz${skift}<span id="ur"></span></p>`;
-const fod = () => `<footer><p>Et gratis hobbyprojekt. Kongehuset har ikke noget med det at gøre.</p>${fase() === 'foer' ? `<details><summary>Sådan tæller vi point</summary><p>Et ord giver kun point én gang, også selv om kongen siger det ti gange. I må gerne vælge det samme ord.</p><p>Bøjninger tæller med. Det gør ord, der bare minder om det, ikke. Er du i tvivl, så søg på ordet i listen. Der står, hvad der tæller.</p><p>Du kan bytte ord helt frem til kl. 18. Når du ikke at vælge ti, spiller du bare med dem, du har.</p><p>En computer lytter til talen, og værten lytter med og retter, hvis den hører forkert. Det afgør spillet, så resultatet kommer lige efter talen. Har flere lige mange point, deler de sejren.</p></details><br>` : ''}<details><summary>Dine oplysninger</summary><p>Jeg gemmer dit kaldenavn, dine ord og dit bord, for ellers kan spillet ikke køre. Loven kalder det legitim interesse. De andre ved bordet kan se dit navn. Fra kl. 17.50 ser de også det ord, du satser på, og fra kl. 18 resten. Alle andre i landet ser kun tal.</p><p>Jeg tæller også, hvor mange der åbner siden, hvornår de gør det, hvilken side de kommer fra, cirka hvilken by de er i, og om de sidder med en telefon eller en computer. Det er kun tællere uden navn og IP-adresse, så jeg kan ikke se, om to besøg er fra dig. Din telefon husker dig, så du kan finde tilbage til dine ord. Der er ingen cookies, og jeg følger dig ikke andre steder.</p><p>Taster nogen en forkert studiekode, gemmes en kodet udgave af IP-adressen. Data ligger hos Supabase i Frankfurt, og siden kører hos Vercel. De kan behandle tekniske data uden for EU.</p><p>Det hele bliver slettet 1. februar 2027. Vil du slettes før, så tryk på »Slet mig«.</p><p>Jeg hedder Andreas Svane. Jeg har lavet spillet og er ansvarlig for dine data. <a href="/kontakt">Skriv til mig</a>, hvis du vil se eller have rettet noget, eller hvis du ikke vil have, at jeg bruger det. Du kan også klage til Datatilsynet.</p></details><p><a class="link" href="/kontakt">Kontakt</a></p>${me ? '<p><button class="link" data-a="flyt">Skift til en anden telefon</button> <button class="link" data-a="slet">Slet mig</button></p>' : ''}</footer>`;
+const fod = () => `<footer><p>Et gratis hobbyprojekt. Kongehuset har ikke noget med det at gøre.</p>${fase() === 'foer' ? `<details><summary>Sådan tæller vi point</summary><p>Et ord giver kun point én gang, også selv om kongen siger det ti gange. I må gerne vælge det samme ord.</p><p>Bøjninger tæller med. Det gør ord, der bare minder om det, ikke. Er du i tvivl, så søg på ordet i listen. Der står, hvad der tæller.</p><p>Du kan bytte ord helt frem til kl. 18. Når du ikke at vælge ti, spiller du bare med dem, du har.</p><p>En computer lytter til talen, og værten lytter med og retter, hvis den hører forkert. Det afgør spillet, så resultatet kommer lige efter talen. Har flere lige mange point, deler de sejren.</p></details><br>` : ''}<details><summary>Dine oplysninger</summary><p>Jeg gemmer dit kaldenavn, dine ord og dit bord, for ellers kan spillet ikke køre. Loven kalder det legitim interesse. De andre ved bordet kan se dit navn. Fra kl. 17.50 ser de også det ord, du satser på, og fra kl. 18 resten. Alle andre i landet ser kun tal.</p><p>Jeg tæller også, hvor mange der åbner siden, hvornår de gør det, hvilken side de kommer fra, cirka hvilken by de er i, og om de sidder med en telefon eller en computer. Det er kun tællere uden navn og IP-adresse, så jeg kan ikke se, om to besøg er fra dig. Din telefon husker dig, så du kan finde tilbage til dine ord. Der er ingen cookies, og jeg følger dig ikke andre steder.</p><p>Taster nogen en forkert studiekode, gemmes en kodet udgave af IP-adressen. Data ligger hos Supabase i Frankfurt, og siden kører hos Vercel. De kan behandle tekniske data uden for EU.</p><p>Det hele bliver slettet 1. februar 2027, og beskeder til mig 1. marts. Vil du slettes før, så tryk på »Slet mig«.</p><p>Jeg hedder Andreas Svane. Jeg har lavet spillet og er ansvarlig for dine data. <a href="/kontakt">Skriv til mig</a>, hvis du vil se eller have rettet noget, eller hvis du ikke vil have, at jeg bruger det. Du kan også klage til Datatilsynet.</p></details><p><a class="link" href="/kontakt">Kontakt</a></p>${me ? '<p><button class="link" data-a="flyt">Skift til en anden telefon</button> <button class="link" data-a="slet">Slet mig</button></p>' : ''}</footer>`;
 
 /* Forsiden */
 // Tre rigtige ord med pris. Et tryk lader kongen sige ordet, og så er spillet forklaret.
@@ -83,7 +83,7 @@ const satsliste = l => { const navn = new Map(bord.players.map(p => [p.id, p.nam
 
 /* Ventetid */
 /** Lange ord deles, hvor en dansker ville dele dem. */
-const delt = n => esc(n).replace(/(?<=.{3})(skabet|patruljen|jylland|stændighed|rådet|lighed|foldighed|valg|ministeren|plejersker|semitisme|skabt|dygtighed|formørkelse|klokkerne|briller|slæde|maskine|hæfte|dannelse|strømsbroen)$/, '&shy;$1');
+const delt = n => esc(n).replace(/^(.{3,}?)(skabet|patruljen|jylland|stændighed|rådet|lighed|foldighed|valg|ministeren|plejersker|semitisme|skabt|dygtighed|formørkelse|klokkerne|briller|slæde|maskine|hæfte|dannelse|strømsbroen)$/, '$1&shy;$2');
 const liste = (h = new Set(), slut = false, ret = false) => `<ul class="liste">${ting().map(({ id, type, point }) => `<li data-ord="${id}" class="${type} ${id === senest ? 'ny ' : ''}${h.has(id) ? 'af' : slut ? 'fuser' : ''}">${ret ? `<button data-a="ret" data-id="${id}" aria-label="${esc(af(id).name)}, ${point} point. Byt ordet">` : ''}${maerkat({ type, point })}<span>${delt(af(id).name)}${gloss(af(id))}</span>${ret ? '</button>' : ''}</li>`).join('')}</ul>`;
 const etiket = (indhold, h2, r) => `<div class="etiket">${h2 ? `<header><h2>${h2}</h2><span>${r}</span></header>` : ''}${indhold}</div>`;
 const tvhjaelp = () => !me.code ? '' : `<section class="tv"><h2>Vis spillet på tv’et</h2>${bord?.skaerm ? '<p><b>Skærmen er koblet på.</b> Skift til kongen kl. 18, og skift tilbage til spillet efter talen. Finalen kører dér, og bagefter kommer resultatet her.</p>' : `<p>Åbn <b class="adr">${esc(location.host.replace(/^www\./, ''))}/tv</b> på en computer, der er koblet til tv’et, eller i tv’ets egen browser. Tast koden <b>${esc(me.code)}</b>.</p>`}<dl><dt>Før talen</dt><dd>Koden, og hvem der er klar</dd><dt>Kl. 17.50</dt><dd>Det ord, hver af jer satser på</dd><dt>Under talen</dt><dd>I ser kongen. Har I en ekstra skærm, viser den stillingen</dd><dt>Efter talen</dt><dd>Finalen med vinderen</dd></dl>${bord?.skaerm ? '<button class="link" data-a="udenskaerm">Vi bruger den ikke alligevel</button>' : '<p class="svag">Intet tv? Telefonerne klarer det hele selv.</p>'}</section>`;
@@ -137,7 +137,7 @@ function bordet() {
 }
 function hoer() { // Sætter det i kø, der er blevet synligt siden sidst.
   const syn = synlige(), foerste = set === null, nye = syn.filter(x => !set?.has(x.id)), nuv = new Set(syn.map(x => x.id)); let ret = false;
-  for (const id of vist) if (!nuv.has(id)) { vist.delete(id); ret = true; if (me.picks.includes(id)) sidst = `Vi hørte forkert. ${af(id).name} er taget af igen.`; } // Studiet har fortrudt et ord.
+  for (const id of vist) if (!nuv.has(id)) { vist.delete(id); ret = true; if (status.live.some(x => x.id === id)) sidst = ''; else if (me.picks.includes(id)) sidst = `Vi hørte forkert. ${af(id).name} er taget af igen.`; } // Studiet har fortrudt et ord.
   set = nuv;
   for (const x of nye) {
     const hvem = gaester().filter(p => p.picks?.includes(x.id));
@@ -249,7 +249,7 @@ addEventListener('pagehide', () => { if (!sikret() && me) fetch('/api/kasse', { 
 async function kopier(u, el, ok) { try { await navigator.clipboard.writeText(u); el.textContent = ok; } catch { prompt(t('Kopiér linket'), u); } }
 async function forsink(d) {
   const s = Math.min(120, Math.max(0, delay() + d)); if (egen !== null || !me.code) { store.set('forsink', egen = s); return live(); }
-  const foer = bord.delay; bord.delay = s; live(); try { await api('forsink', { sek: s }); } catch (e) { bord.delay = foer; live(); fejl(e.message); }
+  const foer = bord.delay; bord.delay = s; skruet = Date.now(); live(); try { await api('forsink', { sek: s }); } catch (e) { bord.delay = foer; live(); fejl(e.message); }
 }
 
 const klik = {
@@ -286,7 +286,8 @@ document.body.addEventListener('submit', async e => {
 });
 
 async function hentStatus() { const s = await api('status'); stil(s.now); status = s; }
-async function hentBord() { if (me?.code) bord = await api('bord?b=' + me.code); }
+let skruet = 0; // Et gammelt svar fra mellemlageret må ikke skrue forsinkelsen tilbage.
+async function hentBord() { if (!me?.code) return; const b = await api('bord?b=' + me.code); if (bord?.code === b.code && Date.now() - skruet < 10000) b.delay = bord.delay; bord = b; }
 const skriver = () => /INPUT/.test(document.activeElement?.tagName ?? '');
 let sidsteFase = null, bordAt = 0, timer;
 async function runde() {
@@ -301,9 +302,9 @@ async function runde() {
   } catch { mistet++; } spurgt = 0; net();
   // Hurtigt, mens kongen taler. Er der gået fire minutter uden nye ord, er han nok færdig, og så spørger vi sjældnere.
   const stille = f === 'live' && !status.final && nu() - Math.max(status.lock + 1200000 * !status.live.length, ...status.live.map(x => x.at)) > 240000 && !(status.sendt?.slut && nu() - status.sendt.slut < 1200000), slut = status?.sendt?.slut && !status.final;
-  timer = setTimeout(runde, f === 'live' ? stille ? 12000 + Math.random() * 6000 : slut ? 5000 + Math.random() * 2000 : 2500 + Math.random() * 1000 : f === 'final' ? me?.code && bord?.skaerm && !bord.shown ? 9000 + Math.random() * 3000 : 60000 : (me?.code && status?.lock - nu() < OPLAES ? 9000 : 18000) + Math.random() * 6000);
+  timer = setTimeout(runde, f === 'live' ? stille ? 12000 + Math.random() * 6000 : slut ? 5000 + Math.random() * 2000 : 2500 + Math.random() * 1000 : f === 'final' ? mistet || me?.code && bord?.skaerm && bord.shown !== status.final?.at ? 9000 + Math.random() * 3000 : 60000 : (me?.code && status?.lock - nu() < OPLAES ? 9000 : 18000) + Math.random() * 6000);
 }
-let laas; async function vaagen() { try { if (me && fase() === 'live' && !document.hidden && (!laas || laas.released)) laas = await navigator.wakeLock?.request('screen'); } catch { /* ikke muligt */ } }
+let laas; async function vaagen() { try { if (me && (fase() === 'live' || fase() === 'foer' && status.lock - nu() < OPLAES) && !document.hidden && (!laas || laas.released)) laas = await navigator.wakeLock?.request('screen'); } catch { /* ikke muligt */ } }
 addEventListener('visibilitychange', () => { if (!document.hidden && status) { runde(); vaagen(); } });
 addEventListener('pointerdown', vaagen);
 function tik() { if (side === 'live' && !gang && talen() === 'slut') { const e = $('#sidst'), r = resultatet(); if (e && e.textContent !== r) e.textContent = r; } const u = $('#ur'); if (!u) return; const t = countdown(status.lock - nu()); if (u.textContent !== t) u.textContent = t; }

@@ -122,7 +122,8 @@ export function createApi({ db, pin, baseUrl, lockAt = LOCK, now = () => Date.no
       if (!(await q('update gaester set picks=$1 where token_hash=$2 returning id', [picks, hash(token)]))[0]) throw new Fail('Vi kender dig ikke på denne telefon. Skriv dit navn igen.', 401);
       return { ok: true };
     },
-    async 'POST slet'({ token }) { const p = await player(token); await q('delete from gaester where id=$1', [p.id]); return { ok: true }; },
+    async 'POST slet'({ token }) { const p = await player(token); await q('delete from gaester where id=$1', [p.id]);
+      await q("update borde b set name='Et nytårsselskab' where name=$1 and (code=$2 or not exists (select 1 from gaester g where 'Nytår hos ' || g.name = b.name))", [party(p.name), p.code]); return { ok: true }; }, // Bordet er opkaldt efter gæsten.
     async 'POST forsink'({ token, body }) {
       const p = await player(token), s = body.sek;
       if (!p.code) throw new Fail('Du sidder ikke ved et bord.');

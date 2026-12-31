@@ -23,7 +23,7 @@ export function sendetid(gemt) {
       del = '';
     },
     /** Forbindelsen faldt: udkastet er væk, og stilheden betyder ikke, at kongen er færdig. */
-    afbrudt(nu) { del = ''; if (s.fra?.i === s.linjer.length) s.fra.c = 0; if (s.sidst) s.sidst = nu; },
+    afbrudt(nu) { if (del && s.fase === 'slut' && s.til > s.linjer.length) s.linjer.push({ s: del }); del = ''; if (s.fra?.i === s.linjer.length) s.fra.c = 0; if (s.sidst) s.sidst = nu; },
     /** Kaldes hvert sekund. */
     tik(nu, forbundet) {
       if (s.fase === 'paa' && forbundet && nu - s.vedPaa >= TAVS_FRA && nu - s.sidst >= TAVS) afslut('stille', s.linjer.length);

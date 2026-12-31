@@ -52,7 +52,7 @@ function live() {
 }
 
 /* Finalen */
-const vist = () => { if (demo) return; const s = () => api('vist', { code }); s().catch(() => setTimeout(() => s().catch(() => {}), 3000)); };
+const vist = () => { if (demo) return; const f = status.final.at, s = () => { if (show && kendt === f) api('vist', { code }).catch(() => setTimeout(s, 3000)); }; s(); };
 const og = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} og ${l.at(-1)}`;
 function klar() { styr.innerHTML = demo ? skift : ''; html = null; tegn(`<div class="midt stor"><h1>Kongen har talt</h1><p>Saml alle foran skærmen, og skru op for lyden.</p>${demo ? '<p class="svag">Øvefinale med talen fra 2025 og opdigtede gæster.</p>' : ''}<button class="knap" data-a="go">Kør finalen</button></div>`); siger('Er I klar?'); }
 const TRIN = {

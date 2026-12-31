@@ -1,3 +1,4 @@
+if (!Array.prototype.at) Object.defineProperty(Array.prototype, 'at', { value(i) { return this[i < 0 ? this.length + i : i]; } }); // Ældre tv-browsere.
 // Ordene og oddsene. Ét ord pr. linje: Navn | former, der tæller | odds
 // Former er ordet selv, dets bøjninger, andre stavemåder og andre navne for præcis det samme. Beslægtede ord tæller ikke.
 // Former adskilles af komma. Uden former tæller kun navnet selv. Store og små bogstaver er ligegyldige.

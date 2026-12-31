@@ -20,6 +20,10 @@ test('kun hele ord i de viste former tæller, i den rækkefølge de bliver sagt'
   for (const id of ['nato', 'mor', 'krig']) assert.ok(!r.includes(id), id);
   assert.deepEqual(g('Fred og krig'), ['fred', 'krig']); assert.deepEqual(g(''), []);
 });
+test('gæsternes sider bruger ikke lookbehind, for så er siden tom på iPhones før iOS 16.4', () => {
+  const set = new Set(), hent = f => { if (set.has(f)) return; set.add(f); const s = fs.readFileSync(new URL('../public/' + f, import.meta.url), 'utf8'); assert.doesNotMatch(s, /\(\?<[=!]/, f); for (const m of s.matchAll(/from '\.\/([\w.]+)'/g)) hent(m[1]); };
+  for (const f of ['app.js', 'tv.js', 'kontakt.js']) hent(f); assert.ok(set.has('engelsk.js') && set.size >= 6, [...set].join());
+});
 test('uret tæller et minut ned og går aldrig under nul', () => {
   assert.equal(tilbage(1000, 1000), 60); assert.equal(tilbage(1000, 0), 60, 'uret må ikke vise over et minut'); assert.equal(tilbage(0, 59001), 1); assert.equal(tilbage(0, 60000), 0); assert.equal(tilbage(0, 1e9), 0);
   assert.equal(snart(0, 15000), 'om 45 sekunder'); assert.equal(snart(0, 59500), 'om 1 sekund'); assert.equal(snart(0, 60000), 'hvert øjeblik');
@@ -32,6 +36,7 @@ test('fair lodtrækning, delte pladser og hvem der fører', () => {
   assert.equal(foerer(stilling(p, ['krig', 'mors-dreng'])), 'C fører med 50'); assert.equal(foerer(stilling(p, [])), '');
 });
 test('et helt spil', async () => {
+  const vaert = (await call('join', { body: { name: 'Sletmig', party: true } })).data; assert.equal((await call('bord?b=' + vaert.me.code)).data.name, 'Nytår hos Sletmig'); await call('slet', { token: vaert.token, body: {} }); assert.equal((await db.query('select count(*)::int as n from borde where name like $1', ['%Sletmig%'])).rows[0].n, 0, 'navnet bliver stående på bordet');
   const a = (await call('join', { body: { name: 'Andreas', party: true } })).data, kode = a.me.code; assert.match(kode, /^[A-Z]{5}$/);
   const b = (await call('join', { body: { name: ' Johanne ', code: kode.toLowerCase() } })).data; assert.equal(b.me.name, 'Johanne');
   assert.equal((await call('join', { body: { name: 'johanne', code: kode } })).status, 409); assert.equal((await call('join', { body: { name: 'X', code: 'QQQQQ' } })).status, 404);
