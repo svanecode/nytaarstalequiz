@@ -31,7 +31,7 @@ export function laesUndertekst(spor, { onTekst, onOrd, onTik, onKlar, onFejl }) 
     try {
       const { data } = await ocr.recognize(d.billede, {}, { text: false, blocks: true }); if (lukket) return; begyndt = 0;
       const t = saml((data.blocks ?? []).flatMap(b => b.paragraphs).flatMap(p => p.lines).map(l => l.words.map(o => ({ tekst: o.text, sikker: o.confidence })))), { nye, faerdig } = svar(d.nr, t);
-      w.postMessage({ nr: d.nr, faerdig }); onTekst(t, d.nr); if (nye.length) onOrd(nye, d.set);
+      w.postMessage({ nr: d.nr, faerdig }); onTekst(t, d.nr, d.set); if (nye.length) onOrd(nye, d.set);
     } catch (e) { fejl(e?.message ?? String(e)); }
   };
   (async () => {

@@ -18,9 +18,9 @@ function login(m = '') {
   $('#f').onsubmit = async e => { e.preventDefault(); pin = e.target.pin.value; try { await hent(); sess.set('pin', pin); ramme(); } catch (x) { fejl(x.message); } };
 }
 async function hent() { const s = await post('studie'); stil(s.now); stand = s; }
-const gemTid = () => sess.set('tid', { laas: laast(), s: tid.stand, k: { tekst: tekstOrd, laest: sidstLaest, fraT, slutT, brug } });
+const gemTid = () => sess.set('tid', { laas: laast(), s: tid.stand, k: { tekst: tekstOrd, laest: sidstLaest, fraT, slutT, tekstSlut, brug } });
 function ramme() {
-  const g = sess.get('tid'); laastFoer = laast(); if (g?.laas === laastFoer) { tid = sendetid(g.s); if (g.k) { tekstOrd = g.k.tekst; sidstLaest = g.k.laest; fraT = g.k.fraT; slutT = g.k.slutT; brug = g.k.brug ?? 'begge'; } }
+  const g = sess.get('tid'); laastFoer = laast(); if (g?.laas === laastFoer) { tid = sendetid(g.s); if (g.k) { tekstOrd = g.k.tekst; sidstLaest = g.k.laest; fraT = g.k.fraT; slutT = g.k.slutT; tekstSlut = g.k.tekstSlut ?? 0; brug = g.k.brug ?? 'begge'; } }
   else if (laast() && stand.sendt && !stand.final) { tid.start(fraT = Date.now()); if (stand.sendt.slut) tid.slut(); } // Studiet er åbnet på en ny computer, mens talen er i gang.
   main.innerHTML = `<div class="styr"><h1 id="fase"></h1><p id="naeste"></p>
     <p id="ned" role="timer" hidden></p><div class="knapper"><button class="knap" data-a="fane">Lyt til en fane</button>${stand.stt ? '<button class="link" data-a="mik">Brug mikrofonen i stedet</button>' : '<button class="link" data-a="chrome">Lyt med Chromes genkendelse</button>'}<button class="knap" data-a="luft" hidden></button><button class="knap" data-a="afgoernu" hidden>Afgør nu</button><button class="knap let" data-a="igen" hidden>Kør generalprøven igen</button><button class="link" data-a="fortryd" hidden></button><button class="link" data-a="reserve" hidden></button><button class="link" data-a="stop" hidden>Stop lytningen</button></div>
@@ -45,7 +45,7 @@ const NAESTE = {
   oevet: () => `Du afgjorde med ${oevet.n} ord ${oevet.sek} sekunder efter talen. Intet blev sendt ud.`,
   final: () => 'Bordene kan køre finalen.',
 };
-const HVOR = { ord: 'Stoppet af sig selv ved »Gud bevare Danmark«.', stille: 'Stoppet af sig selv efter 40 sekunder uden ord.' };
+const HVOR = { ord: 'Stoppet af sig selv ved »Gud bevare Danmark«.', tekst: 'Stoppet af sig selv ved »Gud bevare Danmark«.', stille: 'Stoppet af sig selv efter 40 sekunder uden ord.' };
 const html = (sel, h) => { const e = $(sel); if (e.html !== h) { e.html = h; e.innerHTML = h; } }; // Tegnes kun ved ændringer, ellers går et klik tabt, mens teksten løber.
 function tegn() {
   if (!$('#sagt') || !stand) return; const f = tid.fase, l = laast(), v = hoert(), oev = !l && f === 'slut', vis = stand.final ? 'final' : oev && oevet ? 'oevet' : f === 'venter' && !stop ? 'klar' : f, [navn, knapTekst, om] = FASE[vis], venter = koe.add.size + koe.remove.size + (koe.tid ? 1 : 0), skjul = (a, ja) => { const e = $(`[data-a=${a}]`); if (e) e.hidden = ja; };
@@ -80,31 +80,35 @@ async function send() {
 }
 function fundet(idliste) {
   for (const id of idliste) {
-    if (!laast()) { if (!prove.includes(id) && !afvist.has(id)) { prove.push(id); auto.add(id); } } else if (!stand.final && !afvist.has(id) && (!sagt().has(id) || koe.remove.has(id))) { koe.remove.delete(id); koe.add.add(id); auto.add(id); }
+    if (!laast()) { if (!prove.includes(id) && !afvist.has(id)) { prove.push(id); auto.add(id); } } else if (!stand.final && !afvist.has(id) && (!sagt().has(id) && !koe.add.has(id) || koe.remove.has(id))) { koe.remove.delete(id); koe.add.add(id); auto.add(id); }
   }
   sess.set('auto', [...auto]); send();
 }
 /** Starten eller slutningen er flyttet: ord, der kun blev sagt udenfor, tages af igen. Dem, du selv har trykket på, bliver. */
 function genberegn() {
+  if (laast() && stand.final) return;
   const ids = gaelder(), h = new Set(ids); if (!laast()) prove = prove.filter(id => !auto.has(id));
   else for (const id of [...auto]) if (!h.has(id)) { auto.delete(id); koe.add.delete(id); if (sagt().has(id) || sender && sender.has(id)) koe.remove.add(id); }
   fundet(ids);
 }
 /* To kilder på samme tid. Et ord tæller, når enten underteksterne eller lyden har det, for de tager fejl af forskellige ting. Lyden styrer start og slut.
    Ord, kun den ene har, står på en tjekliste. Driller en kilde, kan værten vælge den fra, og så ryger alle ord, den var alene om. Begge kører videre, så valget kan fortrydes. */
-let laeser = null, spor = null, brug = 'begge', laesFejl = '', laesProev = 0, laesNu = '', laesNr = 0, laesLinjer = [], tekstOrd = [], sidstLaest = 0, fraT = 0, slutT = 0;
-/** Underteksterne kan hænge lidt efter, så de sidste tolv sekunder efter talen er med. */
-const iTeksten = () => tid.fase === 'venter' || brug === 'lyd' ? [] : [...new Set(tekstOrd.filter(x => x.set >= fraT && (!slutT || x.set <= slutT + 12000)).map(x => x.id))];
+let laeser = null, spor = null, brug = 'begge', laesFejl = '', laesProev = 0, laesNu = '', laesNr = 0, laesLinjer = [], tekstOrd = [], sidstLaest = 0, fraT = 0, slutT = 0, tekstSlut = 0, slutTekst = '';
+/** Underteksterne kan hænge lidt efter, så de sidste tolv sekunder efter talen er med, men aldrig noget efter deres eget »Gud bevare Danmark«. */
+const iTeksten = () => tid.fase === 'venter' || brug === 'lyd' ? [] : [...new Set(tekstOrd.filter(x => x.set >= fraT && (!slutT || x.set <= slutT + 12000) && (!tekstSlut || x.set <= tekstSlut)).map(x => x.id))];
 const iLyden = ids => brug === 'tekst' ? [] : ids, gaelder = () => [...new Set([...iTeksten(), ...iLyden(find(tid.talt()).map(x => x.id))])];
-function nulKilder() { tekstOrd = []; fraT = slutT = 0; }
+function nulKilder() { tekstOrd = []; fraT = slutT = tekstSlut = 0; slutTekst = ''; }
 function stopLaeser(m = '') { laeser?.(); laeser = null; laesNu = ''; laesFejl = m; }
 function startLaeser() {
   if (!spor || laeser || spor.readyState === 'ended') return; laesFejl = ''; laesNr = 0;
   laeser = laesUndertekst(spor, { onKlar: tegn, onTik() {},
-    onTekst(t, n) {
+    onTekst(t, n, set) {
       if (t && laesNu && n !== laesNr && !ligner(laesNu, t)) laesLinjer = [...laesLinjer, laesNu].slice(-60); if (t) { laesNu = t; laesNr = n; }
       if ((t.match(/\p{L}{2,}/gu) ?? []).length >= 3) sidstLaest = Date.now(); // Et logo eller støj er ikke en undertekst.
-      if (brug !== 'lyd' && erSlut(t) && tid.fase === 'paa' && !tid.stand.bliv && Date.now() - tid.stand.vedPaa >= (mindst() ?? MINDST)) { tid.slut(); fulgt(true); }
+      if (erSlut(t) && tid.fase !== 'venter' && !tid.stand.bliv && Date.now() - tid.stand.vedPaa >= (mindst() ?? MINDST)) {
+        if (!tekstSlut || ligner(slutTekst, t)) { tekstSlut = set; slutTekst = t; } // Den samme undertekst kan blive læst igen.
+        if (brug !== 'lyd' && tid.fase === 'paa') { tid.slutTekst(Date.now()); fulgt(true); }
+      }
       tegn();
     },
     onOrd(ids, set) { tekstOrd.push(...ids.map(id => ({ id, set }))); fundet(iTeksten()); gemTid(); tegn(); },
@@ -126,36 +130,38 @@ function tegnKilder() {
 }
 let sendtFase = null;
 function fulgt(flyttet) { // Efter alt, der kan ændre, om kongen taler.
-  slutT = tid.fase === 'slut' ? slutT || Date.now() : 0;
+  if (tid.fase === 'venter' || tid.stand.bliv) tekstSlut = 0; slutT = tid.fase === 'slut' ? slutT || Date.now() : 0;
   if (tid.fase !== sendtFase) { if (sendtFase !== null || tid.fase !== 'venter') { if (laast() && !stand.final) koe.tid = tid.fase; } sendtFase = tid.fase; }
   gemTid(); if (flyttet) genberegn(); else send(); tegn();
 }
 const start0 = () => tid.stand.fra && `${tid.stand.fra.i}`;
 function onDel(t) { // Et ord skal stå fast i to udkast og have et ord efter sig, før det tæller.
-  const f = start0(); tid.udkast(t, Date.now(), mindst()); const u = tid.taler(), rest = tid.fase === 'slut' ? u : u.replace(/\s*\S*$/, ''), nye = new Set(rest ? find(tid.talt() + ' ' + rest).map(x => x.id) : []);
+  const f = start0(); tid.udkast(t, Date.now(), mindst()); const u = tid.taler(), rest = tid.fase === 'slut' && tid.hvordan !== 'tekst' ? u : u.replace(/\s*\S*$/, ''), nye = new Set(rest ? find(tid.talt() + ' ' + rest).map(x => x.id) : []);
   const to = iLyden([...nye].filter(id => foerDel.has(id))); for (const id of to) if (laast() && !sagt().has(id) && !koe.add.has(id)) delOrd.add(id); fundet(to); foerDel = nye; fulgt(f !== start0());
 }
 function onFast(t) { const f = start0(); tid.fast(t, Date.now(), mindst()); foerDel = new Set(); const ids = find(tid.talt()).map(x => x.id); const it = iTeksten(); for (const id of delOrd) if (!ids.includes(id) && !it.includes(id) && auto.delete(id)) { koe.add.delete(id); koe.remove.add(id); } delOrd.clear(); fundet(iLyden(ids)); fulgt(f !== start0()); } // delOrd: ord fra udkastet. Retter tjenesten »fred« til »brød«, tages Fred af igen.
 
+/** Udkastet falder bort. Alt, der ikke står i en linje eller en undertekst, tages af igen. Med gem bliver udkastet selv stående. */
+function udkastVaek(gem) { tid.afbrudt(Date.now(), gem); foerDel = new Set(); delOrd.clear(); genberegn(); }
 /* Reserven hører det samme som ElevenLabs. Den styrer kun, når over er sand: ElevenLabs er væk, er døv, eller værten har valgt reserven (tving). */
 let res = null, resTil = '', resFejl = '', resLinjer = [], resDel = '', over = false, tving = false, nedeFra = 0, sidstTekst = 0, sidstFast = 0;
 function resStop() { res?.stop(); res = null; resTil = ''; resFejl = ''; resLinjer = []; resDel = ''; over = tving = false; nedeFra = 0; }
 function resStart() {
   resStop(); sidstTekst = sidstFast = Date.now(); if (!stand.reserve) return;
-  res = reserve({ nyAdgang: () => post('reserve'), onTilstand: (t, m) => { if (over && t === 'igen') { tid.afbrudt(Date.now()); foerDel = new Set(); delOrd.clear(); } resTil = t; resFejl = t === 'igen' ? m ?? '' : ''; if (t === 'igen') resDel = ''; tegn(); },
+  res = reserve({ nyAdgang: () => post('reserve'), onTilstand: (t, m) => { if (over && t === 'igen') udkastVaek(true); resTil = t; resFejl = t === 'igen' ? m ?? '' : ''; if (t === 'igen') resDel = ''; tegn(); },
     onDel: t => { resDel = t; if (over) onDel(t); }, onFast: t => { resDel = ''; if (!t.trim()) return; resLinjer.push({ s: t, at: Date.now() }); if (resLinjer.length > 200) resLinjer.shift(); if (over) onFast(t); } });
 }
 /** Reserven tager over. Det, den har hørt, siden ElevenLabs sidst skrev noget, kommer med, så hullet bliver fyldt. */
 function tagOver() {
-  const fra = Math.max(sidstFast - 2000, tid.fase === 'venter' ? 0 : tid.stand.vedPaa); over = true; tid.afbrudt(Date.now()); foerDel = new Set(); delOrd.clear(); fejl('');
-  for (const l of resLinjer.filter(l => l.at > fra)) onFast(l.s); if (resDel) onDel(resDel); tegn();
+  const fra = Math.max(sidstFast - 2000, tid.fase === 'venter' ? 0 : tid.stand.vedPaa); over = true; tid.afbrudt(Date.now()); tid.glemUdkast(); foerDel = new Set(); delOrd.clear(); fejl('');
+  for (const l of resLinjer.filter(l => l.at > fra)) onFast(l.s); genberegn(); if (resDel) onDel(resDel); gemTid(); tegn();
 }
-function givTilbage() { if (resDel) onFast(resDel); over = false; nedeFra = 0; sidstTekst = sidstFast = Date.now(); tid.afbrudt(Date.now()); foerDel = new Set(); delOrd.clear(); tegn(); }
+function givTilbage() { if (resDel) onFast(resDel); over = false; nedeFra = 0; sidstTekst = sidstFast = Date.now(); udkastVaek(); tegn(); }
 function resTjek() { const n = Date.now(); if (res && stop && !over && resTil === 'lytter' && (tving || nedeFra && tilstand === 'igen' && n - nedeFra >= 4000 || n - sidstTekst > 12000 && resLinjer.filter(l => l.at > sidstTekst + 1000).length >= 3)) tagOver(); }
 /** ElevenLabs har skrevet noget. Styrer reserven, får ElevenLabs styringen igen, medmindre værten har valgt reserven. */
 const fraHoved = (t, videre, fast) => { if (t.trim()) { nedeFra = 0; if (over && !tving) givTilbage(); sidstTekst = Date.now(); if (fast) sidstFast = Date.now(); } if (!over) videre(t); };
 let aabner = false; const start = async kilde => {
-  if (aabner || stop) return; aabner = true; fejl(''); if (!laast()) { tid = sendetid(); prove = []; afvist.clear(); sess.set('afvist', []); sendtFase = null; sidstLaest = 0; laesLinjer = []; nulKilder(); } const cb = { onDel: t => fraHoved(t, onDel, false), onFast: t => fraHoved(t, onFast, true), onLyd: (b, top) => res?.lyd(b, top), onBillede: s => { spor = s; laesProev = 0; startLaeser(); }, onTilstand: (t, m) => { if (t === 'igen') nedeFra ||= Date.now(); if (!over && (t === 'igen' || t === 'lytter')) { tid.afbrudt(Date.now()); foerDel = new Set(); delOrd.clear(); } tilstand = t; if (t === 'stoppet') { stop = null; sov(false); resStop(); spor = null; stopLaeser(); } if (over && t === 'igen') return tegn(); if (m) fejl(m); else if (t === 'lytter') fejl(''); tegn(); }, onTop: v => { stille = v < .01 ? stille + 1 : 0; $('#top').style.width = Math.min(100, v * 140) + '%'; } };
+  if (aabner || stop) return; aabner = true; fejl(''); if (!laast()) { tid = sendetid(); prove = []; afvist.clear(); sess.set('afvist', []); sendtFase = null; sidstLaest = 0; laesLinjer = []; nulKilder(); } const cb = { onDel: t => fraHoved(t, onDel, false), onFast: t => fraHoved(t, onFast, true), onLyd: (b, top) => res?.lyd(b, top), onBillede: s => { spor = s; laesProev = 0; startLaeser(); }, onTilstand: (t, m) => { if (t === 'igen') nedeFra ||= Date.now(); if (!over && t === 'igen') udkastVaek(true); else if (!over && t === 'lytter') { tid.afbrudt(Date.now()); foerDel = new Set(); delOrd.clear(); } tilstand = t; if (t === 'stoppet') { stop = null; sov(false); resStop(); spor = null; stopLaeser(); } if (over && t === 'igen') return tegn(); if (m) fejl(m); else if (t === 'lytter') fejl(''); tegn(); }, onTop: v => { stille = v < .01 ? stille + 1 : 0; $('#top').style.width = Math.min(100, v * 140) + '%'; } };
   if (kilde !== 'chrome') resStart(); try { stop = kilde === 'chrome' ? await lytChrome(cb) : await lyt({ kilde, nyUrl: async () => (await post('lyd')).url, ...cb }); } catch (e) { fejl(e.name === 'NotAllowedError' ? 'Du sagde nej til at dele lyden.' : e.message); } aabner = false; if (stop) sov(true); else resStop(); tegn();
 };
 let laas = null; async function sov(paa) { try { if (paa) laas = await navigator.wakeLock?.request('screen'); else { await laas?.release(); laas = null; } } catch { /* ikke muligt */ } } // Computeren må ikke gå i dvale, mens den lytter.

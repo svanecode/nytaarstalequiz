@@ -21,3 +21,16 @@ test('tryk i hånden, og en forbindelse der falder', () => {
   s.afbrudt(L + 3000); s.fast('Kære alle. Vi var i Nuuk.', L + 14000); assert.equal(s.talt(), 'Kære alle. Vi var i Nuuk.', 'intet klippes af den nye tekst'); s.slut(); s.fast('Værten igen.', L + 15000); assert.equal(s.talt(), 'Kære alle. Vi var i Nuuk.');
 });
 test('stilhed slutter kun, når forbindelsen er god, og kun langt inde', () => { const s = sendetid(); s.start(L); s.fast('Kære alle.', L); s.tik(L + 60000, true); assert.equal(s.fase, 'paa'); s.fast('Mere.', L + 350000); s.tik(L + 395000, false); assert.equal(s.fase, 'paa'); s.afbrudt(L + 395000); s.tik(L + 396000, true); assert.equal(s.fase, 'paa', 'nettet var væk'); s.tik(L + 436000, true); assert.equal(s.fase, 'slut'); s.fast('Vi er her endnu. Gud bevare Danmark.', L + 440000); assert.match(s.talt(), /Mere\. Vi er her endnu\. Gud bevare Danmark$/); });
+test('underteksterne slutter først: lyden når sin egen slutning', () => {
+  const ny = () => { const s = sendetid(); s.start(L); s.fast('Kære alle.', L + 1000); s.slutTekst(L + 700000); assert.equal(s.fase, 'slut'); return s; }, H = 'Kære alle. Grønland. Gud bevare Danmark';
+  let s = ny(); s.fast('Grønland. Gud bevare Danmark. Nu til Aarhus.', L + 703000); s.fast('Vejret i Odense.', L + 704000); assert.equal(s.talt(), H);
+  s = ny(); s.fast('Grønland. Gud bevare', L + 703000); s.fast('Danmark. Nu til Aarhus.', L + 704000); s.fast('Vejret i Odense.', L + 705000); s.udkast('Fred i', L + 706000); assert.equal(s.talt(), H, 'delt over to linjer'); assert.equal(s.taler(), '');
+  s = ny(); s.fast('Grønland.', L + 703000); s.tik(L + 712000, true); s.fast('Nu til Aarhus.', L + 713000); assert.equal(s.talt(), 'Kære alle. Grønland.', 'højst tolv sekunder');
+  s = ny(); s.tik(L + 711000, false); s.fast('Grønland. Gud bevare Danmark.', L + 720000); assert.equal(s.talt(), H, 'forbindelsen var væk'); s = ny(); s.tik(L + 760000, false); s.fast('Nu til Aarhus.', L + 761000); assert.equal(s.talt(), 'Kære alle.', 'men højst et minut');
+});
+test('et udkast, der falder bort', () => {
+  const ny = () => { const s = sendetid(); s.start(L); s.fast('Kære alle.', L); s.udkast('Fred er godt', L + 1000); s.afbrudt(L + 2000, true); return s; };
+  let s = ny(); assert.equal(s.talt(), 'Kære alle. Fred er', 'lyden kommer ikke igen, så det bliver stående uden det halve ord'); s.fast('Brød er godt.', L + 3000); s.glemUdkast(); assert.equal(s.talt(), 'Kære alle. Fred er Brød er godt.', 'en nyere linje låser det');
+  s = ny(); s.glemUdkast(); s.fast('Brød er godt.', L + 3000); assert.equal(s.talt(), 'Kære alle. Brød er godt.', 'reserven skriver det selv');
+  s = sendetid(); s.udkast('Værten siger fred', L); s.start(L); s.udkast('Værten siger fred Kære alle', L); s.afbrudt(L, true); assert.equal(s.talt(), 'Kære'); s.glemUdkast(); s.fast('Kære alle.', L); assert.equal(s.talt(), 'Kære alle.');
+});
