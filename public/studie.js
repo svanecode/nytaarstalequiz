@@ -18,16 +18,16 @@ function login(m = '') {
   $('#f').onsubmit = async e => { e.preventDefault(); pin = e.target.pin.value; try { await hent(); sess.set('pin', pin); ramme(); } catch (x) { fejl(x.message); } };
 }
 async function hent() { const s = await post('studie'); stil(s.now); stand = s; }
-const gemTid = () => sess.set('tid', { laas: laast(), s: tid.stand, k: { tekst: tekstOrd, laest: sidstLaest, fraT, slutT } });
+const gemTid = () => sess.set('tid', { laas: laast(), s: tid.stand, k: { tekst: tekstOrd, laest: sidstLaest, fraT, slutT, brug } });
 function ramme() {
-  const g = sess.get('tid'); laastFoer = laast(); if (g?.laas === laastFoer) { tid = sendetid(g.s); if (g.k) { tekstOrd = g.k.tekst; sidstLaest = g.k.laest; fraT = g.k.fraT; slutT = g.k.slutT; } }
+  const g = sess.get('tid'); laastFoer = laast(); if (g?.laas === laastFoer) { tid = sendetid(g.s); if (g.k) { tekstOrd = g.k.tekst; sidstLaest = g.k.laest; fraT = g.k.fraT; slutT = g.k.slutT; brug = g.k.brug ?? 'begge'; } }
   else if (laast() && stand.sendt && !stand.final) { tid.start(fraT = Date.now()); if (stand.sendt.slut) tid.slut(); } // Studiet er åbnet på en ny computer, mens talen er i gang.
   main.innerHTML = `<div class="styr"><h1 id="fase"></h1><p id="naeste"></p>
     <p id="ned" role="timer" hidden></p><div class="knapper"><button class="knap" data-a="fane">Lyt til en fane</button>${stand.stt ? '<button class="link" data-a="mik">Brug mikrofonen i stedet</button>' : '<button class="link" data-a="chrome">Lyt med Chromes genkendelse</button>'}<button class="knap" data-a="luft" hidden></button><button class="knap" data-a="afgoernu" hidden>Afgør nu</button><button class="knap let" data-a="igen" hidden>Kør generalprøven igen</button><button class="link" data-a="fortryd" hidden></button><button class="link" data-a="reserve" hidden></button><button class="link" data-a="stop" hidden>Stop lytningen</button></div>
     <div class="lyd"><div class="maaler"><i id="top"></i></div><p id="til" role="status"></p></div><p class="fejl" id="fejl" role="alert"></p><p id="med" hidden></p>${stand.stt ? '' : '<p class="svag">ELEVENLABS_API_KEY mangler, så kun Chromes gratis genkendelse med mikrofon er mulig. Den er mindre sikker.</p>'}</div>
   <div class="felt"><section id="trin"><h2>Sådan kører aftenen</h2><ol class="trin"><li>Åbn udsendelsen i sit eget Chrome-vindue kl. 17.50, slå undertekster til, og sæt den i fuld skærm. Tryk Lyt til en fane, vælg den, og slå lyd fra fanen til. Hold musen væk fra udsendelsen.</li><li>Tryk Kongen taler nu, når kongen begynder. Studiet stopper selv ved »Gud bevare Danmark«.</li><li>Kig ordene igennem, og tryk Afgør nu. Så har alle resultatet inden for et minut.</li></ol></section>
-  <section id="ordfelt"><h2>Ordene <span id="antal"></span></h2><div class="ordene" id="sagt"></div><p class="svag" id="tagaf">Nyeste først. Tryk på et ord for at tage det af.</p><div id="kunlyd" hidden><p><b>Tjek dem her.</b> De tæller, men er kun hørt i lyden og stod ikke i underteksterne. Tryk på et ord for at tage det af, hvis kongen ikke sagde det.</p><div class="ordene" id="kunlydord"></div></div><label>Mangler et ord?<input type="search" id="q" autocomplete="off" placeholder="Søg, og tryk på det"></label><div class="ordene" id="ord"></div></section>
-  <section id="hoertfelt"><h2>Underteksterne</h2><p id="laesStatus" role="status"></p><div class="tekst" id="laest"></div><button class="link" data-a="tekst"></button><h2>Det, vi hører</h2><div class="tekst" id="tekst"></div><p class="svag" id="hvor"></p><details id="ret"><summary>Begyndte kongen et andet sted?</summary><p>Tryk på den linje, hvor kongen begyndte. Alt før den tages af igen, og alt efter den tælles med.</p><div id="linjer"></div></details></section>
+  <section id="ordfelt"><h2>Ordene <span id="antal"></span></h2><div class="ordene" id="sagt"></div><p class="svag" id="tagaf">Nyeste først. Tryk på et ord for at tage det af.</p><div id="tjek" hidden><p><b>Tjek kun dem her.</b> De tæller, men er kun fundet det ene sted. Resten er fundet begge steder. Tryk på et ord for at tage det af.</p><div id="kunlyd"><p class="svag">Kun hørt i lyden</p><div class="ordene" id="kunlydord"></div></div><div id="kuntekst"><p class="svag">Kun læst i underteksterne</p><div class="ordene" id="kuntekstord"></div></div></div><div id="brug" role="group" aria-label="Hvor kommer ordene fra?"><button data-a="begge">Begge</button><button data-a="kuntekst">Kun undertekster</button><button data-a="kunlyd">Kun lyd</button></div><p class="svag" id="brugtekst"></p><label>Mangler et ord?<input type="search" id="q" autocomplete="off" placeholder="Søg, og tryk på det"></label><div class="ordene" id="ord"></div></section>
+  <section id="hoertfelt"><h2>Underteksterne</h2><p id="laesStatus" role="status"></p><div class="tekst" id="laest"></div><h2>Det, vi hører</h2><div class="tekst" id="tekst"></div><p class="svag" id="hvor"></p><details id="ret"><summary>Begyndte kongen et andet sted?</summary><p>Tryk på den linje, hvor kongen begyndte. Alt før den tages af igen, og alt efter den tælles med.</p><div id="linjer"></div></details></section>
   <section id="afslut" hidden><h2 id="resultat">Resultatet</h2><div id="diff"></div><details id="haand"><summary>Er den skrevne tale kommet?</summary><p>Hent den fra kongehuset.dk, eller kopiér den ind, og sammenlign. Vent ikke på den, for resultatet skal ud nu.</p><button class="knap let" data-a="hent">Hent den skrevne tale</button><p id="hentStatus" role="status"></p><label>Den skrevne tale<textarea id="facit"></textarea></label><button class="knap let" data-a="sammenlign">Sammenlign med teksten</button></details></section>
   <button class="link" data-a="uden" hidden>Afgør uden at lytte</button></div>`;
   if (!laast()) genberegn(); else if (g?.laas && tid.fase !== 'venter' && !stand.final) { fundet(gaelder()); fulgt(); } tegn(); taelMed();
@@ -80,43 +80,49 @@ async function send() {
 }
 function fundet(idliste) {
   for (const id of idliste) {
-    if (!laast()) { if (!prove.includes(id) && !afvist.has(id)) prove.push(id); } else if (!stand.final && !afvist.has(id) && (!sagt().has(id) || koe.remove.has(id))) { koe.remove.delete(id); koe.add.add(id); auto.add(id); }
+    if (!laast()) { if (!prove.includes(id) && !afvist.has(id)) { prove.push(id); auto.add(id); } } else if (!stand.final && !afvist.has(id) && (!sagt().has(id) || koe.remove.has(id))) { koe.remove.delete(id); koe.add.add(id); auto.add(id); }
   }
   sess.set('auto', [...auto]); send();
 }
 /** Starten eller slutningen er flyttet: ord, der kun blev sagt udenfor, tages af igen. Dem, du selv har trykket på, bliver. */
 function genberegn() {
-  const ids = gaelder(), h = new Set(ids); if (!laast()) prove = [];
+  const ids = gaelder(), h = new Set(ids); if (!laast()) prove = prove.filter(id => !auto.has(id));
   else for (const id of [...auto]) if (!h.has(id)) { auto.delete(id); koe.add.delete(id); if (sagt().has(id) || sender && sender.has(id)) koe.remove.add(id); }
   fundet(ids);
 }
 /* To kilder på samme tid. Et ord tæller, når enten underteksterne eller lyden har det, for de tager fejl af forskellige ting. Lyden styrer start og slut.
-   Ord, kun lyden har, står på en tjekliste, så værten kan tage dem af igen. */
-let laeser = null, spor = null, laesTil = true, laesFejl = '', laesProev = 0, laesNu = '', laesNr = 0, laesLinjer = [], tekstOrd = [], sidstLaest = 0, fraT = 0, slutT = 0;
+   Ord, kun den ene har, står på en tjekliste. Driller en kilde, kan værten vælge den fra, og så ryger alle ord, den var alene om. Begge kører videre, så valget kan fortrydes. */
+let laeser = null, spor = null, brug = 'begge', laesFejl = '', laesProev = 0, laesNu = '', laesNr = 0, laesLinjer = [], tekstOrd = [], sidstLaest = 0, fraT = 0, slutT = 0;
 /** Underteksterne kan hænge lidt efter, så de sidste tolv sekunder efter talen er med. */
-const iTeksten = () => tid.fase === 'venter' ? [] : [...new Set(tekstOrd.filter(x => x.set >= fraT && (!slutT || x.set <= slutT + 12000)).map(x => x.id))];
-const gaelder = () => [...new Set([...iTeksten(), ...find(tid.talt()).map(x => x.id)])];
+const iTeksten = () => tid.fase === 'venter' || brug === 'lyd' ? [] : [...new Set(tekstOrd.filter(x => x.set >= fraT && (!slutT || x.set <= slutT + 12000)).map(x => x.id))];
+const iLyden = ids => brug === 'tekst' ? [] : ids, gaelder = () => [...new Set([...iTeksten(), ...iLyden(find(tid.talt()).map(x => x.id))])];
 function nulKilder() { tekstOrd = []; fraT = slutT = 0; }
 function stopLaeser(m = '') { laeser?.(); laeser = null; laesNu = ''; laesFejl = m; }
 function startLaeser() {
-  if (!spor || laeser || !laesTil || spor.readyState === 'ended') return; laesFejl = ''; laesNr = 0;
+  if (!spor || laeser || spor.readyState === 'ended') return; laesFejl = ''; laesNr = 0;
   laeser = laesUndertekst(spor, { onKlar: tegn, onTik() {},
     onTekst(t, n) {
       if (t && laesNu && n !== laesNr && !ligner(laesNu, t)) laesLinjer = [...laesLinjer, laesNu].slice(-60); if (t) { laesNu = t; laesNr = n; }
       if ((t.match(/\p{L}{2,}/gu) ?? []).length >= 3) sidstLaest = Date.now(); // Et logo eller støj er ikke en undertekst.
-      if (erSlut(t) && tid.fase === 'paa' && !tid.stand.bliv && Date.now() - tid.stand.vedPaa >= (mindst() ?? MINDST)) { tid.slut(); fulgt(true); }
+      if (brug !== 'lyd' && erSlut(t) && tid.fase === 'paa' && !tid.stand.bliv && Date.now() - tid.stand.vedPaa >= (mindst() ?? MINDST)) { tid.slut(); fulgt(true); }
       tegn();
     },
     onOrd(ids, set) { tekstOrd.push(...ids.map(id => ({ id, set }))); fundet(iTeksten()); gemTid(); tegn(); },
     onFejl(m) { console.warn('undertekster', m); laeser = null; stopLaeser(m); tegn(); if (laesProev++ < 5) setTimeout(startLaeser, 4000); } });
 }
+/** Vælg en kilde fra eller til. Alle ord regnes om med det samme. Dem, værten selv har trykket på, bliver. */
+function vaelg(v) { brug = v; if (v !== 'lyd' && !laeser) { laesProev = 0; startLaeser(); } delOrd.clear(); foerDel = new Set(); fulgt(true); }
 let kunAf = null, kunId = []; const kunSet = new Map(); // Hvornår lyden havde ordet først. Underteksten får otte sekunder til at komme med det samme ord.
 function tegnKilder() {
-  const s = !stop ? '' : !laesTil ? 'Slået fra. Kun lyden lægger ord ind.' : laesFejl ? `Kan ikke læses (${laesFejl.slice(0, 100)}). Lyden lægger ord ind.` : !laeser ? 'Kræver, at du deler en fane. Lyden lægger ord ind.' : Date.now() - sidstLaest < 15000 ? 'Læses. Både underteksterne og lyden lægger ord ind.' : sidstLaest ? 'Ingen undertekst lige nu. Lyden lægger ord ind imens.' : 'Ingen undertekster fundet endnu. Slå dem til i udsendelsen. Lyden lægger ord ind imens.';
-  $('#laesStatus').textContent = s; $('[data-a=tekst]').hidden = !stop || !spor; $('[data-a=tekst]').textContent = laesTil ? 'Brug kun lyden' : 'Brug underteksterne igen';
+  const s = !stop ? '' : brug === 'lyd' ? 'Valgt fra. Kun lyden lægger ord ind.' : brug === 'tekst' ? laesFejl || !laeser ? 'Kan ikke læses, og lyden er valgt fra. Vælg Begge.' : 'Læses. Kun underteksterne lægger ord ind.' : laesFejl ? `Kan ikke læses (${laesFejl.slice(0, 100)}). Lyden lægger ord ind.` : !laeser ? 'Kræver, at du deler en fane. Lyden lægger ord ind.' : Date.now() - sidstLaest < 15000 ? 'Læses. Både underteksterne og lyden lægger ord ind.' : sidstLaest ? 'Ingen undertekst lige nu. Lyden lægger ord ind imens.' : 'Ingen undertekster fundet endnu. Slå dem til i udsendelsen. Lyden lægger ord ind imens.';
+  $('#laesStatus').textContent = s;
   html('#laest', `${esc(laesLinjer.join(' ').slice(-400))} <span>${esc(laesNu)}</span>`); $('#laest').scrollTop = 1e6;
   const t = tid.talt(); if (t !== kunAf) { kunAf = t; kunId = find(t).map(x => x.id); for (const id of kunId) if (!kunSet.has(id)) kunSet.set(id, Date.now()); for (const id of kunSet.keys()) if (!kunId.includes(id)) kunSet.delete(id); }
-  const h = new Set(hoert()), it = new Set(iTeksten()), k = stand.final || !sidstLaest || sidstLaest < fraT ? [] : kunId.filter(id => h.has(id) && !it.has(id) && Date.now() - kunSet.get(id) > 8000); $('#kunlyd').hidden = !k.length; html('#kunlydord', k.map(id => knap(id, true)).join(''));
+  const n = Date.now(), h = new Set(hoert()), it = iTeksten(), begge = !stand.final && brug === 'begge' && sidstLaest > fraT && t, sidstSet = id => Math.min(...tekstOrd.filter(x => x.id === id && x.set >= fraT).map(x => x.set));
+  const kl = begge ? kunId.filter(id => h.has(id) && !it.includes(id) && n - kunSet.get(id) > 8000) : [], kt = begge ? it.filter(id => h.has(id) && !kunId.includes(id) && n - sidstSet(id) > 8000) : [];
+  $('#tjek').hidden = !kl.length && !kt.length; for (const [navn, l] of [['kunlyd', kl], ['kuntekst', kt]]) { $(`#${navn}`).hidden = !l.length; html(`#${navn}ord`, l.map(id => knap(id, true)).join('')); }
+  $('#brug').hidden = $('#brugtekst').hidden = !!stand.final || !spor && brug === 'begge'; for (const [a, v] of [['begge', 'begge'], ['kuntekst', 'tekst'], ['kunlyd', 'lyd']]) $(`#brug [data-a=${a}]`).setAttribute('aria-pressed', brug === v);
+  $('#brugtekst').textContent = brug === 'begge' ? 'Driller den ene, så vælg den anden. Så ryger de ord, den var alene om.' : `Ord, som kun ${brug === 'tekst' ? 'lyden' : 'underteksterne'} har, er taget af. Dem, du selv har trykket på, bliver.`;
 }
 let sendtFase = null;
 function fulgt(flyttet) { // Efter alt, der kan ændre, om kongen taler.
@@ -127,9 +133,9 @@ function fulgt(flyttet) { // Efter alt, der kan ændre, om kongen taler.
 const start0 = () => tid.stand.fra && `${tid.stand.fra.i}`;
 function onDel(t) { // Et ord skal stå fast i to udkast og have et ord efter sig, før det tæller.
   const f = start0(); tid.udkast(t, Date.now(), mindst()); const u = tid.taler(), rest = tid.fase === 'slut' ? u : u.replace(/\s*\S*$/, ''), nye = new Set(rest ? find(tid.talt() + ' ' + rest).map(x => x.id) : []);
-  const to = [...nye].filter(id => foerDel.has(id)); for (const id of to) if (laast() && !sagt().has(id) && !koe.add.has(id)) delOrd.add(id); fundet(to); foerDel = nye; fulgt(f !== start0());
+  const to = iLyden([...nye].filter(id => foerDel.has(id))); for (const id of to) if (laast() && !sagt().has(id) && !koe.add.has(id)) delOrd.add(id); fundet(to); foerDel = nye; fulgt(f !== start0());
 }
-function onFast(t) { const f = start0(); tid.fast(t, Date.now(), mindst()); foerDel = new Set(); const ids = find(tid.talt()).map(x => x.id); const it = iTeksten(); for (const id of delOrd) if (!ids.includes(id) && !it.includes(id) && auto.delete(id)) { koe.add.delete(id); koe.remove.add(id); } delOrd.clear(); fundet(ids); fulgt(f !== start0()); } // delOrd: ord fra udkastet. Retter tjenesten »fred« til »brød«, tages Fred af igen.
+function onFast(t) { const f = start0(); tid.fast(t, Date.now(), mindst()); foerDel = new Set(); const ids = find(tid.talt()).map(x => x.id); const it = iTeksten(); for (const id of delOrd) if (!ids.includes(id) && !it.includes(id) && auto.delete(id)) { koe.add.delete(id); koe.remove.add(id); } delOrd.clear(); fundet(iLyden(ids)); fulgt(f !== start0()); } // delOrd: ord fra udkastet. Retter tjenesten »fred« til »brød«, tages Fred af igen.
 
 /* Reserven hører det samme som ElevenLabs. Den styrer kun, når over er sand: ElevenLabs er væk, er døv, eller værten har valgt reserven (tving). */
 let res = null, resTil = '', resFejl = '', resLinjer = [], resDel = '', over = false, tving = false, nedeFra = 0, sidstTekst = 0, sidstFast = 0;
@@ -162,7 +168,7 @@ const klik = {
   fane: () => start('fane'), mik: () => start('mik'), chrome: () => start('chrome'), stop() { stop?.(); stop = null; tegn(); },
   luft() { fejl(''); if (tid.fase === 'venter') tid.start(fraT = Date.now()); else tid.slut(); foerDel = new Set(); fulgt(true); },
   fortryd() { if (tid.fase === 'slut') tid.fortsaet(); else tid.fortryd(Date.now()); foerDel = new Set(); fulgt(true); },
-  tekst() { laesTil = !laesTil; if (laesTil) { laesProev = 0; startLaeser(); } else stopLaeser(); tegn(); },
+  begge: () => vaelg('begge'), kuntekst: () => vaelg('tekst'), kunlyd: () => vaelg('lyd'),
   igen() { resLinjer = []; nulKilder(); tid.nulstil(); prove = []; afvist.clear(); sess.set('afvist', []); foerDel = new Set(); oevet = null; $('#facit').value = ''; $('#diff').innerHTML = ''; diffAf = null; hentet = ''; $('#haand').open = false; fulgt(true); }, // Kun i generalprøven. Lytningen fortsætter.
   reserve() { if (over) { tving = false; givTilbage(); } else { tving = true; resTjek(); } tegn(); },
   uden() { uden = true; $('#haand').open = true; tegn(); },
@@ -178,7 +184,7 @@ const klik = {
 document.body.addEventListener('click', e => {
   const l = e.target.closest('[data-linje]'); if (l) { if (tid.fase === 'venter' && !kanStarte()) return fejl('Kongen kan først begynde kl. 17.59.'); const i = +l.dataset.linje; fraT = tid.linjer[i - 1]?.t ?? (tid.linjer[i]?.t ?? Date.now()) - 15000; tid.startVed(i, Date.now()); return fulgt(true); }
   const a = e.target.closest('[data-a]')?.dataset.a, id = e.target.closest('.ord')?.dataset.id; if (a) return klik[a]?.(); if (!id) return;
-  if (!laast()) { if (prove.includes(id)) { prove = prove.filter(x => x !== id); afvist.add(id); } else { afvist.delete(id); prove.push(id); } return tegn(); }
+  if (!laast()) { if (prove.includes(id)) { prove = prove.filter(x => x !== id); auto.delete(id); afvist.add(id); } else { afvist.delete(id); prove.push(id); } return tegn(); }
   if (stop && tid.fase === 'venter') return fejl('Tryk Kongen taler nu først. Så kan du rette ordene.'); // Intet når ud, før talen er begyndt.
   if (sagt().has(id)) { koe.remove.add(id); koe.add.delete(id); afvist.add(id); auto.delete(id); } else { koe.add.add(id); koe.remove.delete(id); afvist.delete(id); } sess.set('afvist', [...afvist]); send();
 });

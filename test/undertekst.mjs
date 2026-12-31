@@ -28,11 +28,16 @@ try {
   await p.waitForSelector('#kunlydord >> text=Tasmanien'); if (/Krig|Europa/.test(await p.textContent('#kunlydord'))) fejl.push('ord fra teksten står på tjeklisten'); await p.screenshot({ path: out + '/tekst.png' });
   // Værtens rettelser holder, selv om begge kilder siger ordet igen.
   await p.click('#kunlydord >> text=Tasmanien'); await p.click('#sagt >> text=Krig'); await siger('Vi tænker på krig og fred'); await p.waitForSelector('#sagt >> text=Fred'); lyd('Vi tænker på krig og fred i Tasmanien.'); await p.waitForTimeout(800); await lig('europa,fred', 'værtens rettelser');
+  // Driller en kilde, kan den vælges fra. Ord, den var alene om, ryger, og de kommer igen, når den vælges til.
+  await siger('Kongen taler om Nuuk og fred'); await p.waitForSelector('#sagt >> text=Nuuk'); lyd('Og så kaffemik i dag.'); await p.waitForSelector('#kuntekstord >> text=Nuuk'); await p.waitForSelector('#kunlydord >> text=Kaffemik'); await p.screenshot({ path: out + '/tjek.png', fullPage: true });
+  await p.click('#brug [data-a=kuntekst]'); await p.waitForSelector('#sagt >> text=Kaffemik', { state: 'detached' }); await lig('europa,fred,nuuk', 'kun undertekster'); lyd('Der er isbjørne.'); await p.waitForTimeout(800); if (await har(/Isbjørn/)) fejl.push('lyden lagde ord ind, selv om den var valgt fra');
+  await p.click('#brug [data-a=kunlyd]'); await p.waitForSelector('#sagt >> text=Nuuk', { state: 'detached' }); await p.waitForSelector('#sagt >> text=Kaffemik'); await lig('europa,fred,isbjoern,kaffemik', 'kun lyd');
+  await p.click('#brug [data-a=begge]'); await p.waitForSelector('#sagt >> text=Nuuk'); await lig('europa,fred,isbjoern,kaffemik,nuuk', 'begge igen');
   // Underteksterne forsvinder: lyden fortsætter uden pause, og de kommer igen.
-  await siger(); lyd('Vi bor sammen med isbjørne.'); await p.waitForSelector('#sagt >> text=Isbjørn', { timeout: 3000 }); await p.waitForSelector('text=Ingen undertekst lige nu.'); await siger('Vi holder af Dannebrog og Danmark'); await p.waitForSelector('text=Både underteksterne og lyden'); await p.waitForSelector('#sagt >> text=Dannebrog');
+  await siger(); lyd('Vi spiser flæskesteg.'); await p.waitForSelector('#sagt >> text=Flæskesteg', { timeout: 3000 }); await p.waitForSelector('text=Ingen undertekst lige nu.'); await siger('Vi holder af Dannebrog og Danmark'); await p.waitForSelector('text=Både underteksterne og lyden'); await p.waitForSelector('#sagt >> text=Dannebrog');
   // Genindlæst midt i talen: intet tabt og intet nyt.
   await p.waitForSelector('text=Alt er sendt.'); await p.waitForTimeout(500); const inden = await status(); await p.reload(); await p.waitForSelector('#sagt >> text=Dannebrog'); await p.waitForTimeout(2500); if (await status() !== inden) fejl.push(`genindlæsning ændrede ordene: ${inden} blev ${await status()}`);
   // Læseren går i stykker, og lyden kører videre.
-  await p.route('**/ocr/**', r => r.abort()); await p.click('[data-a=fane]'); await p.waitForSelector('text=Kan ikke læses'); lyd('Vi drikker kaffemik.'); await p.waitForSelector('#sagt >> text=Kaffemik');
+  await p.route('**/ocr/**', r => r.abort()); await p.click('[data-a=fane]'); await p.waitForSelector('text=Kan ikke læses'); lyd('Vi rejser til Bornholm.'); await p.waitForSelector('#sagt >> text=Bornholm');
 } catch (e) { fejl.push(e.message); }
 console.log(fejl.length ? fejl.join('\n') : 'Underteksterne og lyden lægger ord ind sammen'); await b.close(); srv.kill(); noegle.close(); process.exitCode = fejl.length ? 1 : 0;
