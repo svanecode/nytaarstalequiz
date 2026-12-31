@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "engines": { "node": "22.x" },
-  "scripts": { "start": "node server/local.js", "test": "node --test test/*.test.js", "test:browser": "node test/browser.mjs", "test:skift": "node test/skift.mjs", "test:engelsk": "node test/engelsk.mjs" },
+  "scripts": { "start": "node server/local.js", "test": "node --test test/*.test.js", "test:browser": "node test/browser.mjs", "test:skift": "node test/skift.mjs", "test:tekst": "node test/undertekst.mjs", "test:engelsk": "node test/engelsk.mjs" },
   "dependencies": { "pg": "^8.13.1", "qrcode": "^1.5.4" }
 }

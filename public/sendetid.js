@@ -1,6 +1,7 @@
 // Hvornår taler kongen? Ren logik uden lyd og skærm, så den kan prøves med tekst og klokkeslæt alene.
 // Start: værten trykker, når kongen begynder. Slut: værten trykker, eller kongen siger »Gud bevare Danmark«, som begge hans taler er endt med.
 // Al tekst gemmes også uden for talen. Derfor kan en forkert start eller slutning altid rettes, uden at et ord går tabt.
+export const erSlut = t => SLUT.test(t);
 export const MINDST = 180000, TAVS = 40000, TAVS_FRA = 360000;
 const SLUT = /(?<!\p{L})gud[\s,.]+bevare?[\s,.]+danmark(?!\p{L})/iu;
 const rens = t => String(t ?? '').replace(/[[(][^\])]*(?:[\])]|$)/g, ' ').replace(/\s+/g, ' ').trim(); // Lydtjenesten kan skrive (musik).
@@ -19,11 +20,11 @@ export function sendetid(gemt) {
     get fase() { return s.fase; }, get hvordan() { return s.hvordan; }, get linjer() { return s.linjer; }, get fra() { return s.fra?.i ?? -1; }, get del() { return del; }, get stand() { return s; },
     udkast(t, nu, mindst = MINDST) { t = rens(t); if (t && t !== del) s.sidst = nu; if (t) slutord(t, nu, mindst); del = t; },
     fast(t, nu, mindst = MINDST) {
-      t = rens(t); if (t && t !== del) s.sidst = nu; if (t) { slutord(t, nu, mindst); s.linjer.push({ s: t }); } else if (s.fra?.i === s.linjer.length) s.fra.c = 0;
+      t = rens(t); if (t && t !== del) s.sidst = nu; if (t) { slutord(t, nu, mindst); s.linjer.push({ s: t, t: nu }); } else if (s.fra?.i === s.linjer.length) s.fra.c = 0;
       del = '';
     },
     /** Forbindelsen faldt: udkastet er væk, og stilheden betyder ikke, at kongen er færdig. */
-    afbrudt(nu) { if (del && s.fase === 'slut' && s.til > s.linjer.length) s.linjer.push({ s: del }); del = ''; if (s.fra?.i === s.linjer.length) s.fra.c = 0; if (s.sidst) s.sidst = nu; },
+    afbrudt(nu) { if (del && s.fase === 'slut' && s.til > s.linjer.length) s.linjer.push({ s: del, t: nu }); del = ''; if (s.fra?.i === s.linjer.length) s.fra.c = 0; if (s.sidst) s.sidst = nu; },
     /** Kaldes hvert sekund. */
     tik(nu, forbundet) {
       if (s.fase === 'paa' && forbundet && nu - s.vedPaa >= TAVS_FRA && nu - s.sidst >= TAVS) afslut('stille', s.linjer.length);

@@ -25,7 +25,7 @@ async function kant(req, res) {
   for (const [n, v] of Object.entries(s.h)) res.setHeader(n, v); res.statusCode = s.kode; res.end(s.tekst);
 }
 http.createServer((req, res) => {
-  for (const h of headers[0].headers) res.setHeader(h.key, h.value);
+  for (const r of headers) if (new RegExp(`^${r.source}$`).test(req.url.split('?')[0])) for (const h of r.headers) res.setHeader(h.key, h.value);
   if (req.url.startsWith('/api/')) return req.method === 'GET' ? kant(req, res) : api(req, res);
   let p = path.normalize(decodeURIComponent(req.url.split('?')[0])); if (p === '/') p = '/index.html'; if (!path.extname(p)) p += '.html';
   const f = path.join(root, p);

@@ -40,3 +40,6 @@ Otte gennemgange af studie, sikkerhed, belastning, telefon, tv, drift, lyd og re
 
 ## 31. december 2026: OpenAI som reserve
 Andreas ønskede OpenAI kørende sideløbende, hvis ElevenLabs går ned eller løber tør for kreditter. ElevenLabs styrer. Reserven (`reserve.js`) hører det samme og tager over, når ElevenLabs har været væk i fire sekunder, eller når reserven har skrevet tre linjer, og ElevenLabs har været tavs i tolv. Det, den har hørt i hullet, kommer med. Skriver ElevenLabs igen, styrer den igen. De to lister blandes ikke, for så ville begges fejl tælle. Værten kan selv skifte i studiet.
+
+## 31. december 2026: DR's undertekster lægger ordene ind
+Andreas besluttede kl. cirka 14.10, at underteksterne er udgangspunktet. Studiet læser dem i billedet af den delte fane, på hans egen computer. Et ord tæller efter to ens aflæsninger. Lyden styrer stadig start og slut. Ord, kun lyden har hørt, er forslag, som værten kan trykke på. Er der ingen undertekst i 15 sekunder, mens lyden hører tale, eller går læseren i stå, lægger lyden ord ind, til underteksterne er tilbage. Værten kan slå underteksterne fra. Læseren kommer fra grenen `undertekster`.
